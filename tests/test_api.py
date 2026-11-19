@@ -81,7 +81,8 @@ def test_root_serves_the_new_executive_view(client, monkeypatch):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Visi\xc3\xb3n estrat\xc3\xa9gica" in response.content
+    assert "Resumen ejecutivo" in response.content.decode()
+    assert "Glosario de indicadores" in response.content.decode()
     assert b"gas_shim.js" not in response.content
 
 

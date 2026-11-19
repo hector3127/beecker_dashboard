@@ -109,7 +109,7 @@ export function createBillingChart(data, options = {}) {
   else{value.textContent='—';gap.textContent='Sin datos para comparar con la meta';gap.classList.add('is-none');fixed.textContent='AER —';variable.textContent='PRJ —';}
   return el('div',{class:'billing'},
     el('div',{class:'billing-main'},
-      el('div',{class:'billing-title'},'Facturabilidad global',el('span',{class:'billing-info',title:'Horas facturables respecto a la capacidad del equipo. La meta y los datos provienen del corte operativo.',text:'ⓘ'})),
+      el('div',{class:'billing-title'},'Facturabilidad global',el('span',{class:'billing-info',title:'Horas facturables ÷ capacidad del equipo × 100. Fuente: Capacidad instalada, misma plantilla y registros que el Resumen ejecutivo.',text:'ⓘ'})),
       value,gap,el('div',{class:'ops-muted',text:`Meta: ${Math.round(data.target)}% de la capacidad`}),
       el('div',{class:'billing-chips'},fixed,variable),label),
     el('div',{class:'billing-chart'},

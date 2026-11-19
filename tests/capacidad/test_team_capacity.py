@@ -243,3 +243,116 @@ def test_band_fallback_is_chronological_and_never_future():
     assert find_band_column(table, "2026-11").index == 3
     assert find_band_column(table, "2026-08").index == -1
     assert find_band_column(table, "2026-09").index == 2
+
+
+def test_range_mode_counts_weekends_and_excludes_lunch_and_other_people(team):
+    entry(
+        100,
+        "u-ana",
+        "Adolfo Cesar Vidal Espino",
+        "AER.001",
+        3600,
+        date(2026, 10, 3),
+    )
+    entry(
+        101,
+        "u-ana",
+        "Adolfo Cesar Vidal Espino",
+        "Comida",
+        7200,
+        date(2026, 10, 3),
+        pid=service.LUNCH_PROJECT_ID,
+    )
+    entry(102, "u-raul", "Raul Mena", "AER.001", 14400, date(2026, 10, 3))
+    monthly = service.build_team_capacity(object(), MONTH)
+    ranged = service.build_team_capacity(
+        object(), MONTH, include_nonworking_days=True
+    )
+    assert monthly["resumen"]["registradas"] == 0
+    assert ranged["daily_registered"] == {"2026-10-03": 1}
+    assert ranged["resumen"]["base"] == monthly["resumen"]["base"]
+
+
+def test_executive_facturability_reconciles_with_installed_capacity(
+    team, monkeypatch
+):
+    from django.core.cache import cache
+
+    from apps.portal.services import capacity_range, executive_operations
+
+    cache.clear()
+    monkeypatch.setattr(
+        "django.utils.timezone.localdate", lambda: date(2026, 11, 18)
+    )
+    monkeypatch.setattr(
+        capacity_range, "build_sheet_repository", lambda: object()
+    )
+    monkeypatch.setattr(
+        executive_operations,
+        "bounds",
+        lambda: (date(2026, 10, 1), date(2026, 10, 31)),
+    )
+    entry(
+        120,
+        "u-ana",
+        "Adolfo Cesar Vidal Espino",
+        "AER.001",
+        8 * 3600,
+        date(2026, 10, 1),
+    )
+    entry(
+        121,
+        "u-zoe",
+        "Christian Javier Samano Leon",
+        "Interno",
+        2 * 3600,
+        date(2026, 10, 2),
+        billable=False,
+    )
+    entry(
+        122,
+        "u-ana",
+        "Adolfo Cesar Vidal Espino",
+        "AER.001",
+        4 * 3600,
+        date(2026, 10, 3),
+    )
+    entry(
+        123,
+        "u-ana",
+        "Adolfo Cesar Vidal Espino",
+        "Comida",
+        7 * 3600,
+        date(2026, 10, 1),
+        pid=service.LUNCH_PROJECT_ID,
+    )
+    entry(124, "u-raul", "Raul Mena", "AER.001", 9 * 3600, date(2026, 10, 1))
+    installed = service.build_team_capacity(object(), MONTH)["resumen"]
+    metrics = executive_operations.installed_capacity_metrics(prepare=True)
+    facturability = executive_operations.global_facturability(metrics=metrics)
+    assert metrics["facturability_capacity"] == installed["base"]
+    assert (
+        metrics["facturability_consumed_hours"]
+        == installed["registradas"]
+        == 10
+    )
+    assert (
+        facturability["facturability_billable_hours"]
+        == installed["facturables"]
+        == 8
+    )
+    assert facturability["facturability"] == round(
+        8 / installed["base"] * 100, 2
+    )
+    assert facturability["facturability_partial"] is False
+    # El rango parcial mantiene exactamente las mismas personas y exclusiones.
+    monkeypatch.setattr(
+        executive_operations,
+        "bounds",
+        lambda: (date(2026, 10, 2), date(2026, 10, 3)),
+    )
+    partial = executive_operations.installed_capacity_metrics()
+    assert partial["facturability_consumed_hours"] == 2
+    assert partial["capacity_billable_hours"] == 0
+    assert partial["facturability_pending_months"] == []
+    cache.clear()

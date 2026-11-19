@@ -825,11 +825,14 @@ def test_investment_requires_login_when_configured(client, settings):
 
 
 def test_operations_summary_data(monkeypatch):
-    monkeypatch.setattr(views, "published_months", lambda *_: {})
-    gse = facturable_gse(("Ana", "DEV", "AER", 134.4))
     monkeypatch.setattr(
-        "apps.portal.views.load_year_sources",
-        lambda month: [MonthSources(month="2026-09", gse=gse)],
+        views, "published_months", lambda *_: pytest.fail("Usó cierres de GSE")
+    )
+    gse = facturable_gse(("Ana", "DEV", "AER", 134.4))
+    monkeypatch.setattr(views, "year_months", lambda month: ["2026-09"])
+    monkeypatch.setattr(
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        lambda month: views.build_month_facturability(month, gse),
     )
 
     summary = views.operations_summary_data()

@@ -1228,3 +1228,18 @@ en 1450/390 px con CSP) y 475 Node aprobadas. Sin push ni cambios de base.
 uniformes y espacio reservado para las ilustraciones. Avisos de Operaciones
 bajo su descripción para evitar cruces. Margen bruto usa una calculadora
 decorativa en lugar del círculo de porcentaje. Se conserva el cálculo.
+
+### 19/11/2026 · Integración local de los cambios de Dirección
+
+Héctor autoriza comitear el trabajo de `codex/hector` e integrarlo en `main`.
+Se incluyen la revisión visual del resumen y Operativa, renovaciones y FTE T&M,
+la tarifa individual solicitada, y la unificación de Facturabilidad global
+con Capacidad instalada. La gráfica mensual deja de mezclar cierres GSE con
+el resumen, conserva el mes al navegar y no modifica los cierres almacenados
+ni los KPI DM. Los históricos de AER/T&M conservan sus asignaciones originales.
+
+Alcance y validación en [Revisión del 19/11](revision-dashboard-2026-11-19.md).
+107 pruebas backend focalizadas, 85 de navegador y 480 Node aprobadas en sus
+respectivas corridas. Ruff de los archivos editados aprobado; se documentan
+los fallos de las comprobaciones globales. No se regeneran contratos congelados.
+Integración local; sin push ni despliegue de Genesis, UAT o producción.

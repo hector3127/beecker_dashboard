@@ -8,7 +8,6 @@ from apps.portal import views
 from apps.portal.services.eva1 import build_eva1_view
 from apps.portal.services.eva2 import build_eva2_view
 from apps.portal.services.eva_loader import Eva1Load, Eva2Load
-from apps.portal.services.facturability_loader import MonthSources
 from tests.portal.test_views import portfolio, stub_portfolio
 
 pytestmark = pytest.mark.django_db
@@ -63,6 +62,7 @@ def test_block_contract_has_only_what_the_screen_uses(client):
         "portfolio_unavailable", "stale", "error", "source_errors",
         "block_error", "has_projects", "summary", "health_states",
         "service_distribution", "portfolio_total",
+        "project_details", "investment_projects",
         "managers", "investment", "eva", "capacity", "restricted",
     }  # fmt: skip
     assert (
@@ -205,13 +205,14 @@ def test_a_block_that_did_not_arrive_is_reported(client, monkeypatch):
 
 @pytest.fixture
 def without_published_billing(monkeypatch):
-    monkeypatch.setattr(views, "published_months", lambda *_: {})
+    monkeypatch.setattr(views, "year_months", lambda month: [month])
 
 
 @pytest.mark.usefixtures("without_published_billing")
 def test_billing_summary_contract(client, monkeypatch):
     monkeypatch.setattr(
-        views, "load_year_sources", lambda month: [MonthSources(month=month)]
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        lambda month: views.build_month_facturability(month, {}),
     )
 
     data = client.get(BILLING).json()["data"]
@@ -230,9 +231,12 @@ def test_billing_is_cached_and_refreshed_on_demand(client, monkeypatch):
 
     def sources(month):
         calls.append(month)
-        return [MonthSources(month=month)]
+        return views.build_month_facturability(month, {})
 
-    monkeypatch.setattr(views, "load_year_sources", sources)
+    monkeypatch.setattr(
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        sources,
+    )
 
     client.get(BILLING)
     client.get(BILLING)
@@ -244,20 +248,16 @@ def test_billing_is_cached_and_refreshed_on_demand(client, monkeypatch):
 @pytest.mark.usefixtures("without_published_billing")
 def test_partial_billing_is_reported_and_never_cached(client, monkeypatch):
     monkeypatch.setattr(
-        views,
-        "load_year_sources",
-        lambda month: [MonthSources(month=month, error="Sin conexion")],
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        lambda month: views.build_month_facturability(
+            month, {}, error="Sin conexion"
+        ),
     )
 
     data = client.get(BILLING).json()["data"]
 
     assert data["partial"] is True and "Sin conexion" in data["errors"][0]
-    assert (
-        cache.get(
-            views._operations_summary_key()
-        )
-        is None
-    )
+    assert cache.get(views._operations_summary_key()) is None
 
 
 # ---------- Permisos ----------

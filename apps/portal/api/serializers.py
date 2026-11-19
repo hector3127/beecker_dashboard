@@ -267,6 +267,11 @@ def operativa_screen(
                 "delay": project.delay_days,
                 "risk": project.risk_level,
                 "reason": project.health_reason,
+                "fte": getattr(project, "fte", None),
+                "finish": getattr(project, "finish", ""),
+                "renewal_days": getattr(project, "renewal_days", None),
+                "manager": project.delivery_manager,
+                "status": project.status_category,
             }
             for project in context.get("project_details", ())
         ],

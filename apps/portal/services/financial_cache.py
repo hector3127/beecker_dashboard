@@ -35,7 +35,7 @@ _WARM_LOCK = threading.Lock()
 def snapshot_key() -> str:
     """Separa el corte financiero de los otros bloques y de otros dias."""
     return (
-        "portal:financial:snapshot:v20:"
+        "portal:financial:snapshot:v21:"
         + timezone.localdate().isoformat()
         + cache_suffix()
     )

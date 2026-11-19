@@ -212,7 +212,7 @@
 .ops .ops-banner p{font-size:13px;color:#fff;margin:5px 0 0}
 .ops .ops-banner-icon{width:50px;height:54px;border-radius:12px;background:#ffffff20}
 .ops .ops-banner-icon svg{width:35px;height:35px}
-.ops .ops-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:580px;gap:6px;padding:0;background:none;border:0;margin-left:auto}
+.ops .ops-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:385px;gap:6px;padding:0;background:none;border:0;margin-left:auto}
 .ops .ops-filter{min-width:0;padding:5px 13px 5px 40px;border:1px solid #ede7fc;border-radius:9px;background:#fff;gap:1px;box-shadow:inset 0 0 0 3px #faf8ff}
 .ops .ops-filter:before{content:'♧';position:absolute;left:10px;top:9px;font-size:21px;color:#7542e9}
 .ops .ops-filter+label:before{content:'▤';font-size:20px}
@@ -562,3 +562,73 @@
 .ops-month-detail table { width: 100%; border-collapse: collapse; }
 .ops-month-detail th, .ops-month-detail td { padding: 8px; border-bottom: 1px solid #eee5fb; text-align: start; }
 .ops-month-detail th { background: #f0e6fc; }
+
+/* Indicadores de renovación: seis cifras y las inversiones en una fila propia. */
+.ops #ops-metrics{display:flex;flex-direction:column;gap:12px}
+.ops-primary-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.ops-investment-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* Avance y renovación: cifra principal, horas comparables y filas legibles. */
+.ops .ops-renewal-layout{display:grid;grid-template-columns:minmax(250px,.65fr) minmax(0,1.35fr);gap:24px;align-items:start}
+.ops .ops-portfolio-advance{align-self:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;min-height:190px;padding:30px 32px;border:1px solid #e8def8;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#faf6ff 0%,#fff 72%);box-shadow:0 5px 20px #67449a09,inset 0 1px 0 #fff;min-width:0}
+.ops .ops-portfolio-advance>b{font-size:56px;font-weight:750;letter-spacing:-.055em;color:#39216f;line-height:1.05;font-variant-numeric:tabular-nums;text-align:center}
+.ops #ops-health progress{display:block;appearance:none;-webkit-appearance:none;border:0;border-radius:20px;overflow:hidden;background:#e9e0f8;color:#a17ae7;accent-color:#a17ae7}
+.ops #ops-health progress::-webkit-progress-bar{background:#e9e0f8;border-radius:20px}
+.ops #ops-health progress::-webkit-progress-value{background:#a17ae7;border-radius:20px}
+.ops #ops-health progress::-moz-progress-bar{background:#a17ae7;border-radius:20px}
+.ops .ops-portfolio-advance>progress{width:100%;height:12px;box-shadow:inset 0 1px 3px #6d499b12}
+.ops #ops-health .ops-portfolio-advance>progress::-webkit-progress-bar{background:#eee8f8;border-radius:20px;box-shadow:inset 0 1px 3px #6d499b12}
+.ops #ops-health .ops-portfolio-advance>progress::-webkit-progress-value{background:linear-gradient(90deg,#9060d9,#b494eb);border-radius:20px;box-shadow:inset 0 1px 0 #ffffff40}
+.ops #ops-health .ops-portfolio-advance>progress::-moz-progress-bar{background:linear-gradient(90deg,#9060d9,#b494eb);border-radius:20px;box-shadow:inset 0 1px 0 #ffffff40}
+.ops .ops-renewal-list{min-width:0}
+.ops .ops-renewal-heading{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.ops .ops-renewal-heading h3{font-size:13px;margin:0}
+.ops .ops-renewal-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:8px;background:#f0e8fc;color:#6936b4;font-size:12px;font-weight:700}
+.ops .ops-renewals-scroll{overflow:auto;max-height:350px;border:1px solid #eee8f8;border-radius:11px}
+.ops #ops-health .ops-renewals-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:12px;margin:0;table-layout:fixed}
+.ops #ops-health .ops-renewals-table th,.ops #ops-health .ops-renewals-table td{padding:13px 16px;border:0;border-bottom:1px solid #f0eaf8;background:#fff;vertical-align:middle;text-transform:none}
+.ops #ops-health .ops-renewals-table thead th{background:#faf8fd;color:#78698f;font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}
+.ops #ops-health .ops-renewals-table th:first-child{width:36%}
+.ops #ops-health .ops-renewals-table tbody th{font-weight:600}
+.ops #ops-health .ops-renewals-table tr:last-child>*{border-bottom:0}
+.ops #ops-health .ops-renewals-table tbody tr:hover>*{background:#fcfaff}
+.ops #ops-health .ops-renewals-table td:last-child,.ops #ops-health .ops-renewals-table thead th:last-child{text-align:right}
+.ops .ops-renewals-table a{display:inline-block;color:#6733c2;text-decoration:none;line-height:1.6}
+.ops .ops-renewals-table a:hover{text-decoration:underline}
+.ops .ops-renewal-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:11px;color:#88799d;margin-top:3px}
+.ops .ops-renewal-date{display:block;color:#504166;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ops .ops-renewal-due{display:inline-block;border-radius:5px;padding:2px 6px;margin-top:5px;font-size:10px;white-space:nowrap;font-weight:500}
+.ops .ops-renewal-due.upcoming{background:#f2ecfc;color:#7353a3}
+.ops .ops-renewal-due.soon{background:#fff5de;color:#91630b}
+.ops .ops-renewal-due.overdue{background:#fff0f3;color:#b34562}
+.ops .ops-renewal-progress{display:flex;flex-direction:column;gap:7px;align-items:flex-start;font-variant-numeric:tabular-nums}
+.ops .ops-renewal-progress b{font-size:12px;color:#51406e}
+.ops .ops-renewal-progress progress{width:72px;max-width:100%;height:5px}
+.ops #ops-health .ops-renewal-progress.near-limit progress::-webkit-progress-value{background:#e4ba69}
+.ops #ops-health .ops-renewal-progress.near-limit progress::-moz-progress-bar{background:#e4ba69}
+.ops #ops-health .ops-renewal-progress.excess progress::-webkit-progress-value{background:#e59aaf}
+.ops #ops-health .ops-renewal-progress.excess progress::-moz-progress-bar{background:#e59aaf}
+.ops .ops-renewals-table td:last-child b{font-size:12px;font-weight:600;color:#382860;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ops .ops-renewals-table td:last-child b.ops-renewal-negative{color:#b34562}
+.ops .ops-renewals-empty{padding:24px;border:1px dashed #e7dbf7;border-radius:10px;background:#fdfbff}
+@media(max-width:1200px){.ops-primary-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.ops #ops-health .ops-renewals-table th,.ops #ops-health .ops-renewals-table td{padding:12px 10px}}
+@media(max-width:1000px){.ops .ops-renewal-layout{grid-template-columns:1fr}}
+@media(max-width:700px){.ops-primary-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-investment-summary{grid-template-columns:1fr}.ops .ops-primary-metrics>:last-child{grid-column:auto}.ops-primary-metrics .ops-value{font-size:22px;margin-left:0}.ops-primary-metrics .ops-metric-head{min-height:42px;align-items:center}
+.ops .ops-portfolio-advance{padding:28px 24px;gap:24px;min-height:170px}.ops .ops-portfolio-advance>b{font-size:50px}
+.ops #ops-health .ops-renewals-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ops #ops-health .ops-renewals-table tbody,.ops #ops-health .ops-renewals-table{display:block}
+.ops #ops-health .ops-renewals-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;border-bottom:1px solid #eee8f8;gap:12px}
+.ops #ops-health .ops-renewals-table tbody tr:last-child{border-bottom:0}
+.ops #ops-health .ops-renewals-table tbody th{grid-column:1/-1;width:auto;padding:0;background:transparent}
+.ops #ops-health .ops-renewals-table tbody td{padding:0;border:0;min-width:0;text-align:left;background:transparent}
+.ops #ops-health .ops-renewals-table tbody td::before{content:attr(data-label);display:block;font-size:10px;color:#88799d;margin-bottom:6px}
+.ops .ops-renewal-date{font-size:11px}.ops .ops-renewals-scroll{max-height:440px}
+}
+
+.ops .ops-note:empty{display:none}
+.ops-primary-metrics .ops-metric{min-width:0}
+
+.ops .dm-card-renewal .dm-card-head{padding-bottom:15px;border-bottom:1px solid #eee8fb;margin-bottom:4px}
+.ops .dm-card-renewal .m2{min-height:38px;align-items:center}
+.ops .dm-card-renewal .dm-row-label{min-width:0;line-height:1.5}
+.ops .dm-card-renewal .dm-investment{margin-top:12px;border-top:1px solid #eee8fb;padding-top:4px}
+.ops .dm-card-renewal .m2>b{white-space:nowrap}

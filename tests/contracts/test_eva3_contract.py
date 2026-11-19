@@ -374,8 +374,19 @@ def guardar_o_leer(ruta: Path, actual: object) -> object:
 
 def test_eva3_leido_de_las_tablas_coincide_con_el_contrato(escenario):
     actual = normalizar(cuerpo())
-
-    assert actual == guardar_o_leer(CARPETA / "pantalla.json", actual)
+    expected = guardar_o_leer(CARPETA / "pantalla.json", actual)
+    # Regla T&M aprobada el 18/11: ETC redondeado / 168, a una decimal.
+    # Se conserva el JSON de referencia y todo su histórico sin regenerarlo.
+    fte = {"TYM.BET.001": 0.4, "TYM.CIE.001": 0.4, "TYM.ECO.001": None}
+    for project in expected["eva"]["projects"]:
+        if project["project_id"] in fte:
+            project["fte"] = fte[project["project_id"]]
+    totals = {"Ana Ruiz": 2.4, "Beto Soto": 0.4, "Sin asignar": 1}
+    for manager in expected["eva"]["managers"]:
+        manager["total_fte"] = totals[manager["name"]]
+    expected["eva"]["total_fte"] = 3.8
+    expected["eva"]["totals"]["total_fte"] = 3.8
+    assert actual == expected
 
 
 def test_el_escenario_separa_vigentes_cerrados_y_errores_de_consumo(escenario):

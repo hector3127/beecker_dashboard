@@ -25,13 +25,15 @@ def test_operations_weighted_totals_and_negative_etc():
                         "hours": hours,
                         "month": "2026-08",
                         "billable": True,
-                        "operational": False,
+                        "operational": project["id"] == "P1",
+                        "commercial": False,
                     },
                     "uncovered": {
                         "hours": 20,
                         "month": "2026-09",
                         "billable": True,
                         "operational": False,
+                        "commercial": True,
                     },
                 },
             },
@@ -49,11 +51,10 @@ def test_operations_weighted_totals_and_negative_etc():
                 "facturability": 131.25,
                 "facturability_pending_months": [],
                 "facturability_partial": True,
+                "capacity_billable_hours": 750,
+                "facturability_period": "Periodo",
+                "facturability_cutoff": "2026-11-18",
             },
-        ),
-        patch(
-            "apps.portal.services.executive_operations.global_facturability",
-            return_value={"facturability_capacity": 400},
         ),
     ):
         result = operations_summary()
@@ -64,7 +65,16 @@ def test_operations_weighted_totals_and_negative_etc():
         )
         assert not result["partial"]
         assert result["capacity_base"] == 800
-        assert result["facturability_capacity"] == 400
+        assert result["capacity_consumed_hours"] == 1050
+        assert result["capacity_partial"] is True
+        assert result["investment_operational"] == 150
+        # La misma entrada compartida por dos bloques solo cuenta una vez.
+        assert result["investment_commercial"] == 20
+        assert (
+            result["facturability_capacity"] == result["capacity_base"] == 800
+        )
+        assert result["facturability_billable_hours"] == 750
+        assert result["facturability"] == 93.75
         cache.delete(burn_key(projects[1]))
         result = operations_summary()
         assert (
@@ -73,6 +83,7 @@ def test_operations_weighted_totals_and_negative_etc():
             and result["partial"]
         )
         assert result["pending_ids"] == ["P2"]
+        assert result["investment_commercial"] is None
 
 
 def test_population_excludes_azure_scopes_outside_period(monkeypatch):
@@ -102,3 +113,30 @@ def test_population_excludes_azure_scopes_outside_period(monkeypatch):
     assert len(projects) == 1 and projects[0]["id"] == "P1"
     assert projects[0]["budget"] == 100
     assert projects[0]["start"] == "2025-12-01"
+
+
+def test_missing_capacity_keeps_cut_partial(monkeypatch):
+    from apps.portal.services import executive_operations as service
+
+    cache.clear()
+    monkeypatch.setattr(service, "population", lambda: [])
+    monkeypatch.setattr(
+        service,
+        "installed_capacity_metrics",
+        lambda: {
+            "facturability_capacity": 100,
+            "facturability_consumed_hours": 50,
+            "capacity_billable_hours": 40,
+            "facturability": 50,
+            "facturability_pending_months": ["2026-11"],
+            "facturability_partial": True,
+            "facturability_period": "Periodo",
+            "facturability_cutoff": "2026-11-18",
+        },
+    )
+    result = service.operations_summary()
+    assert result["partial"] is True
+    assert result["facturability"] is None
+    assert result["capacity_base"] is None
+    assert result["capacity_pending_months"] == ["2026-11"]
+    cache.clear()

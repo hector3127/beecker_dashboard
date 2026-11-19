@@ -4,6 +4,8 @@ import { el } from '#app/lib/dom.js';
 import { icon } from '#app/ui/icons.js';
 import { formatNumber } from '#app/lib/format.js';
 
+import { renewalView } from './renewals_model.js?v=20261118-portfolio-progress';
+
 const NO_VALUE = '—';
 
 /** Texto cuando no hay tarjetas que mostrar. @param {any} view */
@@ -17,7 +19,7 @@ function emptyText(view) {
 /** @param {number} value @param {boolean} ready */
 const hours = (value, ready) => (ready ? `${formatNumber(value, 1)} h` : NO_VALUE);
 /** @param {string} label @param {string | number} value */
-const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-row-label' },icon(label==='Proyectos'?'people':label==='Suspendidos'?'pause':label==='En tiempo'?'check':label==='En ejecución'?'play':'chart',16),label), el('b', { text: value }));
+const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-row-label' }, icon(label==='Proyectos en ejecución'?'play':label==='Próximos a renovar'?'target':'chart',16), label), el('b', { text: value }));
 
 /**
  * @param {any} manager
@@ -25,51 +27,28 @@ const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-
  * @param {{managerUrl: string}} urls
  */
 function managerCard(manager, view, urls) {
-  const { health, shares, investment } = manager;
-  const pending = view.consumption_pending;
+  const { investment } = manager;
+  const pending = view.loading || view.portfolio_unavailable || view.consumption_pending;
+  const totals = renewalView(view);
+  const renewals = totals.renewals.filter(p => p.manager === manager.name).length;
   const href = `${urls.managerUrl.replace('slug-placeholder', manager.slug)}?nombre=${encodeURIComponent(manager.name)}`;
-  const segment = (/** @type {string} */ state, /** @type {number} */ share) => {
-    const bar = el('i', { class: `dm-segment ${state}` });
-    bar.style.width = `${share.toFixed(1)}%`;
-    return bar;
-  };
-  const bar = el('div', { class: 'dm-bar' });
-  if (health.on_time) bar.append(segment('on_time', shares.on_time));
-  if (health.at_risk) bar.append(segment('at_risk', shares.at_risk));
-  if (health.critical) bar.append(segment('critical', shares.critical));
   return el(
     'div',
-    { class: 'dm-card' },
+    { class: 'dm-card dm-card-renewal' },
     el(
       'div',
       { class: 'dm-card-head' },
       el('span', { class: 'ops-icon brand', text: manager.initials }),
       el('div', {}, el('b', {}, el('a', { href, text: manager.name })), el('div', { class: 'dm-role', text: 'Delivery Manager' })),
     ),
-    pending
-      ? el('p', { class: 'ops-muted dm-pending', text: 'Proyectos disponibles. Calculando consumo y salud…' })
-      : el(
-          'div',
-          {},
-          bar,
-          el(
-            'div',
-            { class: 'dm-counts' },
-            el('span', { text: `${health.on_time} en tiempo` }),
-            el('span', { text: `${health.at_risk} en riesgo` }),
-            el('span', { text: `${health.critical} ${health.critical === 1 ? 'crítico' : 'críticos'}` }),
-          ),
-        ),
-    row('Proyectos', manager.in_progress + manager.paused),
-    row('Suspendidos', manager.paused),
-    row('En tiempo', pending ? NO_VALUE : health.on_time),
-    row('En ejecución', manager.in_progress),
-    el(
+    row('Proyectos en ejecución', view.loading || view.portfolio_unavailable ? NO_VALUE : manager.in_progress),
+    row('Próximos a renovar', !view.filters.service || totals.renewable ? (pending ? NO_VALUE : renewals) : 'No aplica'),
+    ...(totals.renewable ? [] : [el(
       'div',
       { class: 'dm-investment' },
       row('Inversión comercial', hours(investment.commercial, investment.ready)),
       row('Inversión operativa', hours(investment.operational, investment.ready)),
-    ),
+    )]),
   );
 }
 
@@ -77,7 +56,7 @@ function managerCard(manager, view, urls) {
  * Reemplaza el contenido de la seccion conservando su encabezado.
  * @param {HTMLElement} root La seccion #ops-managers.
  * @param {any} view Contrato de Operativa ya combinado.
- * @param {{managerUrl: string, investmentUrl: string}} urls
+ * @param {{managerUrl: string}} urls
  */
 export function renderManagers(root, view, urls) {
   const oldTrack = root.querySelector('.dm-track');
@@ -104,7 +83,6 @@ export function renderManagers(root, view, urls) {
       el(
         'div',
         { class: 'dm-controls' },
-        el('a', { class: 'dm-investment-link', href: urls.investmentUrl, text: 'Inversión mensual del equipo' }),
         el(
           'div',
           {},

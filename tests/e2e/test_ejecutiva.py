@@ -2,10 +2,15 @@
 
 import json
 import re
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
+from apps.portal.services.facturability import build_month_facturability
+from apps.portal.services.operations_summary import build_operations_summary
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -37,10 +42,12 @@ FIGURES = {
         "projects": 10,
         "etc": 36890,
         "capacity_consumed_hours": 36890,
+        "capacity_base": 90900,
         "advance": 40.58,
         "fte": 34.16,
         "facturability": 75.2,
         "investment_operational": 111.8,
+        "investment_commercial": 24.5,
         "pending_ids": ["P9"],
         "missing_budget_ids": ["P8"],
     },
@@ -126,8 +133,12 @@ def test_the_prepared_cut_fills_every_card_without_extra_queries(
     expect(portal.locator("#executive-margin-note")).to_contain_text(
         "Parcial con costos disponibles"
     )
-    expect(portal.locator("#executive-ops-etc")).to_have_text("36,890 h")
+    expect(portal.locator("#executive-ops-etc")).to_have_text("36,8 h")
     expect(portal.locator("#executive-ops-advance")).to_have_text("41%")
+    expect(portal.locator("#executive-ops-fte")).to_have_text("90,9 h")
+    expect(portal.locator("#executive-ops-investment-commercial")).to_have_text(
+        "25 h"
+    )
     expect(portal.locator("#executive-ops-cut")).to_have_count(0)
     expect(portal.locator("#commercial-won")).to_have_text("1.49M")
     expect(portal.locator("#commercial-delivery-note")).to_contain_text("Poly")
@@ -158,6 +169,140 @@ def test_pending_lists_open_in_a_dialog_and_return_focus(portal, served):
     )
     expect(portal.locator("dialog.portal-pending-dialog")).to_contain_text(
         "Consumo pendiente"
+    )
+
+
+@pytest.mark.parametrize("width", [1450, 1000, 768, 390])
+def test_operations_hierarchy_and_complete_hours_fit_the_card(
+    portal, served, enforced_csp, width
+):
+    figures = json.loads(json.dumps(FIGURES))
+    figures["operations"].update(
+        capacity_base=93958,
+        capacity_consumed_hours=113210,
+        advance=120.49,
+        facturability=88,
+        facturability_partial=True,
+        investment_operational=4365,
+        investment_commercial=9876,
+        capacity_estimated=True,
+        capacity_cutoff="2026-11-18",
+        facturability_capacity=93958,
+        facturability_billable_hours=82683.04,
+    )
+    errors = []
+    portal.on("pageerror", lambda error: errors.append(str(error)))
+    portal.route(
+        SCREEN_BARE,
+        lambda r: reply(r, figures, {"loaded_at": "2026-11-18T10:00:00-06:00"}),
+    )
+    portal.set_viewport_size({"width": width, "height": 1100})
+    portal.goto(portal.base + PAGE)
+    card = portal.locator(".executive-operations-card")
+    expect(portal.locator("#executive-ops-facturability")).to_have_text("88%*")
+    expect(portal.locator("#executive-ops-facturability")).to_have_attribute(
+        "title",
+        "82,683.04 h facturables ÷ 93,958 h de capacidad · Capacidad instalada",
+    )
+    expect(portal.locator(".ops-facturability-main b")).to_have_count(0)
+    expect(portal.locator("#executive-ops-facturability-state b")).to_have_text(
+        "88%*"
+    )
+    expect(portal.locator("#executive-ops-fte")).to_have_text("93,9 h")
+    expect(portal.locator("#executive-ops-capacity-note")).not_to_contain_text(
+        "Horas registradas al"
+    )
+    expect(portal.locator("#executive-ops-capacity-note")).to_contain_text(
+        "Capacidad estimada"
+    )
+    expect(portal.locator("#executive-ops-etc")).to_have_text("113,2 h")
+    expect(portal.locator("#executive-ops-etc")).to_have_attribute(
+        "title", "113,210 horas"
+    )
+    expect(portal.locator(".ops-capacity-scale")).to_have_count(0)
+    expect(portal.locator("#executive-ops-excess svg")).to_be_visible()
+    expect(portal.locator(".ops-excess-label")).to_have_count(0)
+    for kind in ["facturability", "operational", "commercial"]:
+        expect(portal.locator(f'[data-ops-icon="{kind}"]')).to_be_visible()
+    expect(portal.locator("#executive-ops-excess")).to_have_attribute(
+        "title", "Consumo superior al 100% de la capacidad"
+    )
+    expect(portal.locator("#executive-ops-investment-commercial")).to_have_text(
+        "9,876 h"
+    )
+    expect(
+        portal.locator("#executive-ops-facturability-panel")
+    ).to_have_attribute("data-state", "medium")
+    expect(portal.locator(".ban>div:nth-child(2)>p")).to_have_count(0)
+    expect(
+        card.get_by_text("Horas registradas ÷ capacidad base")
+    ).to_have_count(0)
+    assert card.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    assert portal.locator(".executive-cards").evaluate(
+        "e => [...e.querySelectorAll('b')].every(n => "
+        "n.scrollWidth <= n.clientWidth + 1)"
+    )
+    boxes = [
+        portal.locator(selector).bounding_box()
+        for selector in (
+            ".ops-facturability",
+            ".ops-capacity-grid",
+            ".ops-investments",
+        )
+    ]
+    assert all(boxes)
+    assert boxes[0]["y"] < boxes[1]["y"] < boxes[2]["y"]
+    folder = Path("tmp/design/executive-operations")
+    folder.mkdir(parents=True, exist_ok=True)
+    portal.locator(".executive-cards").screenshot(
+        path=str(folder / f"cards-{width}.png")
+    )
+    assert errors == []
+
+
+@pytest.mark.parametrize(
+    ("value", "tone", "label"),
+    [
+        (70, "low", "70%"),
+        (89, "medium", "89%"),
+        (89.6, "high", "90%"),
+        (90, "high", "90%"),
+        (95, "high", "95%"),
+        (None, "pending", "Pendiente"),
+    ],
+)
+def test_operations_traffic_light_has_text_and_clears_missing_values(
+    portal, served, value, tone, label
+):
+    figures = json.loads(json.dumps(FIGURES))
+    figures["operations"].update(
+        facturability=value, investment_commercial=None
+    )
+    portal.route(
+        SCREEN_BARE,
+        lambda r: reply(r, figures, {"loaded_at": "2026-11-18T10:00:00-06:00"}),
+    )
+    portal.goto(portal.base + PAGE)
+    expect(
+        portal.locator("#executive-ops-facturability-panel")
+    ).to_have_attribute("data-state", tone)
+    expect(portal.locator("#executive-ops-facturability-state")).to_have_text(
+        label
+    )
+    colors = {
+        "low": "rgb(213, 141, 155)",
+        "medium": "rgb(200, 161, 93)",
+        "high": "rgb(111, 180, 157)",
+        "pending": "rgb(163, 155, 181)",
+    }
+    expect(portal.locator(".ops-icon-facturability")).to_have_css(
+        "color", colors[tone]
+    )
+    expect(portal.locator(".ops-icon-operational")).to_have_css(
+        "color", "rgb(112, 178, 150)"
+    )
+    expect(portal.locator("#executive-ops-investment-commercial")).to_have_text(
+        "Pendiente"
     )
 
 
@@ -326,12 +471,7 @@ def test_period_picker_applies_a_range_and_validates_it(portal, served):
 
 def test_one_glossary_link_and_no_broken_capture_control(portal, served):
     portal.goto(portal.base + PAGE)
-    expect(
-        portal.locator(
-            ".executive-report-actions #executive-capture-actions .capture-button"
-        )
-    ).to_be_visible()
-    expect(portal.locator("header.top .capture-button")).to_have_count(0)
+    expect(portal.locator(".capture-button")).to_have_count(0)
     expect(
         portal.get_by_role("link", name="Glosario de indicadores")
     ).to_have_attribute("href", "/diccionario-datos/")
@@ -476,7 +616,7 @@ def test_soft_card_design_keeps_values_actions_and_mobile_layout(
     expect(portal.locator("#executive-revenue")).to_have_text("1.89M")
     cards = portal.locator(".executive-cards")
     expect(cards.locator(".executive-card-art")).to_have_count(3)
-    expect(cards.locator(".metric-gauge")).to_have_count(3)
+    expect(cards.locator(".metric-gauge")).to_have_count(1)
     expect(
         cards.locator(
             '[aria-label="Facturación mensual del periodo seleccionado"]'
@@ -671,15 +811,20 @@ def test_finance_detail_reconciles_and_capacity_excess_has_clear_label(
     figures["finance"]["revenue"].update(collected=1290000, total=2397644.14)
     figures["operations"]["etc"] = -500
     figures["operations"]["capacity_consumed_hours"] = 6500
+    figures["operations"]["advance"] = 108.33
     portal.route(
         SCREEN_BARE,
         lambda r: reply(r, figures, {"loaded_at": "2026-10-22T10:00:00-06:00"}),
     )
     portal.goto(portal.base + PAGE)
     expect(portal.locator("#executive-ops-balance-label")).to_have_text(
-        "Capacidad consumida (h)"
+        "Capacidad consumida"
     )
-    expect(portal.locator("#executive-ops-etc")).to_have_text("6,500 h")
+    expect(portal.locator("#executive-ops-etc")).to_have_text("6,5 h")
+    expect(portal.locator("#executive-ops-excess")).to_be_visible()
+    expect(
+        portal.locator('[data-gauge="executive-ops-advance"]')
+    ).to_have_count(0)
     expect(portal.locator("#executive-method-dialog")).to_be_hidden()
     expect(portal.locator("#executive-collected")).to_have_text("1.29M")
     expect(portal.locator("#executive-contracted")).to_have_text("2.39M")
@@ -698,104 +843,60 @@ def test_finance_detail_reconciles_and_capacity_excess_has_clear_label(
 
 
 @pytest.mark.parametrize("width", [1450, 390])
-def test_png_export_preserves_icons_and_excludes_calendar_and_help(
-    portal, served, enforced_csp, width
-):
-    from PIL import Image
-
-    from tests.e2e.conftest import watch
-
-    problems = watch(portal)
+def test_capture_control_is_absent_at_all_widths(portal, served, width):
     portal.set_viewport_size({"width": width, "height": 1000})
     portal.goto(portal.base + PAGE)
-    expect(portal.locator("#executive-revenue")).to_have_text("1.89M")
-    expect(portal.locator(".executive-currency-label")).to_have_text(
-        ["Importes en USD", "Importes en USD"]
-    )
-    portal.locator("#executive-date-picker summary").click()
-    portal.keyboard.press("Escape")
-    portal.locator(".monthly-panel-info summary").click()
-    portal.locator(".ranking-help summary").click()
-    portal.add_script_tag(
-        url=portal.base + "/static/app/vendor/html2canvas-1.4.1.min.js"
-    )
-    portal.evaluate("""() => {
-      const capture = window.html2canvas;
-      window.html2canvas = (target, options) => capture(target, {...options,
-        async onclone(doc) {
-          await options.onclone(doc);
-          window.iconPixels = [...doc.querySelectorAll(
-            '.executive-metric-art')].map(icon => ({
-              tag: icon.tagName, width: icon.width, height: icon.height,
-              box: [icon.getBoundingClientRect().x,
-                icon.getBoundingClientRect().y,
-                icon.getBoundingClientRect().width,
-                icon.getBoundingClientRect().height],
-              colored: [...icon.getContext('2d').getImageData(
-                0, 0, icon.width, icon.height).data]
-                .filter((value, index) => index % 4 === 3 && value > 0).length,
-          }));
-          const origin = doc.getElementById(target.id)
-            .getBoundingClientRect();
-          window.captureOrigin = [origin.x, origin.y, origin.width];
-          window.captureProof = {
-            calendar: doc.querySelectorAll(
-              '#executive-date-picker form').length,
-            help: doc.querySelectorAll(
-              '.monthly-panel-info > div, .ranking-help > p').length,
-            icons: doc.querySelectorAll('.executive-metric-art').length,
-            unresolved: [...doc.querySelectorAll('.executive-cards svg *')]
-              .some(node => ['fill', 'stroke', 'stop-color'].some(name =>
-                ['var(', 'currentColor'].some(token =>
-                  (node.getAttribute(name) || '').includes(token)))),
-          };
-        }
-      });
-    }""")
-    folder = Path("tmp/design/executive-export")
-    folder.mkdir(parents=True, exist_ok=True)
-    with portal.expect_download(timeout=60000) as download:
-        portal.locator("#executive-capture-actions .capture-button").click()
-    path = folder / f"resumen-{width}.png"
-    download.value.save_as(path)
-    icons = portal.evaluate("window.iconPixels")
-    assert len(icons) == 5
-    assert all(icon["colored"] > 100 for icon in icons)
-    assert portal.evaluate("window.captureProof") == {
-        "calendar": 0,
-        "help": 0,
-        "icons": 5,
-        "unresolved": False,
-    }
-    with Image.open(path) as image:
-        assert image.width >= width
-        assert image.height > image.width
-        origin_x, origin_y, content_width = portal.evaluate(
-            "window.captureOrigin"
-        )
-        scale = image.width / content_width
-        for icon in icons:
-            x, y, box_width, box_height = icon["box"]
-            crop = image.crop(
-                (
-                    round((x - origin_x) * scale),
-                    round((y - origin_y) * scale),
-                    round((x - origin_x + box_width) * scale),
-                    round((y - origin_y + box_height) * scale),
-                )
-            ).convert("RGB")
-            assert (
-                sum(
-                    max(pixel) - min(pixel) > 12 and min(pixel) < 242
-                    for pixel in crop.getdata()
-                )
-                > 100
-            )
-    expect(portal.locator("#executive-date-picker")).not_to_have_attribute(
-        "open", ""
-    )
-    expect(portal.locator("#executive-revenue")).to_have_text("1.89M")
     expect(
-        portal.locator("#executive-capture-actions .capture-status")
-    ).to_have_text("Captura descargada.")
-    assert problems == []
+        portal.get_by_role("button", name="Descargar captura")
+    ).to_have_count(0)
+
+
+@pytest.mark.parametrize("entry", ["detail", "navigation"])
+def test_operations_keeps_the_executive_month(
+    portal, served, monkeypatch, entry
+):
+    monkeypatch.setattr(
+        "django.utils.timezone.localdate", lambda: date(2026, 11, 18)
+    )
+    summary = build_operations_summary(
+        [
+            replace(build_month_facturability(month, {}), global_percent=value)
+            for month, value in [("2026-09", 110.62), ("2026-11", 46.68)]
+        ],
+        month_closed=False,
+    )
+    monkeypatch.setattr(
+        "apps.portal.views.operations_summary_data",
+        lambda refresh=False: summary,
+    )
+    errors = []
+    portal.on("pageerror", lambda error: errors.append(str(error)))
+    portal.goto(portal.base + "/?periodo=mes&anio=2026&mes=9")
+    link = (
+        portal.locator(".ops-detail-link")
+        if entry == "detail"
+        else portal.get_by_role("navigation").get_by_role(
+            "link", name="Operativa"
+        )
+    )
+    expect(link).to_have_attribute(
+        "href",
+        "/operativa/?mes_facturabilidad=2026-09&mes_capacidad=2026-09",
+    )
+    link.click()
+    chart = portal.locator("#facturability-summary")
+    expect(chart.locator(".billing-value")).to_have_text("110.62%")
+    expect(chart.locator(".billing-label")).to_contain_text("Septiembre 2026")
+    expect(chart.locator('.billing-bar[aria-pressed="true"]')).to_have_attribute(
+        "aria-label", "Septiembre 2026: 110.6%"
+    )
+    expect(portal.locator("#ops-capacity-select")).to_have_value("2026-09")
+    chart.get_by_role("button", name="Noviembre 2026: 46.7%").click()
+    expect(chart.locator(".billing-value")).to_have_text("46.68%")
+    assert "mes_facturabilidad=2026-11" in portal.url
+    portal.reload()
+    expect(chart.locator(".billing-value")).to_have_text("46.68%")
+    expect(chart.locator(".billing-label")).to_contain_text(
+        "mes en curso · parcial"
+    )
+    assert errors == []

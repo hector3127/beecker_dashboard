@@ -144,9 +144,21 @@ def eva_projects(ixb: Any, aer: Any) -> Any:
                     if health == "En Riesgo"
                     else ""
                 ),
+                fte=renewal_fte(p),
+                finish=getattr(p, "end", ""),
+                renewal_days=days,
             )
         )
     return result
+
+
+def renewal_fte(project: Any) -> float | None:
+    """AER conserva su FTE; T&M usa horas restantes redondeadas / 168."""
+    from apps.portal.services.tym_fte import remaining_fte
+
+    if project.service.upper() not in {"T&M", "TYM"}:
+        return getattr(project, "fte", None)
+    return remaining_fte(project.etc, getattr(project, "end", ""))
 
 
 def tagged_investment(

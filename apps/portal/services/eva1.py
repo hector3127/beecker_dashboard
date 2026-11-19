@@ -41,12 +41,15 @@ def format_short_date(iso_date: object) -> str:
     return f"{day}/{month}/{year[-2:]}"
 
 
-def build_eva_project(row: JsonObject) -> EvaProject:
+def build_eva_project(
+    row: JsonObject, *, remaining_fte: bool = False
+) -> EvaProject:
     """
     Convierte una fila del resumen AER/T&M.
 
     Args:
         row: Fila con las llaves de obtenerResumenAERTYMMPB.
+        remaining_fte: Aplica el FTE T&M vigente, no al histórico.
 
     Returns:
         El proyecto con las alertas en rojo ya calculadas.
@@ -55,12 +58,17 @@ def build_eva_project(row: JsonObject) -> EvaProject:
     progress = row.get("avance")
     renewal = row.get("renewalDias")
 
+    fte: float | None = float(row.get("fte") or 0)
+    if remaining_fte and str(row.get("servicio", "")).upper() in {"T&M", "TYM"}:
+        from apps.portal.services.tym_fte import remaining_fte as calculate_fte
+
+        fte = calculate_fte(etc, row.get("fechaFin"))
     return EvaProject(
         manager=str(row.get("deliveryManager", "")),
         client=str(row.get("cliente", "")),
         project_id=str(row.get("idProyecto", "")),
         service=str(row.get("servicio", "")),
-        fte=float(row.get("fte") or 0),
+        fte=fte,
         role_fte={
             role: float((row.get("ftePorRol") or {}).get(role) or 0)
             for role in ROLE_COLUMNS
@@ -79,18 +87,21 @@ def build_eva_project(row: JsonObject) -> EvaProject:
     )
 
 
-def build_eva1_view(rows: Sequence[JsonObject]) -> Eva1View:
+def build_eva1_view(
+    rows: Sequence[JsonObject], *, remaining_fte: bool = False
+) -> Eva1View:
     """
     Arma la pantalla EVA 1.
 
     Args:
         rows: Filas del resumen AER/T&M.
+        remaining_fte: Aplica la regla vigente de FTE T&M.
 
     Returns:
         Totales, pivote por Delivery Manager y tabla de proyectos.
     """
     projects = sorted(
-        (build_eva_project(row) for row in rows),
+        (build_eva_project(row, remaining_fte=remaining_fte) for row in rows),
         key=lambda item: (
             item.renewal_days is None,
             item.renewal_days if item.renewal_days is not None else 0,
@@ -108,7 +119,7 @@ def build_eva1_view(rows: Sequence[JsonObject]) -> Eva1View:
 
     return Eva1View(
         total_projects=len(projects),
-        total_fte=sum(item.fte for item in projects),
+        total_fte=sum(item.fte or 0 for item in projects),
         services=EVA1_SERVICES,
         roles=roles,
         managers=managers,
@@ -134,5 +145,5 @@ def _build_manager_row(
             sum(item.role_fte.get(role, 0.0) for item in projects)
             for role in roles
         ),
-        total_fte=sum(item.fte for item in projects),
+        total_fte=sum(item.fte or 0 for item in projects),
     )

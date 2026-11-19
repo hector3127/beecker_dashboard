@@ -21,11 +21,10 @@
 .account-page .account-icon.amber {background:#fff0d9;color:#ff9b16}
 .account-page .account-grid {display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-bottom:12px;align-items:stretch}
 .account-page .account-grid>.account-card {min-height:205px}
-.account-page .model-row {display:flex;align-items:center;gap:9px;margin:18px 0;font-size:11px}
-.account-page .model-row>span {width:30px}
-.account-page .model-row>b {width:23px;text-align:center}
-.account-page .model-track {display:flex;flex:1;height:16px;border-radius:3px;overflow:hidden;background:#f2ecff}
-.account-page .model-track i {display:flex;align-items:center;justify-content:center;font-style:normal;font-size:9px;color:white}
+.account-page .model-row {display:grid;grid-template-columns:minmax(36px,auto) minmax(0,1fr) 24px;align-items:center;gap:9px;margin:14px 0;font-size:11px}
+.account-page .model-row>b {text-align:right;font-variant-numeric:tabular-nums}
+.account-page .model-track {display:flex;height:8px;border-radius:5px;overflow:hidden;background:#f2ecff}
+.account-page .model-track i {height:100%;flex-shrink:0}
 .account-page .state-chart {display:flex;align-items:center;gap:12px;margin-top:22px}
 .account-page .state-chart svg {width:122px;flex-shrink:0}
 .account-page .state-chart>div {flex:1}
@@ -87,7 +86,6 @@ body.account-body {margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;bac
 .account-page .account-card h2 {font-size:14px}
 .account-page .account-muted {font-size:11px}
 .account-page .model-row {font-size:12px}
-.account-page .model-track i {font-size:10px}
 .account-page .state-chart p {font-size:11px}
 .account-page .nps-row {font-size:11px}
 .account-page .account-grid .account-alert {font-size:11px}

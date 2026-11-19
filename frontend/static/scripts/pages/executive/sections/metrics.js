@@ -3,7 +3,8 @@
 // Un dato que aun no se prepara muestra «Cargando dato…»; uno que llego vacio
 // dice «Pendiente», nunca cero.
 import { costCoverage, verifiedCostBlockers } from './financial_model.js';
-import { renderCardVisuals } from './card_visuals.js';
+import { capacityHours } from './card_visuals_model.js?v=20261118-capacity-short';
+import { renderCardVisuals } from './card_visuals.js?v=20261118-green-90';
 import { el } from '#app/lib/dom.js';
 import { formatCompact } from '#app/lib/format.js';
 import { mountMonthlyChart } from '#app/lib/monthly-chart.js';
@@ -33,7 +34,7 @@ export function loadingIds(model) {
   return new Set([
     ...(!revenue ? ['executive-revenue', 'executive-collections'] : []),
     ...(!costs ? ['executive-margin'] : []),
-    ...(ops.projects === null || ops.projects === undefined ? ['executive-ops-etc', 'executive-ops-advance', 'executive-ops-facturability', 'executive-ops-investment'] : []),
+    ...(ops.projects === null || ops.projects === undefined ? ['executive-ops-etc', 'executive-ops-advance', 'executive-ops-facturability', 'executive-ops-fte', 'executive-ops-investment', 'executive-ops-investment-commercial'] : []),
     ...(!commercial ? ['commercial-won', 'commercial-delivery', 'commercial-open'] : []),
     ...(!model.monthly ? ['monthly-profit-state'] : []),
   ]);
@@ -122,12 +123,34 @@ function operations(model, set) {
   const partial = ops.partial !== false;
   const some = (/** @type {unknown} */ v) => v !== null && v !== undefined;
   set('executive-ops-cut', known ? (partial ? 'Corte parcial' : 'Corte completo') : 'Consultando');
-  set('executive-ops-etc', some(ops.capacity_consumed_hours) ? `${whole(ops.capacity_consumed_hours)} h${ops.capacity_partial ? '*' : ''}` : PENDING);
+  set('executive-ops-etc', capacityHours(ops.capacity_consumed_hours));
   set('executive-ops-advance', some(ops.advance) ? pct(ops.advance) + (ops.capacity_partial ? '*' : '') : PENDING);
-  set('executive-ops-fte', ops.capacity_base > 0 ? `${whole(ops.capacity_base)} h de capacidad` : 'Capacidad pendiente');
+  set('executive-ops-fte', capacityHours(ops.capacity_base));
+  for (const [id, value] of [['executive-ops-etc', ops.capacity_consumed_hours], ['executive-ops-fte', ops.capacity_base]]) {
+    const target = node(id);
+    if (!target) continue;
+    const full = some(value) ? `${Number(value).toLocaleString('en-US', {maximumFractionDigits:2})} horas${ops.capacity_partial ? ' · corte parcial' : ''}` : 'Pendiente';
+    target.title = full;
+    target.setAttribute('aria-label', full);
+  }
   set('executive-ops-facturability', some(ops.facturability) ? `${Number(ops.facturability).toLocaleString('en-US', { maximumFractionDigits: 0 })}%${ops.facturability_partial ? '*' : ''}` : PENDING);
+  const facturability = node('executive-ops-facturability');
+  if (facturability && some(ops.facturability_billable_hours) && some(ops.facturability_capacity)) {
+    facturability.title = `${Number(ops.facturability_billable_hours).toLocaleString('en-US', {maximumFractionDigits:2})} h facturables ÷ ${Number(ops.facturability_capacity).toLocaleString('en-US', {maximumFractionDigits:2})} h de capacidad · Capacidad instalada`;
+  } else if (facturability) facturability.removeAttribute('title');
   set('executive-ops-facturability-month', ops.facturability_period ? (ops.facturability_partial ? 'Parcial · ' : '') + ops.facturability_period : '');
   set('executive-ops-investment', some(ops.investment_operational) ? `${whole(ops.investment_operational)} h` : PENDING);
+  set('executive-ops-investment-commercial', some(ops.investment_commercial) ? `${whole(ops.investment_commercial)} h` : PENDING);
+  const capacityNote = node('executive-ops-capacity-note');
+  if (capacityNote) {
+    const notes = [];
+    if (ops.capacity_estimated) notes.push('Capacidad estimada: ajustes mensuales distribuidos entre días hábiles.');
+    if (ops.capacity_pending_months?.length) notes.push(`Capacidad pendiente de preparar: ${ops.capacity_pending_months.join(', ')}.`);
+    capacityNote.textContent = notes.join(' ');
+    capacityNote.hidden = !notes.length;
+  }
+  const excess = node('executive-ops-excess');
+  if (excess) excess.hidden = !some(ops.advance) || Number(ops.advance) <= 100;
   /** @type {Map<string, string[]>} */
   const pending = new Map();
   for (const id of ops.missing_budget_ids || []) pending.set(id, ['Sin presupuesto']);
@@ -150,7 +173,7 @@ function operations(model, set) {
       });
     };
   }
-  set('executive-ops-note', 'Las horas de inversión operativa corresponden a los registros del periodo seleccionado. Los indicadores se muestran como parciales cuando falta cobertura.');
+  set('executive-ops-note', 'Las horas de inversión operativa y comercial corresponden a los registros del periodo seleccionado. Los indicadores se muestran como parciales cuando falta cobertura.');
 }
 
 /** @param {Model} model @param {(id: string, value: string) => void} set */

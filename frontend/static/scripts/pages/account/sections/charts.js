@@ -10,37 +10,41 @@ const card = (title, body, heading = []) => el('section', { class: 'account-card
 /** Boton «Ver más» al lado del titulo. @param {string} id @param {() => void} onclick */
 const more = (id, onclick) => [' ', el('button', { class: 'account-more', id, text: 'Ver más ↗', onclick })];
 
-/** @param {number} percent @param {string} color */
-function segment(percent, color) {
-  const bar = el('i', { text: percent > 10 ? `${percent}%` : '' });
+/** @param {number} percent @param {string} color @param {string} label */
+function segment(percent, color, label) {
+  const bar = el('i', { title: label });
   bar.style.width = `${percent}%`;
   bar.style.background = color;
   return bar;
 }
 
+/** @param {string} color @param {string} text */
+function legend(color, text) {
+  const dot = el('i', { 'aria-hidden': 'true' });
+  dot.style.background = color;
+  return el('span', {}, dot, text);
+}
+
 /** @param {any[]} projects */
 function models(projects) {
-  return card('Avance de proyectos por modelo de servicio', [
-    ...serviceModels(projects).map((group) =>
+  const groups = serviceModels(projects);
+  return card('Proyectos por servicio', [
+    ...groups.map((group) =>
       el(
         'div',
         { class: 'model-row' },
         el('span', { text: group.name }),
-        el('div', { class: 'model-track' }, segment(group.completed, '#6540ed'), segment(group.other, '#c6b5fa'), segment(group.risk, '#ff8ca7')),
+        el('div', { class: 'model-track', 'aria-hidden': 'true' },
+          segment(group.count / groups[0].count * 100, '#c6b5f5', `${group.count} proyectos`)),
         el('b', { text: group.count }),
       ),
     ),
-    el('p', { class: 'account-muted', text: '● Completados · ● Otras etapas · ● Con alertas' }),
+    el('p', { class: 'account-muted', text: `${projects.length} proyectos en total` }),
   ]);
 }
 
 /** @param {() => void} onMore */
 function consumption(onMore) {
-  const legend = (/** @type {string} */ color, /** @type {string} */ text) => {
-    const dot = el('i');
-    dot.style.background = color;
-    return el('span', {}, dot, text);
-  };
   return card(
     'Consumo de horas vs. presupuesto',
     [

@@ -26,6 +26,9 @@ class ProjectView:
     burn_hours: float
     etc_hours: float
     health_reason: str = ""
+    fte: float | None = None
+    finish: str = ""
+    renewal_days: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,7 +231,7 @@ class EvaProject:
     client: str
     project_id: str
     service: str
-    fte: float
+    fte: float | None
     role_fte: dict[str, float]
     name: str
     start: str

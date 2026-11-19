@@ -195,6 +195,18 @@ INDICATORS = [
         "Capacidad del equipo − horas registradas.",
     ),
     (
+        "Capacidad total",
+        "Horas de capacidad base del equipo en el periodo seleccionado.",
+        "Operativos",
+        "Suma de la capacidad por persona y mes de Capacidad instalada.",
+    ),
+    (
+        "Capacidad consumida",
+        "Horas registradas del equipo incluidas en Capacidad instalada.",
+        "Operativos",
+        "Suma de horas registradas elegibles del periodo seleccionado.",
+    ),
+    (
         "Consumo de capacidad (%)",
         "Horas registradas como porcentaje de la capacidad del equipo.",
         "Operativos",
@@ -204,8 +216,10 @@ INDICATORS = [
         "Facturabilidad (%)",
         (
             "Horas facturables como porcentaje de la capacidad del "
-            "equipo. Resumen ejecutivo y Operativa usan esta definición e "
-            "indican el alcance de cada vista."
+            "equipo. El Resumen ejecutivo usa la misma plantilla, capacidad "
+            "y horas facturables de Capacidad instalada, dentro del rango "
+            "seleccionado. La gráfica mensual de Operativa usa esa misma "
+            "fuente para cada mes."
         ),
         "Operativos",
         "Horas facturables ÷ capacidad del equipo × 100.",
@@ -215,6 +229,12 @@ INDICATORS = [
         "Horas registradas con la etiqueta de inversión operativa.",
         "Operativos",
         "Suma de horas de registros únicos con la etiqueta INV_OPERATIVA.",
+    ),
+    (
+        "Horas de inversión comercial",
+        "Horas registradas con la etiqueta de inversión comercial.",
+        "Operativos",
+        "Suma de horas de registros únicos con la etiqueta INV_COMERCIAL.",
     ),
 ]
 
@@ -231,12 +251,14 @@ SOURCE_OVERRIDES = {
     "Porcentaje de cobranza": "DataRevenue",
     "Ingresos contratados": "DataRevenue",
     "Capacidad del equipo": "Bandas/rol + calendario laboral",
+    "Capacidad total": "Capacidad instalada · Bandas/rol + Clockify",
+    "Capacidad consumida": "Capacidad instalada · Clockify",
 }
 CONCEPTS = [
     (name, definition, SOURCE_OVERRIDES.get(name, SOURCES[category]))
     for name, definition, category, _ in INDICATORS
 ]
-DEFINITIONS_DATE = "2026-11-17"
+DEFINITIONS_DATE = "2026-11-18"
 
 GLOSSARY = (
     (
@@ -257,10 +279,12 @@ GLOSSARY = (
             if category == "Operativos"
             and name
             in {
-                "Saldo de capacidad (h)",
+                "Capacidad total",
+                "Capacidad consumida",
                 "Consumo de capacidad (%)",
                 "Facturabilidad (%)",
                 "Horas de inversión operativa",
+                "Horas de inversión comercial",
             }
         ),
     ),

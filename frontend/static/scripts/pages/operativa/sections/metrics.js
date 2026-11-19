@@ -4,6 +4,8 @@ import { el, svg } from '#app/lib/dom.js';
 import { formatNumber } from '#app/lib/format.js';
 import { icon } from '#app/ui/icons.js';
 
+import { renewalView, formatPortfolioHours } from './renewals_model.js?v=20261118-compact-hours';
+
 const NO_VALUE = '—';
 
 /**
@@ -35,13 +37,34 @@ export function renderMetrics(root, view) {
   const { summary, investment } = view;
   const hours = (/** @type {number | null} */ value) =>
     investment.complete && value !== null ? `${formatNumber(value, 0)} h` : NO_VALUE;
-  const population = `${view.filters.service || 'proyectos de EVA 1 y EVA 3'} activos`;
-  const note = (tag) => `Vigencia completa · ${population} · etiqueta ${tag}. No mensual.`;
+  const totals = renewalView(view);
+  const ready = !noHealth;
+  const showRenewals = totals.renewable || !view.filters.service;
+  const amount = n => ready ? formatPortfolioHours(n) : NO_VALUE;
+  const hoursCard = (id, tone, title, value) => {
+    const item = card(id, 'chart', tone, title, amount(value));
+    if (ready) {
+      const exact = `${formatNumber(value,2)} horas`;
+      item.querySelector('.ops-value').title = exact;
+      item.querySelector('.ops-value').setAttribute('aria-label', exact);
+    }
+    return item;
+  };
+  const investmentRows = totals.renewable ? [] : [
+    card('ops-investment-operational', 'coins', 'violet', 'Inversión operativa acumulada', hours(investment.operational)),
+    card('ops-investment-commercial', 'chart', 'amber', 'Inversión comercial acumulada', hours(investment.commercial)),
+  ];
   root.replaceChildren(
-    card('ops-metric-progress', 'play', 'ok', 'Proyectos en ejecución', noPortfolio ? NO_VALUE : summary.in_progress, !noPortfolio && view.portfolio_total ? `${Math.round(summary.in_progress/view.portfolio_total*100)}% del total` : ''),
-    card('ops-metric-paused', 'pause', 'bad', 'Suspendidos', noPortfolio ? NO_VALUE : summary.paused, !noPortfolio && view.portfolio_total ? `${Math.round(summary.paused/view.portfolio_total*100)}% del total` : ''),
-    card('ops-metric-on-time', 'check', 'blue', 'En tiempo', noHealth ? NO_VALUE : summary.health.on_time, noHealth || !summary.in_progress ? '' : `${summary.on_time_percent}% en ejecución`),
-    card('ops-investment-operational', 'coins', 'violet', 'Inversión operativa acumulada', hours(investment.operational), note('INV_OPERATIVA')),
-    card('ops-investment-commercial', 'chart', 'amber', 'Inversión comercial acumulada', hours(investment.commercial), note('INV_COMERCIAL')),
+    el('div', {class:'ops-primary-metrics'},
+      card('ops-metric-progress', 'play', 'ok', 'Proyectos en ejecución', noPortfolio ? NO_VALUE : summary.in_progress),
+      showRenewals
+        ? card('ops-metric-renewals', 'target', 'amber', 'Próximos a renovar', noHealth ? NO_VALUE : totals.renewals.length)
+        : card('ops-metric-paused', 'pause', 'bad', 'Suspendidos', noPortfolio ? NO_VALUE : summary.paused),
+      ...(showRenewals ? [card('ops-metric-fte','people','blue',totals.renewable ? 'FTE' : 'FTE AER / T&M', ready && totals.fte !== null ? formatNumber(totals.fte,2) : NO_VALUE)] : []),
+      hoursCard('ops-metric-budget','violet','Budget',totals.budget),
+      hoursCard('ops-metric-burn','blue','Burn',totals.burn),
+      hoursCard('ops-metric-etc','ok','ETC',totals.etc),
+    ),
+    ...(investmentRows.length ? [el('div', {class:'ops-investment-summary'}, ...investmentRows)] : []),
   );
 }

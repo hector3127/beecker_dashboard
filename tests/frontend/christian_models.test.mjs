@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { accountInitials } from "../../frontend/static/scripts/pages/eva1/account_column_model.js";
-import { monthlyValues } from "../../frontend/static/scripts/pages/executive/sections/card_visuals_model.js";
+import { monthlyValues, facturabilityState, capacityHours } from "../../frontend/static/scripts/pages/executive/sections/card_visuals_model.js";
 import {
   number,
   fmt,
@@ -25,6 +25,12 @@ test("monthly card values preserve numeric text, zero, absent costs and negative
   ];
   assert.deepEqual(monthlyValues(months, false), [100, 0, null, 20, 50]);
   assert.deepEqual(monthlyValues(months, true), [30, null, null, null, -100]);
+});
+test("facturability traffic light respects boundaries and unavailable values", () => {
+  for (const value of [0, 69.99, 70, 70.01]) assert.equal(facturabilityState(value).tone, "low");
+  for (const value of [70.5, 88, 89, 89.49]) assert.equal(facturabilityState(value).tone, "medium");
+  for (const value of [89.5, 89.99, 90, 90.01, 100, 120]) assert.equal(facturabilityState(value).tone, "high");
+  for (const value of [null, undefined, "", "Pendiente", NaN]) assert.equal(facturabilityState(value), null);
 });
 test("billability parsing preserves decimal comma and unavailable values", () => {
   assert.equal(number("12,5"), 12.5);
@@ -105,4 +111,12 @@ test("all 16 integration entries enable checking and keep reads on the API clien
     assert.match(source, /^\/\/ @ts-check/, name);
     assert.doesNotMatch(source, /\bfetch\s*\(/, name);
   }
+});
+
+test('capacity hours truncate thousands with decimal comma and preserve small values',()=>{
+ assert.equal(capacityHours(117921),'117,9 h');
+ assert.equal(capacityHours(93958),'93,9 h');
+ assert.equal(capacityHours(176),'176 h');
+ assert.equal(capacityHours(0),'0 h');
+ assert.equal(capacityHours(null),'Pendiente');
 });

@@ -70,6 +70,9 @@ def test_operations_preserves_exact_cr_id_dates_and_cached_consumption(
             "facturability": 20,
             "facturability_pending_months": [],
             "facturability_partial": False,
+            "capacity_billable_hours": 20,
+            "facturability_period": "Periodo",
+            "facturability_cutoff": "2026-01-31",
         },
     )
     loader = Mock()
@@ -83,6 +86,7 @@ def test_operations_preserves_exact_cr_id_dates_and_cached_consumption(
             True,
             0,
             task_name="CR",
+            tags=("INV_COMERCIAL",),
         ),
     ]
     monkeypatch.setattr(operations, "build_clockify_loader", lambda _: loader)
@@ -96,6 +100,8 @@ def test_operations_preserves_exact_cr_id_dates_and_cached_consumption(
     assert summary["advance"] == 20
     assert summary["etc"] == 80
     assert not summary["partial"]
+    assert summary["investment_commercial"] == 20
+    assert summary["investment_operational"] == 0
     with pytest.raises(ValueError):
         operations.calculate_burn("OTHER")
 

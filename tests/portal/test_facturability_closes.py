@@ -1,6 +1,6 @@
 """Cierres de Facturabilidad conservan las revisiones y sus decimales."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date
 
 import pytest
@@ -17,7 +17,9 @@ from apps.portal.services.facturability_closes import (
 pytestmark = pytest.mark.django_db
 
 
-def test_operations_chart_matches_published_general_close(client, monkeypatch):
+def test_operations_chart_uses_installed_capacity_without_changing_closes(
+    client, monkeypatch
+):
     from apps.portal import views
 
     monkeypatch.setattr(views.timezone, "localdate", lambda: date(2026, 11, 12))
@@ -27,14 +29,25 @@ def test_operations_chart_matches_published_general_close(client, monkeypatch):
         {"global_percent": 99.48, "service_hours": []},
         "GSE",
     )
-    monkeypatch.setattr(views, "load_month_sources", views.MonthSources)
+    saved = list(FacturabilityClose.objects.values())
+    monkeypatch.setattr(
+        views, "year_months", lambda month: ["2026-09", "2026-10", "2026-11"]
+    )
+    values = {"2026-09": 110.62, "2026-10": 94.21, "2026-11": 46.68}
+    monkeypatch.setattr(
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        lambda month: replace(
+            views.build_month_facturability(month, {}),
+            global_percent=values[month],
+        ),
+    )
     data = client.get("/api/v1/screens/operativa/facturabilidad/").json()[
         "data"
     ]
     months = {row["month"]: row["global_percent"] for row in data["months"]}
-    assert months["2026-09"] == 99.48
-    assert months["2026-10"] == 92.2
-    assert "2026-11" not in months
+    assert months == values
+    assert data["month_closed"] is False
+    assert list(FacturabilityClose.objects.values()) == saved
 
 
 def test_closes_are_read_without_live_sources(client, monkeypatch):

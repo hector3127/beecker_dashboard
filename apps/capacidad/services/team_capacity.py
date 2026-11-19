@@ -226,13 +226,19 @@ def match_person(
 
 
 def build_team_capacity(
-    reader: SheetReader, month: str, workday: float = DEFAULT_WORKDAY
+    reader: SheetReader,
+    month: str,
+    workday: float = DEFAULT_WORKDAY,
+    *,
+    include_nonworking_days: bool = False,
+    require_sync: bool = True,
+    range_data: bool = False,
 ) -> JsonObject:
     """Matriz persona x proyecto del mes, resumen por persona e indicadores."""
     sync = ClockifyMonthSync.objects.filter(
         month=date.fromisoformat(month + "-01")
     ).first()
-    if sync is None:
+    if sync is None and require_sync:
         raise CapacityError("El mes de Clockify no está sincronizado.")
     from apps.portal.services.capacity_roster import operations_roster
 
@@ -321,13 +327,13 @@ def build_team_capacity(
     catalog = load_catalog(reader)
     info = ProjectInfo(reader)
     first = date(int(month[:4]), int(month[5:7]), 1)
-    entries = (
-        ClockifyTimeEntry.objects.filter(
-            month=first, entry_date__week_day__range=(2, 6)
-        )
-        .exclude(entry_date__in=mexican_holidays(first.year))
-        .exclude(project_id=LUNCH_PROJECT_ID)
+    entries = ClockifyTimeEntry.objects.filter(month=first).exclude(
+        project_id=LUNCH_PROJECT_ID
     )
+    if not include_nonworking_days:
+        entries = entries.filter(entry_date__week_day__range=(2, 6)).exclude(
+            entry_date__in=mexican_holidays(first.year)
+        )
 
     detail = defaultdict(int)
     count = 0
@@ -372,12 +378,20 @@ def build_team_capacity(
             key,
             {
                 "daily": defaultdict(float),
+                "dailyBillable": defaultdict(float),
+                "dailyFixedBillable": defaultdict(float),
                 "facturables": 0.0,
                 "noFacturables": 0.0,
             },
         )
         if entry["entry_date"] is not None:
             cell["daily"][entry["entry_date"].isoformat()] += hours
+            if entry["billable"]:
+                cell["dailyBillable"][entry["entry_date"].isoformat()] += hours
+                if service.upper() == "AER":
+                    cell["dailyFixedBillable"][
+                        entry["entry_date"].isoformat()
+                    ] += hours
         cell["facturables" if entry["billable"] else "noFacturables"] += hours
         totals[person["nombre"]][0 if entry["billable"] else 1] += hours
 
@@ -470,6 +484,46 @@ def build_team_capacity(
     base = sum(person["capacidadHoras"] for person in team)
     return {
         "ok": True,
+        **(
+            {
+                "daily_registered": {
+                    day: sum(
+                        cell["daily"].get(day, 0)
+                        for (name, _), cell in cells.items()
+                        if name in team_by_name
+                    )
+                    for day in {
+                        d for cell in cells.values() for d in cell["daily"]
+                    }
+                },
+                "daily_billable": {
+                    day: sum(
+                        cell["dailyBillable"].get(day, 0)
+                        for (name, _), cell in cells.items()
+                        if name in team_by_name
+                    )
+                    for day in {
+                        d
+                        for cell in cells.values()
+                        for d in cell["dailyBillable"]
+                    }
+                },
+                "daily_fixed_billable": {
+                    day: sum(
+                        cell["dailyFixedBillable"].get(day, 0)
+                        for (name, _), cell in cells.items()
+                        if name in team_by_name
+                    )
+                    for day in {
+                        d
+                        for cell in cells.values()
+                        for d in cell["dailyFixedBillable"]
+                    }
+                },
+            }
+            if include_nonworking_days or range_data
+            else {}
+        ),
         "mes": month,
         "dias": month_days(month),
         "diasHabiles": days,
@@ -481,7 +535,7 @@ def build_team_capacity(
             "billable": round(sum(p["facturables"] for p in people), 2),
             "entries": count,
             "people": sum(1 for p in people if p["total"] > 0),
-            "synced_at": sync.synced_at.isoformat(),
+            "synced_at": sync.synced_at.isoformat() if sync else None,
         },
         "personas": people,
         "filas": rows,

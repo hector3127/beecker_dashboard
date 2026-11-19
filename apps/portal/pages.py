@@ -322,6 +322,9 @@ def executive(request: HttpRequest) -> HttpResponse:
             "active": "ejecutiva",
             "glossary": glossary_groups(),
             "executive_selected": chosen,
+            "executive_operations_month": min(
+                chosen.end, timezone.localdate()
+            ).strftime("%Y-%m"),
             "executive_query": executive_query_string(),
             "executive_year": chosen.start.year,
             "executive_label": chosen.label,

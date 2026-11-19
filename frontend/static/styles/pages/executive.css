@@ -895,3 +895,52 @@ body.executive-page .page { max-width: none; padding: 0; }
 .executive-page .executive-cards .ops-heading .executive-pending-link{max-width:100%;white-space:normal;text-align:left}
 
 @media(max-width:700px){.executive-page .executive-card-header,.executive-page .ops-card-header{min-height:136px}}
+
+/* Resumen operativo: facturabilidad, capacidad e inversiones del mismo corte. */
+.executive-page .executive-operations-card .executive-ops-content{padding:18px;gap:0;min-height:0;justify-content:space-between}
+.ops-facturability{min-height:92px;box-sizing:border-box;display:flex;align-items:center;gap:11px;padding:15px 12px;border-radius:10px;background:#f7f8fc;color:#56557a}
+.ops-facturability-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.ops-facturability .ops-kpi-label{font-size:12px;font-weight:600;color:#2b2fa8}
+.ops-facturability b{font-size:clamp(28px,2.4vw,34px);line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.ops-facturability-state{flex:none;border:1px solid currentColor;border-radius:12px;padding:6px 10px;line-height:1.2}
+.ops-facturability-state b{display:block;font-size:clamp(24px,2vw,30px)}
+.ops-facturability-state .metric-loading{white-space:normal;max-width:140px}
+.ops-facturability-state:empty{display:none}
+.ops-facturability[data-state="low"]{background:#fff1f3;color:#b42343}
+.ops-facturability[data-state="medium"]{background:#fff8e8;color:#946000}
+.ops-facturability[data-state="high"]{background:#ebfaf3;color:#087952}
+.ops-facturability .ops-metric-icon{background:#ffffffa6;color:inherit}
+.ops-capacity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:26px 0;gap:10px;border-bottom:1px solid #eee8fc}
+.ops-capacity-grid>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ops-capacity-grid>div+div{border-left:1px solid #eee8fc;padding-left:10px}
+.ops-capacity-grid .ops-kpi-label{min-height:30px;font-size:10px;line-height:1.5;color:#2b2fa8;font-weight:600}
+.ops-capacity-grid b{font-size:clamp(16px,1.5vw,22px);letter-spacing:-.04em;line-height:1.3;color:#100d52;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ops-capacity-grid small{font-size:10px;line-height:1.5;color:#946000}
+.ops-capacity-grid small[hidden]{display:none}
+.ops-capacity-consumption{display:grid;grid-template-columns:max-content max-content;align-items:center;gap:5px 6px}
+.ops-capacity-grid #executive-ops-excess{display:contents;color:#c77837}
+.ops-capacity-grid #executive-ops-excess svg{display:block;width:24px;height:28px;overflow:visible}
+.ops-flame-outer{fill:#efb083;stroke:#d89463;stroke-width:.65;stroke-linejoin:round}
+.ops-flame-core{fill:#fff0c7}
+.ops-capacity-grid #executive-ops-excess[hidden]{display:none}
+.ops-investments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:24px 0 6px}
+.ops-investments>div{display:flex;gap:9px;align-items:center;min-width:0}
+.ops-investments>div>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ops-investments .ops-kpi-label{color:#2b2fa8;font-size:10px;line-height:1.5;font-weight:600}
+.ops-investments b{font-size:20px;line-height:1.3;color:#100d52;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+@media(max-width:1250px) and (min-width:1101px){.ops-investments .ops-metric-icon{display:none}.ops-capacity-grid{gap:7px}.ops-capacity-grid>div+div{padding-left:7px}}
+@media(max-width:700px){.ops-capacity-grid b{font-size:clamp(16px,4.8vw,22px)}}
+@media(max-width:360px){.executive-page .executive-operations-card .executive-ops-content{padding:14px}.ops-investments{gap:10px}.ops-investments .ops-metric-icon{display:none}.ops-capacity-grid{gap:7px}.ops-capacity-grid>div+div{padding-left:7px}}
+
+.ops-range-note{margin:10px 0 0;color:#625681;font-size:10px;line-height:1.6}
+.ops-range-note[hidden]{display:none}
+
+/* Formas de referencia en la paleta pastel del dashboard. */
+.ops-facturability .ops-icon-facturability{background:var(--ops-icon-bg,#f4f4fa);color:var(--ops-icon-color,#a39bb5)}
+.ops-facturability[data-state="low"]{--ops-icon-bg:#fff0f3;--ops-icon-color:#d58d9b}
+.ops-facturability[data-state="medium"]{--ops-icon-bg:#fff6e4;--ops-icon-color:#c8a15d}
+.ops-facturability[data-state="high"]{--ops-icon-bg:#f1fbf7;--ops-icon-color:#6fb49d}
+.ops-investments .ops-icon-operational{background:#edf9f3;color:#70b296}
+.ops-investments .ops-icon-commercial{background:#edf9f3;color:#70b296}
+.ops-icon-facturability svg,.ops-icon-operational svg,.ops-icon-commercial svg{width:26px;height:26px}
+.ops-icon-clock-badge{fill:var(--ops-icon-bg,#f4f4fa)}

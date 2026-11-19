@@ -47,10 +47,10 @@ body :is(.portal-back,[data-portal-back],.portal-page-toolbar>a:first-child,.cap
 .pending-dialog-footer>span{font-size:12px;color:#655a89}
 .pending-dialog-footer .portal-button{min-width:110px}
 .portal-pending-dialog :focus-visible{outline:3px solid #4b25c9;outline-offset:-3px}
-.executive-page .executive-report-tools{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
-.executive-page .executive-report-actions{display:flex;align-items:center;gap:10px;flex:none}
+.executive-page .executive-report-tools{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.executive-page .executive-report-actions{display:flex;justify-content:flex-end;margin-left:auto}
 .executive-page #executive-cut-status{max-width:72ch;color:#655a89;font-size:12px;line-height:1.6}
-.executive-page .executive-report-tools .portal-button{padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700}
+.executive-page .executive-report-tools .portal-button{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:650}
 .executive-page .executive-report-tools .portal-button-primary{color:#fff;background:#4b25c9;border-color:#4b25c9}
 .executive-page .executive-report-tools .portal-button-primary:hover{background:#391b9f}
 .executive-page .executive-report-tools .portal-button-secondary{color:#4b25c9;background:#fff;border-color:#ded7ef}
@@ -61,9 +61,7 @@ body :is(.portal-back,[data-portal-back],.portal-page-toolbar>a:first-child,.cap
 .executive-page .pending-details-button:disabled{background:#f7f7fb;color:#655a89;cursor:default;border-color:#e7e4ef}
 .executive-page .executive-ops-card .pending-details-button{margin:8px 0;max-width:100%}
 @media(max-width:700px){
- .executive-page .executive-report-tools{align-items:stretch;gap:12px}
- .executive-page .executive-report-actions{width:100%;order:-1;flex-wrap:wrap}
- .executive-page .executive-report-actions .portal-button{flex:1 1 150px}
+ .executive-page .executive-report-tools{flex-wrap:wrap}
  .portal-pending-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius:14px}
  .pending-dialog-frame{max-height:calc(100dvh - 26px)}
  .pending-dialog-header{padding:18px 16px 10px;gap:12px}

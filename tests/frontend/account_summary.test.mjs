@@ -25,23 +25,28 @@ test('the average progress ignores pending, unbudgeted and unknown projects', ()
   assert.equal(averageProgress([project({ burn: null })]), null);
 });
 
-test('service models split completed, other and alerted projects', () => {
+test('service models rank project counts by service', () => {
   const rows = serviceModels([
-    project({ stage: 'Completed' }),
-    project({ stage: 'Completado', exceeded: true }),
-    project({ stage: 'Build' }),
+    project({ state: 'Completado' }),
+    project({ state: 'Completado', exceeded: true }),
+    project({ state: 'Activo' }),
     project({ stage: 'Build', late: true, service: null }),
   ]);
-  const tm = rows.find((row) => row.name === 'T&M');
-  assert.deepEqual([tm.count, tm.completed, tm.risk, tm.other], [3, 33, 33, 34]);
-  assert.equal(rows.find((row) => row.name === 'Sin servicio').risk, 100);
+  assert.deepEqual(rows, [{ name: 'T&M', count: 3 }, { name: 'Sin servicio', count: 1 }]);
 });
 
-test('state slices accumulate the offset and cycle the colors', () => {
+test('state slices accumulate offsets and use colors independent of order', () => {
   const slices = stateSlices([project({}), project({}), project({ state: 'Pausado' }), project({ state: '' })]);
   assert.deepEqual(slices.map((s) => [s.name, s.count, s.percent]), [['En desarrollo', 2, 50], ['Pausado', 1, 25], ['Sin estado', 1, 25]]);
   assert.equal(slices[1].offset, -50);
   assert.equal(slices[2].offset, -75);
+  const states = ['Completado', 'Suspendido', 'En desarrollo', 'Activo'];
+  const colors = (names) => Object.fromEntries(
+    stateSlices(names.map((state) => project({ state }))).map(({ name, color }) => [name, color]),
+  );
+  assert.deepEqual(colors(states), colors([...states].reverse()));
+  assert.equal(colors(states).Suspendido, '#f2a0b4');
+  assert.equal(colors(states).Activo, '#9db5f7');
 });
 
 test('IxB is one service whatever its case and hours add by service', () => {

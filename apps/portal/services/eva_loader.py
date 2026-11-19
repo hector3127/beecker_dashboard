@@ -108,7 +108,9 @@ def load_eva1(enrich: bool = True) -> Eva1Load:
                 consumption_errors.append(str(row["idProyecto"]))
 
     return Eva1Load(
-        view=build_eva1_view(rows if isinstance(rows, list) else []),
+        view=build_eva1_view(
+            rows if isinstance(rows, list) else [], remaining_fte=True
+        ),
         error=(
             "Consumo AER/T&M incompleto: " + ", ".join(consumption_errors)
             if consumption_errors

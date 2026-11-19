@@ -31,6 +31,7 @@ PERSON_COSTING_RATES = {
     normalize_name("Alberto Carlos Rodriguez Veloz"): 25.01,
     normalize_name("Brandon Daniel Sotelo Moreno"): 20.83,
     normalize_name("Jose Patricio Ochoa Garza"): 27.51,
+    normalize_name("Rodolfo Hernandez Figueroa"): 27.51,
 }
 
 
@@ -140,9 +141,9 @@ def key(pid: Any) -> Any:
     """Identifica el costo por proyecto y mes de la banda vigente."""
     return (
         (
-            "portal:revenue-cost:2026:aer-month-v2:"
+            "portal:revenue-cost:2026:aer-month-v3:"
             if pid.strip().upper().startswith("AER.")
-            else "portal:revenue-cost:2026:v12:"
+            else "portal:revenue-cost:2026:v13:"
         )
         + timezone.localdate().strftime("%Y-%m")
         + ":"

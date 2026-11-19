@@ -7,7 +7,7 @@ import { mountDateRangePicker } from '#app/ui/date-range-picker.js';
 import { watchLoadingMessages } from '#app/ui/portal-loading.js';
 import { mountCut } from './sections/cut.js';
 import { mountMethods } from './sections/methods.js';
-import { renderMetrics } from './sections/metrics.js';
+import { renderMetrics } from './sections/metrics.js?v=20261118-installed-facturability';
 import { mountRankings } from './sections/rankings.js';
 
 /** @param {string} id */

@@ -1,110 +1,49 @@
 // @ts-check
-// Salud del portafolio: dona y tabla con el mismo desglose.
-import { DONUT, donutArcs } from '#app/lib/charts.js';
-import { el, svg } from '#app/lib/dom.js';
+import { el } from '#app/lib/dom.js';
+import { formatNumber } from '#app/lib/format.js';
+import { renewalView, formatPortfolioHours } from './renewals_model.js?v=20261118-compact-hours';
 
-const NO_VALUE = '—';
-
-/**
- * @param {HTMLElement} root
- * @param {any} view Contrato de Operativa ya combinado.
- */
+/** @param {HTMLElement} root @param {any} view */
 export function renderHealth(root, view) {
-  const { summary, health_states: states } = view;
-  const hidden = view.loading || view.consumption_pending || view.portfolio_unavailable;
-  const arcs = donutArcs(states.map((/** @type {{count: number}} */ s) => s.count));
-  const circles = hidden
-    ? []
-    : states.flatMap((/** @type {{state: string, count: number}} */ s, /** @type {number} */ i) =>
-        s.count
-          ? [
-              svg('circle', {
-                class: `donut-arc ${s.state}`,
-                cx: 88,
-                cy: 88,
-                r: DONUT.radius,
-                'stroke-dasharray': `${arcs[i].dash.toFixed(1)} ${arcs[i].gap.toFixed(1)}`,
-                'stroke-dashoffset': arcs[i].offset.toFixed(1),
-              }),
-            ]
-          : [],
+  const data = renewalView(view);
+  const pending = view.loading || view.consumption_pending || view.portfolio_unavailable;
+  const percent = pending || data.advance === null ? '—' : `${formatNumber(data.advance,1)}%`;
+  const table = el('table', {class:'ops-renewals-table'},
+    el('thead', {}, el('tr', {}, ...['Proyecto','Fin','Avance','ETC'].map(text => el('th', {scope:'col',text})))),
+    el('tbody', {}, ...data.renewals.map(p => {
+      const days = p.renewal_days;
+      const due = days < 0 ? `Vencido · ${Math.abs(days)} d` : days === 0 ? 'Vence hoy' : `En ${days} días`;
+      const tone = days <= 0 ? 'overdue' : days <= 7 ? 'soon' : 'upcoming';
+      const progress = p.progress === null || p.progress === undefined ? null : Number(p.progress);
+      const remaining = Number(p.budget || 0) - Number(p.burn || 0);
+      return el('tr', {},
+        el('th', {scope:'row'},
+          el('a', {href:`/proyectos/${encodeURIComponent(p.id)}/`, text:p.id}),
+          p.name && p.name !== p.id ? el('small', {class:'ops-renewal-name',text:p.name,title:p.name}) : null),
+        el('td', {'data-label':'Fin'},
+          el('span', {class:'ops-renewal-date', text:p.finish ? p.finish.split('-').reverse().join('/') : 'Sin fecha'}),
+          el('small', {class:`ops-renewal-due ${tone}`,text:due})),
+        el('td', {'data-label':'Avance'},
+          el('div', {class:`ops-renewal-progress${progress > 100 ? ' excess' : progress >= 90 ? ' near-limit' : ''}`},
+            el('b', {text:progress === null ? '—' : `${formatNumber(progress,1)}%`}),
+            progress === null ? null : el('progress', {max:100,value:Math.max(0,Math.min(100,progress)), 'aria-label':`${p.id}: ${formatNumber(progress,1)}% del presupuesto consumido`})
+          )),
+        el('td', {'data-label':'ETC'}, el('b', {class:remaining < 0 ? 'ops-renewal-negative' : '', text:formatPortfolioHours(remaining), title:`${formatNumber(remaining,2)} horas`, 'aria-label':`${formatNumber(remaining,2)} horas`}))
       );
-  const center = hidden || view.loading || !summary.in_progress ? NO_VALUE : `${summary.on_time_percent}%`;
-  const count = (/** @type {number | string} */ value) => (hidden ? NO_VALUE : value);
-
+    }))
+  );
   root.replaceChildren(
-    el(
-      'header',
-      { class: 'ops-health-header' },
-      el('h2', { id: 'ops-health-title', text: 'Salud del portafolio' }),
-      el('p', { text: `${count(summary.in_progress)} proyectos en ejecución` }),
-    ),
-    el(
-      'div',
-      { class: 'ops-health-layout' },
-      el(
-        'figure',
-        { class: 'ops-health-figure' },
-        svg(
-          'svg',
-          {
-            width: 240,
-            height: 240,
-            viewBox: '0 0 176 176',
-            role: 'img',
-            'aria-label': 'Distribución de salud del portafolio; desglose en la tabla',
-          },
-          svg('g', { fill: 'none', 'stroke-width': 22, transform: 'rotate(-90 88 88)' }, ...circles),
-          svg('text', { class: 'donut-value', x: 88, y: 92, 'text-anchor': 'middle' }, center),
-          svg('text', { class: 'donut-caption', x: 88, y: 116.6, 'text-anchor': 'middle' }, 'Salud general'),
-        ),
-        el('figcaption', { text: 'Proyectos en tiempo' }),
-      ),
-      el(
-        'div',
-        { class: 'ops-health-breakdown' },
-        el(
-          'table',
-          { class: 'ops-health-table' },
-          el('caption', { text: 'Distribución de proyectos por estado' }),
-          el('thead', {}, el('tr', {}, ...['Estado', 'Proyectos', '% del total'].map((t) => el('th', { scope: 'col', text: t })))),
-          el(
-            'tbody',
-            {},
-            ...states.map((/** @type {any} */ s) =>
-              el(
-                'tr',
-                {},
-                el(
-                  'th',
-                  { scope: 'row' },
-                  el('span', { class: 'ops-health-state' }, el('i', { class: `state-dot ${s.state}`, 'aria-hidden': 'true' }), s.label),
-                ),
-                el('td', { text: count(s.count) }),
-                el('td', { text: hidden ? NO_VALUE : `${s.percent}%` }),
-              ),
-            ),
-          ),
-        ),
-      ),
-      el('section',{class:'ops-service-distribution','aria-label':'Distribución por servicio'},
-        el('h3',{text:'Distribución por servicio'}),
-        ...(!Array.isArray(view.service_distribution) || view.loading || view.portfolio_unavailable
-          ? [el('p',{class:'ops-muted',text:'Distribución pendiente de preparar.'})]
-          : view.service_distribution.length ? view.service_distribution.map((service,index)=>{
-            const meter=el('progress',{max:100,value:service.percent,'aria-label':`${service.service}: ${service.percent}%`});
-            return el('div',{class:`ops-service-row service-tone-${index%4}`},el('span',{text:service.service}),meter,el('b',{text:service.count}),el('small',{text:`${service.percent}%`}));
-          }) : [el('p',{class:'ops-muted',text:'Sin proyectos en ejecución.'})])
-      ),
-    ),
-    el(
-      'details',
-      { class: 'ops-health-help' },
-      el('summary', { 'aria-label': 'Cómo se calcula la salud del portafolio', title: 'Cómo se calcula la salud del portafolio', text: '!' }),
-      el('p', {
-        class: 'ops-health-footnote',
-        text: `Salud = proyectos en tiempo entre proyectos en ejecución (${count(summary.health.on_time)} de ${count(summary.in_progress)}). Los ${count(summary.paused)} suspendidos no se cuentan.`,
-      }),
-    ),
+    el('header', {class:'ops-health-header'}, el('h2', {id:'ops-health-title',text:'Avance del portafolio'})),
+    el('div', {class:'ops-renewal-layout'},
+      el('div', {class:'ops-portfolio-advance'},
+        el('b', {text:percent}),
+        el('progress', {max:100,value:pending ? 0 : Math.max(0,Math.min(100,data.advance||0)), 'aria-label':`Avance del portafolio: ${percent}`})),
+      el('section', {class:'ops-renewal-list'},
+        el('div', {class:'ops-renewal-heading'}, el('h3', {text:'Próximos a renovar'}),
+          pending ? null : el('span', {class:'ops-renewal-count',text:data.renewals.length, 'aria-label':`${data.renewals.length} proyectos próximos a renovar`})),
+        pending ? el('p', {class:'ops-muted',text:'Preparando proyectos…'}) : data.renewals.length
+          ? el('div', {class:'ops-renewals-scroll'}, table)
+          : el('p', {class:'ops-muted ops-renewals-empty',text:'Sin proyectos AER o T&M por vencer en los próximos 30 días.'}))
+    )
   );
 }

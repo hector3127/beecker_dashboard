@@ -1,29 +1,22 @@
 {% extends "layouts/app.html" %}
 {% load static %}
 {% block title %}Operativa{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/operativa.css' %}?v=20261112-capacity-audit">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/operativa.css' %}?v=20261118-progress-polish">{% endblock %}
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span id="portal-freshness-text">Cargando datos</span>{% endblock %}
 {% block content %}
-<div class="ops" id="ops-dashboard" data-page-capture="off"
+<div class="ops" id="ops-dashboard"
  data-account-url="{% url 'portal:cuenta' slug='account-placeholder' %}"
  data-manager-url="{% url 'portal:delivery_manager' slug='slug-placeholder' %}"
- data-investment-url="{% url 'portal:inversion' %}"
  data-eva1-url="{% url 'portal:eva1' %}"
  data-eva3-url="{% url 'portal:eva3' %}"
  data-eva4-url="{% url 'portal:eva4' %}">
 
 <header class="pgh ops-banner" data-tone="operations">
 <div class="ops-banner-icon"><svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><polygon points="22.00,12.00 21.81,13.95 19.39,15.06 18.65,16.44 19.07,19.07 17.56,20.31 15.06,19.39 13.56,19.85 12.00,22.00 10.05,21.81 8.94,19.39 7.56,18.65 4.93,19.07 3.69,17.56 4.61,15.06 4.15,13.56 2.00,12.00 2.19,10.05 4.61,8.94 5.35,7.56 4.93,4.93 6.44,3.69 8.94,4.61 10.44,4.15 12.00,2.00 13.95,2.19 15.06,4.61 16.44,5.35 19.07,4.93 20.31,6.44 19.39,8.94 19.85,10.44"/></svg></div>
-<div class="ops-banner-title"><h1>Operativo</h1><p>Ejecución, eficiencia y control</p></div>
+<div class="ops-banner-title"><h1>Operativa</h1></div>
 <form class="ops-filters" method="get" action="{% url 'portal:operativa' %}">
 <label class="ops-filter"><svg class="ops-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3c0-5 12-5 12 0v3m2-15a3 3 0 0 1 0 6m1 4c3 0 4 2 4 5"/></svg><span>Servicio</span><select id="ops-service" name="servicio" aria-label="Filtrar portafolio por servicio"><option value="">Todos los servicios</option></select></label>
 <label class="ops-filter"><svg class="ops-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2m2 0h2m-6 4h2m2 0h2m-6 4h2m2 0h2m-5 6v-3h4v3"/></svg><span>Cuenta</span><select id="ops-client" name="cuenta" aria-label="Abrir detalle de cuenta"><option value="">Todas las cuentas</option></select></label>
-<details class="ops-project-picker"><summary><svg class="ops-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="ops-project-label">Proyectos</span><span id="ops-project-selection">Todos los proyectos</span></summary>
-<div class="ops-project-panel">
-<label class="ops-project-search-label" for="ops-project-search">Buscar proyecto</label><input id="ops-project-search" type="search" placeholder="Escribe el ID o nombre del proyecto…">
-<div id="ops-project-options"></div>
-<div class="ops-project-actions"><span id="ops-project-count" aria-live="polite"></span><button id="ops-project-clear" type="button">Mostrar todos</button><button id="ops-project-apply" type="button">Aplicar</button></div>
-</div></details>
 </form>
 </header>
 
@@ -31,14 +24,14 @@
 <noscript><div class="err">Esta pantalla necesita JavaScript para mostrar los indicadores.</div></noscript>
 
 <section class="card ops-section" aria-labelledby="ops-overview-title">
-<div class="ops-head"><h2 id="ops-overview-title">Resumen</h2><span>Estado del portafolio e inversión</span><div class="ops-summary-tools"><span id="ops-refresh-status" class="ops-refresh-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div>
+<div class="ops-head"><h2 id="ops-overview-title">Resumen</h2><div class="ops-summary-tools"><span id="ops-refresh-status" class="ops-refresh-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div>
 <div id="ops-metrics" class="ops-metrics"></div>
 </section>
 
 <section class="card ops-health-card" id="ops-health" aria-labelledby="ops-health-title"></section>
 
 <section class="card ops-section" id="ops-managers" aria-labelledby="ops-managers-title">
-<div class="ops-head"><h2 id="ops-managers-title">Delivery manager</h2><span>Proyectos, salud e inversión</span></div>
+<div class="ops-head"><h2 id="ops-managers-title">Delivery manager</h2></div>
 </section>
 
 <section class="card ops-section" id="ops-evas" aria-labelledby="ops-evas-title">
@@ -69,4 +62,4 @@
 </section>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/operativa/main.js' %}?v=20261113-health-critical"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/operativa/main.js' %}?v=20261118-installed-months"></script>{% endblock %}

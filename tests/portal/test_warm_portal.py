@@ -8,7 +8,6 @@ from django.core.management import call_command
 from django.http import HttpResponse
 
 from apps.portal import views
-from apps.portal.services.facturability_loader import MonthSources
 from core.exceptions import DashboardError
 from core.management.commands import warm_cache
 
@@ -113,9 +112,13 @@ def test_summary_cache_skips_calculation_and_manual_refresh_rebuilds(
 
     def sources(month):
         calls.append(month)
-        return [MonthSources(month=month)]
+        return views.build_month_facturability(month, {})
 
-    monkeypatch.setattr(views, "load_year_sources", sources)
+    monkeypatch.setattr(views, "year_months", lambda month: [month])
+    monkeypatch.setattr(
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        sources,
+    )
     first = views.operations_summary_data()
     assert first.selected.month == views.timezone.localdate().strftime("%Y-%m")
     assert not first.month_closed
@@ -132,9 +135,10 @@ def test_partial_summary_preserves_previous_valid_cut(monkeypatch):
     key = views._operations_summary_key()
     cache.set(key, "previous-cut")
     monkeypatch.setattr(
-        views,
-        "load_year_sources",
-        lambda month: [MonthSources(month=month, error="Sin conexion")],
+        "apps.portal.services.capacity_range.installed_month_facturability",
+        lambda month: views.build_month_facturability(
+            month, {}, error="Sin conexion"
+        ),
     )
     assert views.operations_summary_data(refresh=True).errors
     assert cache.get(key) == "previous-cut"

@@ -225,7 +225,7 @@ def _operativa_key(request: Any) -> str:
         # Cada alcance tiene su propio corte: nunca se comparte con otro.
         filters += "|" + scope.signature()
     return (
-        "portal:operativa:snapshot:v23:"
+        "portal:operativa:snapshot:v25:"
         + timezone.localdate().isoformat()
         + ":"
         + hashlib.sha256(filters.encode()).hexdigest()
@@ -255,7 +255,10 @@ def _operativa_is_fresh(request: Any) -> bool:
 
 def _operations_summary_key() -> str:
     """Identifica el resumen por el mes en curso."""
-    return "portal:ops:summary-data:v4:" + timezone.localdate().strftime("%Y-%m")
+    return (
+        "portal:ops:summary-data:v5:"
+        + timezone.localdate().strftime("%Y-%m")
+    )
 
 
 def _scope_operativa_investment(request: Any, context: dict[str, Any]) -> None:
@@ -2009,36 +2012,19 @@ def _role_scope(
 
 
 def operations_summary_data(refresh: bool = False) -> Any:
-    """Facturabilidad global de enero al mes en curso.
+    """Serie mensual del mismo origen que Capacidad instalada y el Resumen."""
+    from apps.portal.services.capacity_range import (
+        installed_month_facturability,
+    )
 
-    Usa los cierres de Facturabilidad y consulta GSE para meses sin cierre.
-    """
     today = timezone.localdate()
     month = today.strftime("%Y-%m")
     key = _operations_summary_key()
     cached = cache.get(key)
     if cached is not None and cache.get(key + ":fresh") and not refresh:
         return cached
-    keys = year_months(month)
-    published = published_months(GENERAL, keys)
-    sources = (
-        [load_month_sources(key) for key in keys if key not in published]
-        if published
-        else load_year_sources(month)
-    )
-    roles = default_role_keys(list_roles(item.gse for item in sources))
-    months = [
-        build_month_facturability(
-            item.month, item.gse, item.error, (roles, None)
-        )
-        for item in sources
-    ]
-    if published:
-        months.extend(
-            general_metric(key, metrics) for key, metrics in published.items()
-        )
-        months.sort(key=lambda metric: metric.month)
-    summary = build_operations_summary(months, month_closed=month in published)
+    months = [installed_month_facturability(key) for key in year_months(month)]
+    summary = build_operations_summary(months, month_closed=False)
     if months and not summary.errors:
         cache.set(key, summary, 86400)
         cache.set(key + ":fresh", True, _OPS_FRESH_SECONDS)

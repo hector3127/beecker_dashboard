@@ -57,7 +57,12 @@ def billing(monkeypatch):
 
 def ready(portal):
     """Espera a que terminen todos los bloques de la actualizacion."""
-    expect(portal.locator("#ops-refresh-button")).to_be_enabled(timeout=SLOW)
+    expect(portal.locator("#ops-metric-progress .ops-value")).to_have_text(
+        re.compile(r"\d+"), timeout=SLOW
+    )
+    expect(portal.locator("#ops-refresh-status")).not_to_contain_text(
+        re.compile("Calculando|Actualizando|Proyectos y estados"), timeout=SLOW
+    )
 
 
 def choose_filter(portal, control, name):
@@ -72,19 +77,20 @@ def test_structure_has_the_sections_in_order_and_one_main(portal, datos):
     ready(portal)
 
     assert portal.locator("main").count() == 1
-    assert portal.locator("h1").inner_text() == "Operativo"
+    assert portal.locator("h1").inner_text() == "Operativa"
     titles = portal.eval_on_selector_all(
         "main h2", "els => els.map(e => e.textContent)"
     )
     assert titles == [
         "Resumen",
-        "Salud del portafolio",
+        "Avance del portafolio",
         "Delivery manager",
         "EVA",
         "Facturabilidad",
         "Capacidad del equipo",
     ]
-    assert portal.locator("#ops-metrics .ops-metric").count() == 5
+    assert portal.locator(".ops-primary-metrics .ops-metric").count() == 6
+    assert portal.locator(".ops-investment-summary .ops-metric").count() == 2
     expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
     expect(portal.locator("label:has(#ops-client) + details")).to_be_visible()
 
@@ -105,11 +111,11 @@ def test_first_paint_shows_the_saved_cut_then_refreshes_by_blocks(
         re.compile("Calculando|Actualizando|Proyectos y estados")
     )
     ready(portal)
-    expect(portal.locator("#ops-metric-on-time")).to_contain_text("1")
+    expect(portal.locator("#ops-metric-budget")).to_contain_text("Budget")
     expect(portal.locator("#ops-refresh-status")).to_contain_text(
         re.compile("Consulta completada|Actualización parcial")
     )
-    expect(portal.locator("#ops-cut")).to_contain_text("Corte calculado al")
+    expect(portal.locator("#portal-freshness-text")).to_contain_text("Datos al")
 
 
 def test_service_filter_updates_indicators_url_and_history(portal, datos):
@@ -125,9 +131,8 @@ def test_service_filter_updates_indicators_url_and_history(portal, datos):
     expect(service).to_have_value("T&M")
     expect(portal.locator("#ops-metric-progress")).to_contain_text("1")
     expect(portal.locator("#ops-managers")).not_to_contain_text("Laura Vega")
-    expect(portal.locator("#ops-investment-operational")).to_contain_text(
-        "T&M activos"
-    )
+    expect(portal.locator("#ops-investment-operational")).to_have_count(0)
+    expect(portal.locator("#ops-metric-fte")).to_contain_text("FTE")
 
     portal.go_back()
     ready(portal)
@@ -167,47 +172,32 @@ def test_choosing_an_account_opens_its_detail_with_the_name(portal, datos):
     )
 
 
-def test_refresh_button_forces_the_blocks_and_reports_the_result(portal, datos):
-    portal.goto(portal.base + PAGE)
-    ready(portal)
-    forced = []
+def test_automatic_refresh_loads_blocks_without_manual_controls(portal, datos):
+    requested = []
     portal.on(
         "request",
-        lambda r: forced.append(r.url) if "actualizar=1" in r.url else None,
+        lambda r: requested.append(r.url),
     )
-
-    def slow(route):
-        # Con las fuentes de prueba la actualizacion es casi instantanea; se
-        # alarga lo justo para poder observar el estado "Actualizando…".
-        portal.wait_for_timeout(400)
-        route.continue_()
-
-    portal.route(re.compile(r".*actualizar=1.*"), slow)
-
-    portal.locator("#ops-refresh-button").click()
-    expect(portal.locator("#ops-refresh-button")).to_be_disabled()
-    expect(portal.locator("#ops-refresh-button")).to_have_text("Actualizando…")
+    portal.goto(portal.base + PAGE)
     ready(portal)
 
     blocks = {
-        re.search(r"bloque=(\w+)", u).group(1) for u in forced if "bloque=" in u
+        re.search(r"bloque=(\w+)", u).group(1)
+        for u in requested
+        if "bloque=" in u
     }
     assert blocks == {"eva3", "inversion", "capacidad", "eva4"}
-    assert any("facturabilidad" in u for u in forced)
-    expect(portal.locator("#ops-refresh-button")).to_have_text(
-        "Actualizar datos"
-    )
+    assert any("facturabilidad" in u for u in requested)
+    expect(portal.locator("#ops-refresh-button")).to_have_count(0)
 
 
 def test_a_block_that_fails_keeps_what_is_shown_and_is_named(portal, datos):
-    portal.goto(portal.base + PAGE)
-    ready(portal)
     portal.route(
         re.compile(r".*/screens/operativa/datos/.*bloque=eva3.*"),
         lambda route: route.fulfill(status=502, body="<html>"),
     )
 
-    portal.locator("#ops-refresh-button").click()
+    portal.goto(portal.base + PAGE)
     ready(portal)
 
     status = portal.locator("#ops-refresh-status")
@@ -232,22 +222,19 @@ def test_snapshot_failure_offers_a_retry(portal, datos):
     expect(portal.locator("#ops-metric-progress")).to_contain_text("3")
 
 
-def test_health_card_shows_the_donut_and_the_breakdown(portal, datos):
+def test_portfolio_card_shows_progress_and_renewals(portal, datos):
     portal.goto(portal.base + PAGE)
     ready(portal)
 
     card = portal.locator("#ops-health")
     expect(
-        card.get_by_role("heading", name="Salud del portafolio")
+        card.get_by_role("heading", name="Avance del portafolio")
     ).to_be_visible()
-    expect(card).to_contain_text("3 proyectos en ejecución")
-    rows = card.locator("tbody tr")
-    assert rows.count() == 3
-    expect(rows.nth(0)).to_contain_text("En tiempo")
-    assert card.locator("svg circle.donut-arc").count() >= 1
-    expect(card.locator(".donut-value")).to_have_text(re.compile(r"\d+%"))
-    card.get_by_label("Cómo se calcula la salud del portafolio").click()
-    expect(card).to_contain_text("suspendidos no se cuentan")
+    expect(card.locator(".ops-portfolio-advance progress")).to_be_visible()
+    expect(
+        card.get_by_role("heading", name="Próximos a renovar")
+    ).to_be_visible()
+    expect(card.locator(".ops-health-figure")).to_have_count(0)
 
 
 def test_manager_cards_link_to_their_detail_and_the_carousel_scrolls(
@@ -277,7 +264,7 @@ def test_capacity_and_eva_cards_show_their_numbers(portal, datos):
     expect(capacity).to_contain_text("96")
     expect(capacity).to_contain_text("horas disponibles")
     expect(capacity).to_contain_text(
-        "Capacidad base del mes: 160 h (5 personas × 20 días × 8 h)"
+        "Capacidad base del mes: 160 h (suma de horas disponibles por persona)"
     )
     expect(capacity).to_contain_text("1 personas sobre jornada")
     meter = capacity.locator(".ops-meter i")
@@ -342,31 +329,25 @@ def test_billing_failure_is_explained_and_does_not_block_the_rest(
     )
 
 
-def test_source_errors_are_reported_with_the_cut_still_visible(portal, datos):
-    portal.goto(portal.base + PAGE)
-    ready(portal)
-    from apps.portal.services.eva2 import build_eva2_view
-    from apps.portal.services.eva_loader import Eva2Load
+def test_source_errors_are_reported_with_the_cut_still_visible(
+    portal, datos, monkeypatch
+):
+    from tests.portal.test_views import portfolio, stub_portfolio
 
-    views.load_eva2 = lambda **k: Eva2Load(
-        view=build_eva2_view([]), error="Azure no responde."
-    )
-    portal.locator("#ops-refresh-button").click()
+    stub_portfolio(monkeypatch, portfolio(), error="Azure no responde.")
+    portal.goto(portal.base + PAGE)
     ready(portal)
 
     expect(portal.locator("#ops-alerts")).to_contain_text("Azure no responde.")
 
 
-def test_capture_button_downloads_the_screen(portal, datos):
+def test_capture_button_is_absent(portal, datos):
     portal.goto(portal.base + PAGE)
     ready(portal)
 
-    with portal.expect_download(timeout=60000) as download:
-        portal.get_by_role("button", name="↓ Descargar captura").click()
-
-    assert re.fullmatch(
-        r"operativa-\d{4}-\d{2}-\d{2}\.png", download.value.suggested_filename
-    )
+    expect(
+        portal.get_by_role("button", name="Descargar captura")
+    ).to_have_count(0)
 
 
 def test_page_has_no_errors_or_csp_violations(portal, datos, billing, settings):
@@ -483,7 +464,7 @@ def test_navigation_and_detail_links(portal, datos):
     assert "/operativa/facturabilidad/especialidad/" in buttons
     assert "/operativa/facturabilidad/recurso/" in buttons
     assert "/operativa/kpis-delivery-managers/" in buttons
-    assert "/operativa/inversion/" in hrefs(portal, ".dm-investment-link")
+    expect(portal.locator(".dm-investment-link")).to_have_count(0)
     assert all(h != "/legacy/" for h in hrefs(portal, "a"))
 
 
@@ -519,17 +500,17 @@ def test_reference_design_and_header_filters(portal, datos, billing, width):
     portal.set_viewport_size({"width": width, "height": 1000})
     portal.goto(portal.base + PAGE)
     ready(portal)
-    expect(portal.locator(".ops-banner #ops-service")).to_be_visible()
-    expect(portal.locator(".ops-banner #ops-client")).to_be_visible()
-    controls = portal.locator(".ops-filters label").evaluate_all(
+    expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
+    expect(portal.locator("label:has(#ops-client) + details")).to_be_visible()
+    controls = portal.locator(".ops-filters details").evaluate_all(
         "items => items.map(e => e.getBoundingClientRect().top)"
     )
     assert abs(controls[0] - controls[1]) < 2
 
     expect(
         portal.locator(".ops-summary-tools #ops-refresh-button")
-    ).to_be_enabled()
-    expect(portal.locator(".ops-service-row")).to_have_count(2)
+    ).to_have_count(0)
+    expect(portal.locator("#ops-health .ops-portfolio-advance")).to_be_visible()
     assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
     target = Path("tmp/design/operativa-reference")
     target.mkdir(parents=True, exist_ok=True)
@@ -695,5 +676,9 @@ def test_investment_cards_identify_accumulated_active_project_scope(
     expect(commercial).to_contain_text("Inversión comercial acumulada")
     expect(operational).to_contain_text("INV_OPERATIVA")
     expect(commercial).to_contain_text("INV_COMERCIAL")
-    expect(operational).to_contain_text("Vigencia completa")
-    expect(commercial).to_contain_text("No mensual")
+    expect(operational.locator(".ops-value")).to_have_text(
+        re.compile(r"[\d,—]+ h|—")
+    )
+    expect(commercial.locator(".ops-value")).to_have_text(
+        re.compile(r"[\d,—]+ h|—")
+    )

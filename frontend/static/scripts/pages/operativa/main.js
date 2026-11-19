@@ -8,12 +8,12 @@ import { readParams, writeParams } from '#app/data/url-state.js';
 import { el } from '#app/lib/dom.js';
 import { formatDateTime } from '#app/lib/format.js';
 import { slugify } from '#app/lib/slug.js';
-import { renderBilling } from './sections/billing.js';
+import { renderBilling } from './sections/billing.js?v=20261118-installed-months';
 import { renderCapacity } from './sections/capacity.js?v=capacity-audit';
 import { renderEva } from './sections/eva.js';
-import { renderHealth } from './sections/health.js';
-import { renderManagers } from './sections/managers.js';
-import { renderMetrics } from './sections/metrics.js?v=20261031-investment-tags';
+import { renderHealth } from './sections/health.js?v=20261118-compact-hours';
+import { renderManagers } from './sections/managers.js?v=20261118-manager-renewals';
+import { renderMetrics } from './sections/metrics.js?v=20261118-compact-hours';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -21,7 +21,6 @@ const root = byId('ops-dashboard');
 const urls = {
   account: /** @type {string} */ (root.dataset.accountUrl),
   managerUrl: /** @type {string} */ (root.dataset.managerUrl),
-  investmentUrl: /** @type {string} */ (root.dataset.investmentUrl),
   eva1: /** @type {string} */ (root.dataset.eva1Url),
   eva3: /** @type {string} */ (root.dataset.eva3Url),
   eva4: /** @type {string} */ (root.dataset.eva4Url),
@@ -76,7 +75,6 @@ const controllers = new Set();
 const filters = () => ({
   servicio: readParams().get('servicio') || '',
   cuenta: readParams().get('cuenta') || '',
-  proyectos: readParams().get('proyectos') || '',
 });
 
 function abortAll() {
@@ -133,12 +131,7 @@ function renderFilters() {
   fillSelect(regions.service, view.options.services, service, 'Todos los servicios');
   fillSelect(regions.client, view.options.clients, client, 'Todas las cuentas');
   renderSinglePickers();
-  renderProjectOptions();
 }
-
-const projectPicker = document.querySelector('.ops-project-picker');
-const projectOptions = byId('ops-project-options');
-const projectSearch = byId('ops-project-search');
 
 const singlePickers = [regions.service, regions.client].map(select => {
   const label = select.parentElement;
@@ -153,7 +146,7 @@ const singlePickers = [regions.service, regions.client].map(select => {
   return {select, picker, panel, value};
 });
 
-const filterPickers = [...singlePickers.map(item => item.picker), projectPicker];
+const filterPickers = singlePickers.map(item => item.picker);
 for (const picker of filterPickers) {
   picker.querySelector('summary').addEventListener('click', () => {
     for (const other of filterPickers) if (other !== picker) other.open = false;
@@ -191,42 +184,6 @@ function renderSinglePickers() {
 
 
 
-function renderProjectOptions() {
-  const selected = new Set(filters().proyectos.toLowerCase().split(','));
-  byId('ops-project-selection').textContent = filters().proyectos
-    ? `${selected.size} seleccionados` : 'Todos los proyectos';
-  projectOptions.replaceChildren(...(view?.options.projects ?? []).map(([id, name]) =>
-    el('label', {}, el('input', {type: 'checkbox', value: id, checked: selected.has(id.toLowerCase())}), el('span', {}, el('strong', {text: id}), ` · ${name}`))));
-  if (!projectOptions.children.length) projectOptions.append(el('p', {text: view?.loading ? 'Cargando proyectos…' : 'Sin proyectos para estos filtros.'}));
-  projectSearch.dispatchEvent(new Event('input'));
-  updateProjectCount();
-}
-
-function updateProjectCount() {
-  const count = projectOptions.querySelectorAll('input:checked').length;
-  byId('ops-project-count').textContent = count === 1 ? '1 proyecto seleccionado' : count + ' proyectos seleccionados';
-}
-projectOptions.addEventListener('change', updateProjectCount);
-
-projectPicker.addEventListener('toggle', () => {
-  if (projectPicker.open) {
-    projectSearch.value = '';
-    renderProjectOptions();
-  }
-});
-projectSearch.addEventListener('input', () => {
-  const query = projectSearch.value.trim().toLowerCase();
-  for (const label of projectOptions.children) label.hidden = !label.textContent.toLowerCase().includes(query);
-});
-function applyProjects(ids) {
-  projectPicker.open = false;
-  writeParams({proyectos: ids.join(',') || null}, {push: true});
-  start();
-}
-byId('ops-project-apply').addEventListener('click', () =>
-  applyProjects([...projectOptions.querySelectorAll('input:checked')].map(input => input.value)));
-byId('ops-project-clear').addEventListener('click', () => applyProjects([]));
-
 function renderProjectInsights() {
   const projectLink = p => el('a', {href: `/proyectos/${encodeURIComponent(p.id)}/`, text: `${p.id} · ${p.name}`});
   const projects = view.project_details ?? [];
@@ -248,6 +205,7 @@ function renderProjectInsights() {
   }
   for (const [kind, tag] of [['operational', 'INV_OPERATIVA'], ['commercial', 'INV_COMERCIAL']]) {
     const card = byId('ops-investment-' + kind);
+    if (!card) continue;
     const rows = investment.filter(([, hours]) => hours[kind] > 0)
       .sort((a, b) => b[1][kind] - a[1][kind]);
     const heading = card.querySelector('.ops-metric-head');
@@ -436,6 +394,7 @@ async function refresh(force = false) {
 }
 
 async function start() {
+  if (readParams().has('proyectos')) writeParams({ proyectos: null }, { push: false });
   abortAll();
   run += 1;
   const mine = run;
@@ -475,7 +434,7 @@ async function start() {
 // ---------- Eventos ----------
 
 regions.service.addEventListener('change', () => {
-  writeParams({ servicio: regions.service.value || null, proyectos: null }, { push: true });
+  writeParams({ servicio: regions.service.value || null }, { push: true });
   start();
 });
 

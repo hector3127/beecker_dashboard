@@ -216,23 +216,3 @@ export function captureName(path, title) {
 }
 
 // Both the modular layout and the remaining previous views use this entry.
-if (typeof document !== 'undefined' && !document.querySelector('[data-page-capture="off"]')) {
-  const entry = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-auto-page-capture]'));
-  const target = document.getElementById('main-content');
-  let host = document.getElementById('executive-capture-actions') || document.getElementById('ops-actions') || document.querySelector('.top .fresh');
-  // Some previous screens intentionally hide their freshness block.
-  if (entry && target && (!host || !host.getClientRects().length)) {
-    const header = document.querySelector('header.top');
-    if (header) {
-      host = el('div', { class: 'page-capture-actions' });
-      header.append(host);
-    }
-  }
-  if (entry && target && host) {
-    mountPageCapture({
-      host: /** @type {HTMLElement} */ (host), target,
-      name: () => captureName(location.pathname, document.title),
-      libraryUrl: entry.dataset.captureLibrary || '',
-    });
-  }
-}

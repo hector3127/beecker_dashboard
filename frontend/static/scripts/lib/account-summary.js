@@ -3,7 +3,19 @@
 // avance promedio, modelos de servicio, estados y alertas. Son sumas de lo
 // que ya esta en pantalla (las horas llegan por lotes), no reglas de negocio.
 
-const PALETTE = ['#24bc86', '#6540ed', '#f5b326', '#ec4d79', '#b1abc4'];
+const COMPLETED_COLOR = '#73cdb1';
+const ALERT_COLOR = '#f2a0b4';
+const STATE_COLORS = new Map([
+  ['completado', COMPLETED_COLOR],
+  ['completed', COMPLETED_COLOR],
+  ['activo', '#9db5f7'],
+  ['active', '#9db5f7'],
+  ['en desarrollo', '#f1c580'],
+  ['development', '#f1c580'],
+  ['suspendido', ALERT_COLOR],
+  ['suspended', ALERT_COLOR],
+  ['pausado', ALERT_COLOR],
+]);
 const NO_SERVICE = 'Sin servicio';
 
 /** Redondeo al par mas cercano, como el round() del servidor. @param {number} value */
@@ -35,22 +47,19 @@ export function averageProgress(projects) {
 }
 
 /**
- * Avance por modelo de servicio: completados, otras etapas y con alertas (%).
+ * Cantidad de proyectos por servicio.
  * @param {any[]} projects
  */
 export function serviceModels(projects) {
-  /** @type {Map<string, any[]>} */
+  /** @type {Map<string, number>} */
   const groups = new Map();
   for (const project of projects) {
-    const key = project.service || NO_SERVICE;
-    groups.set(key, [...(groups.get(key) || []), project]);
+    const key = serviceName(project);
+    groups.set(key, (groups.get(key) || 0) + 1);
   }
-  return [...groups.entries()].map(([name, subset]) => {
-    const share = (/** @type {(p: any) => boolean} */ test) => roundHalfEven((subset.filter(test).length / subset.length) * 100);
-    const completed = share((p) => ['completed', 'completado'].includes(String(p.stage || '').toLowerCase()) && !isAlert(p));
-    const risk = share(isAlert);
-    return { name, count: subset.length, completed, risk, other: Math.max(0, 100 - completed - risk) };
-  });
+  return [...groups.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 /**
@@ -65,9 +74,9 @@ export function stateSlices(projects) {
     counts.set(state, (counts.get(state) || 0) + 1);
   }
   let running = 0;
-  return [...counts.entries()].map(([name, count], index) => {
+  return [...counts.entries()].map(([name, count]) => {
     const percent = (count / projects.length) * 100;
-    const slice = { name, count, percent: roundHalfEven(percent), dash: percent, offset: -running, color: PALETTE[index % PALETTE.length] };
+    const slice = { name, count, percent: roundHalfEven(percent), dash: percent, offset: -running, color: STATE_COLORS.get(name.trim().toLowerCase()) ?? '#c9c3da' };
     running += percent;
     return slice;
   });
