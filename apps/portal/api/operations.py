@@ -132,6 +132,12 @@ class FacturabilityAuditView(OperationsScreen):
             if request.query_params.get("roles") == "1"
             else frozenset({"dev", "qa", "arq", "ba", "sm"})
         )
+        if "roc" in roles:
+            from apps.portal.services.roc_billability import (
+                audit_month as roc_audit,
+            )
+
+            return self.body(roc_audit(month))
         data = audit_month(month, roles)
         data["can_edit"] = capability_permission(
             "edit_operations", whole_portfolio=True
@@ -154,12 +160,17 @@ class FacturabilityCorrectionView(OperationsScreen):
         from datetime import date
 
         from django.core.cache import cache
+        from django.db import transaction
         from rest_framework import serializers
         from rest_framework.exceptions import ValidationError
 
         from apps.portal.constants import FACTURABILITY_CACHE_PREFIX
+        from apps.portal.services import operational_results
         from apps.portal.services.facturability_corrections import (
             save_correction,
+        )
+        from apps.portal.services.operational_details import (
+            prepare_facturability_month,
         )
 
         class Correction(serializers.Serializer):
@@ -210,20 +221,24 @@ class FacturabilityCorrectionView(OperationsScreen):
         if "hours" in change:
             change["hours"] = float(change["hours"])
         try:
-            save_correction(
-                date.fromisoformat(month + "-01"),
-                change,
-                request.user.get_username()
-                if request.user.is_authenticated
-                else "",
-            )
+            with transaction.atomic():
+                save_correction(
+                    date.fromisoformat(month + "-01"),
+                    change,
+                    request.user.get_username()
+                    if request.user.is_authenticated
+                    else "",
+                )
+                if operational_results.enabled():
+                    prepare_facturability_month(month)
         except ValueError as error:
             raise ValidationError(str(error)) from error
-        cache.delete_many(
-            [
-                FACTURABILITY_CACHE_PREFIX + month,
-                views._operations_summary_key(),
-                views._operations_summary_key() + ":fresh",
-            ]
-        )
+        if not operational_results.enabled():
+            cache.delete_many(
+                [
+                    FACTURABILITY_CACHE_PREFIX + month,
+                    views._operations_summary_key(),
+                    views._operations_summary_key() + ":fresh",
+                ]
+            )
         return self.body({"ok": True})

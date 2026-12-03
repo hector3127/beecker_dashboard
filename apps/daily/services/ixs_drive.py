@@ -20,7 +20,7 @@ from apps.daily.services.ixs_store import (
 from apps.minutas.constants import FOLDER_MIME, GOOGLE_DOC_MIME, TEXT_MIME
 from apps.minutas.exceptions import DriveRequestError
 from core.exceptions import DashboardError
-from core.integrations.claude_client import text_blocks
+from core.integrations.ai_client import text_blocks
 from core.utils.cell_types import CellValue
 from core.utils.dates import to_local_naive
 from core.utils.js_values import (
@@ -584,7 +584,7 @@ def generate_minute(
     Borrador de minuta con transcripciones y apuntes (ixsIADriveGenerarMinuta).
 
     Args:
-        settings: Configuracion de Claude.
+        settings: Configuracion de Gemini.
         context: Hojas y Drive.
         request: ID, IDs de transcripciones, tema, fecha y apuntes.
 
@@ -667,7 +667,7 @@ def build_minute(
 
     if not settings.api_key:
         raise IxsError(
-            "Configura tu API key de Claude para generar el borrador."
+            "Configura tu API key de Gemini para generar el borrador."
         )
 
     prompt = (
@@ -690,7 +690,7 @@ def build_minute(
 
     if response.status_code >= 300:
         raise IxsError(
-            f"Claude respondió {response.status_code}: "
+            f"Gemini respondió {response.status_code}: "
             f"{js_slice(response.body, 0, 140)}",
         )
 
@@ -705,7 +705,7 @@ def build_minute(
     text = "\n".join(text_blocks(data)).strip()
 
     if not text:
-        raise IxsError("Claude no devolvió contenido.")
+        raise IxsError("Gemini no devolvió contenido.")
 
     return {
         "ok": True,

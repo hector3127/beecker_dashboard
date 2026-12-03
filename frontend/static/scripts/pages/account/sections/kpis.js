@@ -1,106 +1,62 @@
-// @ts-check
-// Indicadores de la cuenta y el avance de consumo presupuestal.
-import { el, svg } from '#app/lib/dom.js';
-import { formatNumber } from '#app/lib/format.js';
-import { serviceHours } from '#app/lib/account-summary.js';
+import {el,svg} from '#app/lib/dom.js';
+import {formatNumber} from '#app/lib/format.js';
+import {serviceHours} from '#app/lib/account-summary.js';
+import {info} from './info.js';
 
-/** Horas con un decimal y la unidad. @param {unknown} value */
-export const hours = (value) => `${Number(value || 0).toLocaleString('es-MX', { maximumFractionDigits: 1 })} h`;
-
-/**
- * Icono de trazo de 24x24.
- * @param {string} className
- * @param {[string, Record<string, string | number>][]} shapes
- */
-function icon(className, shapes) {
-  return el(
-    'span',
-    { class: className },
-    svg('svg', { viewBox: '0 0 24 24' }, ...shapes.map(([tag, attrs]) => svg(tag, attrs))),
-  );
+export const hours=value=>`${formatNumber(Number(value || 0),0)} h`;
+const shapes={
+  satisfaction:['M9 12l2 2 4-4','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
+  projects:['M4 6h6l2 2h8v12H4z'],
+  roc:['M12 8v4l3 2','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
+  hours:['M5 20V10M12 20V4M19 20v-7'],
+};
+function card(kind,label,value,explanation,body=[],tone='neutral') {
+  return el('article',{class:'account-card account-metric','data-tone':tone},
+    el('header',{},el('span',{class:'account-metric-icon','aria-hidden':'true'},
+      svg('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'},
+        ...shapes[kind].map(d=>svg('path',{d})))),el('b',{},label),info(label,explanation)),
+    el('strong',{},value),...body);
 }
-
-/**
- * @param {string} iconClass
- * @param {[string, Record<string, string | number>][]} shapes
- * @param {string} label
- * @param {string} value
- * @param {Node | string} note
- * @param {Record<string, any>} [props]
- */
-function card(iconClass, shapes, label, value, note, props = {}) {
-  return el(
-    'div',
-    { class: 'account-card', ...props },
-    icon(`account-icon${iconClass}`, shapes),
-    el('small', { text: label }),
-    el('strong', { text: value }),
-    el('p', { class: 'account-muted' }, note),
-  );
-}
-
-/**
- * @param {any} data La seccion de la API.
- * @param {{progress: number | null, total: number}} summary
- * @param {any[]} projects
- * @param {{roc: () => void}} actions
- */
-export function renderKpis(data, summary, projects, actions) {
-  const consumption = el(
-    'div',
-    { class: 'account-card consumption-kpi' },
-    icon('account-icon green', [['ellipse', { cx: 12, cy: 5, rx: 7, ry: 3 }], ['path', { d: 'M5 5v14c0 4 14 4 14 0V5M5 10c0 4 14 4 14 0M5 15c0 4 14 4 14 0' }]]),
-    el('small', { text: 'Consumo presupuestal' }),
-    el('strong', { id: 'account-total-consumption', text: '—' }),
-    el('div', { class: 'consumption-track' }, el('i', { id: 'account-consumption-bar' })),
-    el('p', { class: 'account-muted', id: 'account-total-variance' }),
-  );
-  return el(
-    'div',
-    { class: 'account-kpis' },
-    card(' green', [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'm8 12 3 3 5-6' }]], 'Satisfacción del cliente', data.nps !== null && data.nps !== undefined ? `${data.nps} NPS` : '—', `${data.nps_sample} proyectos con NPS`),
-    card('', [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 6v6l4 2' }]], 'Avance promedio de proyectos', summary.progress !== null ? `${formatNumber(summary.progress, 1)}%` : '—', 'Consumo / presupuesto · corte disponible'),
-    card(' green', [['rect', { x: 4, y: 5, width: 16, height: 15, rx: 2 }], ['path', { d: 'M8 3v4M16 3v4M4 10h16M8 14h2M14 14h2' }]], 'Total de proyectos', String(summary.total), 'Histórico y MPB de la cuenta'),
-    card(
-      '',
-      [['path', { d: 'm9 3-1 3-3 1v4l-2 1 2 2v4l3 1 1 3h6l1-3 3-1v-4l2-2-2-1V7l-3-1-1-3z' }], ['circle', { cx: 12, cy: 12, r: 3 }]],
-      'Procesos activos en ROC',
-      String(data.roc_active),
-      el('span', {}, 'Procesos de esta cuenta ', el('button', { class: 'account-more', id: 'roc-more', text: 'Ver más ↗', onclick: actions.roc })),
-    ),
+export function renderKpis(data,summary,projects,actions) {
+  const known=data.nps!=null;
+  const consumption=card('hours','Consumo de horas','—','Suma del consumo conocido ÷ suma de horas presupuestadas de los proyectos. Es consumo de esfuerzo, no avance de entregables. Información operativa acumulada.',[
+    el('progress',{id:'account-consumption-bar',max:100,value:0,'aria-label':'Consumo del presupuesto de horas'}),
+    el('span',{class:'sr-only',id:'account-total-variance'}),
+  ]);
+  consumption.classList.add('consumption-kpi');
+  consumption.querySelector('strong').id='account-total-consumption';
+  return el('section',{class:'account-kpis','aria-label':'Panorama operativo de la cuenta'},
+    card('projects','Proyectos',String(summary.total),'Proyectos de la cuenta disponibles en el histórico y MPB. El periodo financiero no cambia este inventario acumulado.'),
     consumption,
-  );
+    card('satisfaction','Satisfacción',known?`${formatNumber(Number(data.nps),0)} NPS`:'Sin medición',
+      `Satisfacción reportada en ${data.nps_sample || 0} proyectos con NPS. Sin dato no significa satisfacción cero.`,[],known?'neutral':'unknown'),
+    card('roc','Procesos en ROC',String(data.roc_active),'Procesos activos registrados para esta cuenta.',[
+      el('button',{type:'button',class:'account-metric-link',id:'roc-more',onclick:actions.roc},'Ver procesos'),
+    ]));
 }
-
-/** Consumo total y por servicio con las horas que ya llegaron. @param {any[]} projects */
 export function updateConsumption(projects) {
-  const burn = projects.reduce((n, p) => n + Number(p.burn || 0), 0);
-  const budget = projects.reduce((n, p) => n + Number(p.budget || 0), 0);
-  const ratio = budget > 0 ? (burn / budget) * 100 : null;
-  const total = /** @type {HTMLElement} */ (document.getElementById('account-total-consumption'));
-  const bar = /** @type {HTMLElement} */ (document.getElementById('account-consumption-bar'));
-  total.textContent = ratio === null ? '—' : `${Math.round(ratio)}%`;
-  total.style.color = ratio !== null && ratio > 100 ? '#e93764' : '#008c70';
-  bar.style.width = `${Math.min(100, Math.max(0, ratio || 0))}%`;
-  bar.style.background = ratio !== null && ratio > 100 ? '#ef4e73' : 'linear-gradient(90deg,#42d6ad,#12aa73)';
-  const variance = /** @type {HTMLElement} */ (document.getElementById('account-total-variance'));
-  variance.textContent = `${hours(burn)} de ${hours(budget)}`;
-
-  const groups = serviceHours(projects);
-  const maximum = Math.max(1, ...[...groups.values()].flatMap((g) => [g.budget, g.burn]));
-  const container = /** @type {HTMLElement} */ (document.querySelector('.account-service-chart'));
-  container.replaceChildren(
-    ...[...groups.entries()].map(([name, g]) => {
-      const bars = el('div', { class: 'account-service-bars' });
-      for (const [key, color] of /** @type {const} */ ([['budget', '#d2c3fb'], ['burn', '#7450ed']])) {
-        const bar = el('i', { title: `${key}: ${hours(g[key])}` });
-        bar.style.height = `${(g[key] / maximum) * 100}%`;
-        bar.style.background = color;
-        bars.append(bar);
-      }
-      const label = el('span', { text: `${name} · ${g.budget ? `${Math.round((g.burn / g.budget) * 100)}%` : 'NA'}` });
-      label.style.color = g.budget && g.burn > g.budget ? '#e42e62' : '#009971';
-      return el('div', { class: 'account-service-column' }, bars, label);
-    }),
-  );
+  const burn=projects.reduce((n,p)=>n+Number(p.burn || 0),0);
+  const budget=projects.reduce((n,p)=>n+Number(p.budget || 0),0);
+  const ratio=budget>0?burn/budget*100:null;
+  const pending=projects.some(p=>p.clockify_pending || p.burn==null);
+  const total=document.getElementById('account-total-consumption');
+  total.textContent=ratio==null?'—':`${Math.round(ratio)}%${pending?'*':''}`;
+  const tile=total.closest('.account-metric');
+  tile.dataset.tone=ratio==null?'unknown':ratio>100?'bad':pending?'neutral':'good';
+  tile.querySelector('header b').textContent=ratio>100?'Horas excedidas':'Consumo de horas';
+  document.getElementById('account-consumption-bar').value=Math.min(100,Math.max(0,ratio || 0));
+  const note=`${hours(burn)} consumidas de ${hours(budget)} presupuestadas${pending?'. Parcial: hay consumos por completar.':''}`;
+  document.getElementById('account-total-variance').textContent=note;
+  total.setAttribute('aria-label',`${total.textContent}. ${note}`);
+  tile.querySelector('.account-info-tip p').textContent=`${note}. Consumo ÷ presupuesto de horas × 100. No mide entregables completados. Acumulado operativo de los proyectos.`;
+  const container=document.querySelector('.account-service-chart');
+  const groups=serviceHours(projects);
+  container.replaceChildren(...[...groups.entries()].map(([name,g])=>{
+    const percent=g.budget?g.burn/g.budget*100:null;
+    return el('div',{class:'account-service-row','data-tone':percent>100?'bad':'neutral'},
+      el('b',{class:'service-name'},name),
+      el('strong',{class:'service-consumption'},percent==null?'Sin plan':`${Math.round(percent)}%`),
+      el('div',{class:'service-hours-pair'},el('span',{},el('small',{},'Consumidas'),el('b',{},hours(g.burn))),el('span',{},el('small',{},'Plan'),el('b',{},g.budget?hours(g.budget):'—'))),
+      el('progress',{max:Math.max(g.budget,g.burn,1),value:g.burn,'aria-label':`${name}: ${hours(g.burn)} consumidas de ${hours(g.budget)}`}));
+  }));
 }

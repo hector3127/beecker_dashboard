@@ -219,7 +219,7 @@ def test_billing_summary_contract(client, monkeypatch):
 
     assert set(data) == {
         "target", "month", "month_label", "month_closed", "partial",
-        "errors", "gap", "selected", "months",
+        "errors", "gap", "selected", "months", "cutoff",
     }  # fmt: skip
     assert data["partial"] is False and len(data["months"]) == 1
     assert {"month", "label", "global_percent"} <= set(data["months"][0])

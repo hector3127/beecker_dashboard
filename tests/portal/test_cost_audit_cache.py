@@ -15,6 +15,8 @@ def payload():
         "hours": 2,
         "complete": False,
         "financial_grouping_version": 3,
+        "entry_metadata_version": 2,
+        "entry_details": {},
         "people": [],
         "sprints": [],
         "entries": {"e": 20},

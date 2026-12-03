@@ -154,6 +154,9 @@ def load_account_consumption(
     load_entries: ProjectLoader,
     today: date,
     cache: AccountCache,
+    *,
+    prepared_items: Mapping[str, JsonObject] | None = None,
+    persist: Callable[[Sequence[tuple[int, float]]], None] | None = None,
 ) -> JsonObject:
     """
     Horas de Clockify de un lote de proyectos MPB (obtenerConsumosMPBCuenta).
@@ -164,12 +167,59 @@ def load_account_consumption(
         load_entries: Lee los registros de Clockify de un proyecto.
         today: Fecha local de hoy.
         cache: Cache de 5 minutos de los proyectos MPB de la cuenta.
+        prepared_items: Consumos nativos para las mismas fuentes y día.
+        persist: Guardado específico; sin él se usa el escritor original.
 
     Returns:
         {"ok", "items", "next", "total"}.
     """
     reader, writer = sheets
     client, offset, limit, pending_ids = request
+    projects = consumption_projects(reader, client, cache, today)
+
+    start = max(0.0, number_or_zero(offset))
+    size = min(MAX_BATCH, max(1.0, number_or_zero(limit) or DEFAULT_BATCH))
+    ids: Sequence[object] = (
+        pending_ids
+        if isinstance(pending_ids, list) and len(pending_ids) <= MAX_PENDING_IDS
+        else [
+            project["id"]
+            for project in projects
+            if project["burnGuardado"] is None
+        ]
+    )
+    by_id = {normalize_value(project["id"]): project for project in projects}
+    selected = list(ids)[math.trunc(start) : math.trunc(start + size)]
+    to_save: list[tuple[int, float]] = []
+    items = [
+        consumption_item(
+            (js_or_text(item_id), by_id.get(normalize_value(item_id))),
+            load_entries,
+            today,
+            to_save,
+            prepared=(prepared_items or {}).get(normalize_value(item_id)),
+        )
+        for item_id in selected
+    ]
+    if to_save:
+        if persist is not None:
+            persist(to_save)
+        else:
+            save_burns(reader, writer, to_save)
+
+    next_value = start + len(items)
+    return {
+        "ok": True,
+        "items": items,
+        "next": json_number(next_value),
+        "total": len(ids),
+    }
+
+
+def consumption_projects(
+    reader: SheetReader, client: object, cache: AccountCache, today: date
+) -> list[JsonObject]:
+    """The native MPB/history population, shared by jobs and batch selection."""
     projects = load_mpb_projects(reader, client, cache)
     from apps.clockify.services.date_ranges import ProjectDateRangeResolver
     from apps.ejecutivo.services.account_view import build_account_view
@@ -200,41 +250,7 @@ def load_account_consumption(
             }
         )
 
-    start = max(0.0, number_or_zero(offset))
-    size = min(MAX_BATCH, max(1.0, number_or_zero(limit) or DEFAULT_BATCH))
-    ids: Sequence[object] = (
-        pending_ids
-        if isinstance(pending_ids, list) and len(pending_ids) <= MAX_PENDING_IDS
-        else [
-            project["id"]
-            for project in projects
-            if project["burnGuardado"] is None
-        ]
-    )
-    by_id = {normalize_value(project["id"]): project for project in projects}
-    selected = list(ids)[math.trunc(start) : math.trunc(start + size)]
-    to_save: list[tuple[int, float]] = []
-    items = [
-        consumption_item(
-            (js_or_text(item_id), by_id.get(normalize_value(item_id))),
-            load_entries,
-            today,
-            to_save,
-        )
-        for item_id in selected
-    ]
-
-    if to_save:
-        save_burns(reader, writer, to_save)
-
-    next_value = start + len(items)
-
-    return {
-        "ok": True,
-        "items": items,
-        "next": json_number(next_value),
-        "total": len(ids),
-    }
+    return projects
 
 
 def number_or_zero(value: object) -> float:
@@ -249,6 +265,8 @@ def consumption_item(
     load_entries: ProjectLoader,
     today: date,
     to_save: list[tuple[int, float]],
+    *,
+    prepared: JsonObject | None = None,
 ) -> JsonObject:
     """
     Horas de un proyecto del lote.
@@ -258,6 +276,7 @@ def consumption_item(
         load_entries: Lee los registros de Clockify.
         today: Fecha local de hoy.
         to_save: Acumula (fila de MPB, horas) de los proyectos finalizados.
+        prepared: Resultado previamente calculado con las mismas entradas.
 
     Returns:
         {"id", "burn"} con "guardado" o "error" cuando aplica.
@@ -304,33 +323,38 @@ def consumption_item(
             "error": "La fecha INICIO o FIN de MPB no es valida",
         }
 
-    try:
-        entries = load_entries(project_id, date_range)
-    except DashboardError as error:
-        return {"id": project_id, "burn": None, "error": error.detail}
+    if prepared is not None:
+        if prepared.get("error"):
+            return {"id": project_id, "burn": None, "error": prepared["error"]}
+        burn = prepared["burn"]
+    else:
+        try:
+            entries = load_entries(project_id, date_range)
+        except DashboardError as error:
+            return {"id": project_id, "burn": None, "error": error.detail}
 
-    if project.get("history_source"):
-        from apps.clockify.services.cr_hours import canonical_cr_id
-        from apps.ejecutivo.services.ixb_rules import calculate_exact_burn
+        if project.get("history_source"):
+            from apps.clockify.services.cr_hours import canonical_cr_id
+            from apps.ejecutivo.services.ixb_rules import calculate_exact_burn
 
-        return {
-            "id": project_id,
-            "burn": json_number(
-                calculate_exact_burn(entries, canonical_cr_id(project_id))
+            return {
+                "id": project_id,
+                "burn": json_number(
+                    calculate_exact_burn(entries, canonical_cr_id(project_id))
+                ),
+            }
+
+        burn = round_half_up(
+            sum(
+                entry.duration_hours
+                for entry in entries
+                if entry.entry_date is not None
+                and project["inicio"]
+                <= entry.entry_date.date().isoformat()
+                <= end_text
             ),
-        }
-
-    burn = round_half_up(
-        sum(
-            entry.duration_hours
-            for entry in entries
-            if entry.entry_date is not None
-            and project["inicio"]
-            <= entry.entry_date.date().isoformat()
-            <= end_text
-        ),
-        2,
-    )
+            2,
+        )
 
     if project["finalizado"] and not project.get("history_source"):
         to_save.append((project["mpbFila"], burn))
@@ -342,6 +366,8 @@ def save_burns(
     reader: SheetReader,
     writer: SheetWriter,
     to_save: Sequence[tuple[int, float]],
+    *,
+    verify: Callable[[], None] | None = None,
 ) -> None:
     """
     Guarda en BL las horas de los proyectos finalizados sin valor.
@@ -351,6 +377,8 @@ def save_burns(
     """
     try:
         with script_lock(MPB_LOCK_SECONDS):
+            if verify is not None:
+                verify()
             values = sheet_values(reader, SHEET_MPB)
             header = read_cell(values[0] if values else [], BURN_COLUMN - 1)
 

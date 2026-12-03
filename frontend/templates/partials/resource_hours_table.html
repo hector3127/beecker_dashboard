@@ -1,0 +1,10 @@
+{% load presentation_labels %}
+<p class="note">Selecciona una persona o un mes para consultar sus registros.</p>
+<div class="sc"><table id="resource-history" class="h hm resource-hours">
+<thead><tr><th colspan="2">Horas facturables registradas</th><th colspan="{{ resource_months|length|add:'1' }}">Periodo seleccionado</th></tr><tr><th>Persona</th><th>Rol</th>{% for label in labels %}<th>{{ label }}</th>{% endfor %}<th>Total (h)</th></tr></thead>
+<tbody>{% for row in hours_rows %}<tr data-resource-row>
+<td><button type="button" class="resource-records-link{% if row.inactive %} resource-inactive{% endif %}" data-person="{{ row.name }}" data-month="{{ period.end_month }}">{{ row.name }}</button></td><td class="rol">{{ row.role|role_label }}</td>
+{% for item in row.months %}<td{% if item.hours == 0 %} class="resource-zero"{% endif %}>{% if item.hours is not None %}<button type="button" class="resource-records-link c {% if item.percent is not None %}{% if item.percent >= 80 %}cg{% elif item.percent >= 50 %}cy{% else %}cr{% endif %}{% endif %}" data-person="{{ row.name }}" data-month="{{ item.month }}">{{ item.hours|floatformat:'0' }}</button>{% else %}—{% endif %}</td>{% endfor %}
+<td>{% if row.total is not None %}<div class="c {% if row.average is not None %}{% if row.average >= 80 %}cg{% elif row.average >= 50 %}cy{% else %}cr{% endif %}{% endif %}">{{ row.total|floatformat:'0' }}{% if row.partial %}*{% endif %}</div>{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="20">Sin personas para los filtros seleccionados.</td></tr>{% endfor %}</tbody>
+<tfoot><tr><th colspan="2">Total filtrado (h)</th>{% for month in resource_months %}<td data-hours-total></td>{% endfor %}<td data-hours-total></td></tr></tfoot></table></div>

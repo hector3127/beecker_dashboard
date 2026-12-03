@@ -267,3 +267,5 @@ body.account-body {margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;bac
 
 body.account-body .page { max-width: none; padding: 0; }
 body.account-body { font-family: var(--font); }
+
+.financial-card .financial-more{margin-left:auto;font-size:11px;color:#6126ef}

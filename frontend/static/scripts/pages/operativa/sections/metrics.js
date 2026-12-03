@@ -3,8 +3,9 @@
 import { el, svg } from '#app/lib/dom.js';
 import { formatNumber } from '#app/lib/format.js';
 import { icon } from '#app/ui/icons.js';
+import { loadingValue } from './loading.js';
 
-import { renewalView, formatPortfolioHours } from './renewals_model.js?v=20261118-compact-hours';
+import { renewalView } from './renewals_model.js?v=20261120-integer-hours';
 
 const NO_VALUE = '—';
 
@@ -21,7 +22,7 @@ function card(id, iconName, tone, title, value, note = '') {
     'div',
     { class: 'ops-metric', id },
     el('div', { class: 'ops-metric-head' }, el('span', { class: `ops-icon ${tone}` }, iconName==='coins' ? svg('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.8,'aria-hidden':'true'},svg('ellipse',{cx:12,cy:5,rx:8,ry:3}),svg('path',{d:'M4 5v14c0 4 16 4 16 0V5M4 10c0 4 16 4 16 0M4 15c0 4 16 4 16 0'})) : icon(iconName)), title),
-    el('div', { class: 'ops-value', text: value }),
+    el('div', { class: 'ops-value' }, value === NO_VALUE ? loadingValue() : String(value)),
     el('div', { class: 'ops-note', text: note }),
   );
 }
@@ -40,7 +41,10 @@ export function renderMetrics(root, view) {
   const totals = renewalView(view);
   const ready = !noHealth;
   const showRenewals = totals.renewable || !view.filters.service;
-  const amount = n => ready ? formatPortfolioHours(n) : NO_VALUE;
+  root.classList.toggle('ops-summary-delivery', /^(raas|ixb)$/i.test(view.filters.service || ''));
+  const amount = n => ready && n !== null && n !== undefined && Number.isFinite(Number(n))
+    ? `${formatNumber(Number(n), 0)} h`
+    : NO_VALUE;
   const hoursCard = (id, tone, title, value) => {
     const item = card(id, 'chart', tone, title, amount(value));
     if (ready) {
@@ -67,4 +71,11 @@ export function renderMetrics(root, view) {
     ),
     ...(investmentRows.length ? [el('div', {class:'ops-investment-summary'}, ...investmentRows)] : []),
   );
+  for (const placeholder of root.querySelectorAll('.ops-loading-value')) {
+    const investmentCard = placeholder.closest('[id^="ops-investment-"]');
+    const waiting = investmentCard
+      ? view.loading || investment.loading
+      : view.loading || view.consumption_pending;
+    if (!waiting || view.portfolio_unavailable) placeholder.replaceWith(NO_VALUE);
+  }
 }

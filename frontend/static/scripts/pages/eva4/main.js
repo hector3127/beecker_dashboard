@@ -8,6 +8,7 @@ import { clearState, showError, showLoading } from '#app/ui/states.js';
 import { renderClients } from './sections/clients.js';
 import { renderProcesses } from './sections/processes.js?v=20261029-no-aer';
 import { renderRenewals } from './sections/renewals.js';
+import { processBalanceSummary } from './summary_model.js?v=20261127-roc-summary';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -29,9 +30,32 @@ function sourceNote(data) {
 }
 
 /** @param {any} summary */
-function kpis(summary) {
-  const chip=(n,label,name)=>el('article',{class:`eva4-kpi kpi-${name}`},icon(name),el('div',{},el('b',{text:n}),el('span',{text:` ${label}`})));
-  return el('div',{class:'eva4-kpis'},chip(summary.total,'procesos','layers'),chip(summary.active,'activos','play'),chip(summary.suspended,'suspendidos','pause'),chip(summary.renewal_count,'renovaciones','renew'));
+function kpis(data) {
+  const summary = data.summary;
+  const {exceeded, pending} = processBalanceSummary(data);
+  const chip=(n,label,name,note,help,tone='')=> {
+    const id = `eva4-info-${label.replace(/[^a-z0-9]+/g,'-')}`;
+    const tip = el('aside',{id,class:'eva4-kpi-help',role:'tooltip',hidden:true},help);
+    const info = el('button',{type:'button',class:'eva4-kpi-info','aria-label':`Información de ${label}`,'aria-describedby':id},'i');
+    const show = () => {tip.hidden=false;};
+    const hide = () => {tip.hidden=true;};
+    info.addEventListener('click',show);
+    info.addEventListener('focus',show);
+    info.addEventListener('pointerenter',show);
+    info.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
+    const card = el('article',{class:`eva4-kpi kpi-${name} ${tone}`},icon(name),
+      el('div',{},el('b',{text:n==null?'Pendiente':Number(n).toLocaleString('es-MX',{maximumFractionDigits:0})}),el('span',{text:` ${label}`}),el('small',{},note)),info,tip);
+    card.addEventListener('pointerleave',()=>{if(document.activeElement!==info)hide();});
+    card.addEventListener('focusout',hide);
+    return card;
+  };
+  return el('div',{class:'eva4-kpis'},
+    chip(summary.total,'procesos','layers','Inventario vigente','Procesos activos y suspendidos registrados en EVA 4.'),
+    chip(summary.active,'activos','play','En operación','Procesos registrados como activos en EVA 4.'),
+    chip(summary.renewal_count,'renovaciones','renew','Vencidos y próximos 90 días','Contratos del corte vigente con fecha de renovación vencida o dentro de los próximos 90 días.',summary.renewal_count>0?'is-attention':''),
+    chip(summary.suspended,'suspendidos','pause',summary.suspended>0?'Seguimiento requerido':'Estado registrado','Procesos registrados como suspendidos en EVA 4. No equivale a fallas de servicio.',summary.suspended>0?'is-attention':''),
+    chip(exceeded,'sobre límite','database',pending>0?`Sin balance: ${pending}`:'Consumo de soporte','Procesos activos con Hours Balance negativo. Los procesos sin balance no se evalúan.',exceeded>0?'is-exceeded':''),
+    chip(pending,'sin balance','layers','Datos por completar','Procesos activos sin balance de horas disponible. No se consideran procesos dentro de límite.'));
 }
 
 /** @param {any} data */
@@ -43,7 +67,7 @@ function render(data) {
   }
   clearState(content);
   if (data.available) {
-    content.append(kpis(data.summary));
+    content.append(kpis(data));
     const tables = el('div', { class: 'eva4-tables' });
     renderClients(tables, data);
     renderRenewals(tables, data);

@@ -115,7 +115,7 @@ export function renderAi(target, dashboard, s, a) {
         div(
           "",
           h("strong", "", "◷ Buscando última memoria en Sheets…"),
-          h("small", "", "No se está llamando a Claude."),
+          h("small", "", "No se está llamando a Gemini."),
         ),
       ),
     );
@@ -143,14 +143,14 @@ export function renderAi(target, dashboard, s, a) {
             "",
             h("h3", "", "Inteligencia del proyecto"),
             muted(
-              "Análisis de planeación, Clockify, riesgos, acciones y capacidad • Claude Haiku 4.5",
+              "Análisis de planeación, Clockify, riesgos, acciones y capacidad • Gemini",
             ),
           ),
         ),
         div(
           "aer-actions",
           button(
-            anal ? "↻ Actualizar análisis" : "✦ Analizar con Claude",
+            anal ? "↻ Actualizar análisis" : "✦ Analizar con Gemini",
             () => a.analyze(!!anal),
             "aer-btn primary",
             { id: "aeri-analyze" },
@@ -179,7 +179,7 @@ export function renderAi(target, dashboard, s, a) {
           "💡",
           "Recomendaciones IA",
           recs.length,
-          anal ? "generadas por Claude" : "por generar",
+          anal ? "generadas por Gemini" : "por generar",
           "blue",
         ),
         kpi(
@@ -215,7 +215,7 @@ export function renderAi(target, dashboard, s, a) {
                   ? "↺ Último análisis guardado"
                   : s.analisis.cache
                     ? "♻ Caché"
-                    : "Claude Haiku 4.5"
+                    : "Gemini"
                 : "Indicadores automáticos",
             ),
           ),
@@ -265,7 +265,7 @@ export function renderAi(target, dashboard, s, a) {
                   : "Generadas a partir del proyecto"
                 : s.cargandoAnalisis
                   ? "Recuperando análisis anterior…"
-                  : "Pulsa «Analizar con Claude»",
+                  : "Pulsa «Analizar con Gemini»",
             ),
           ),
           ...(recs.length
@@ -289,7 +289,7 @@ export function renderAi(target, dashboard, s, a) {
             : [
                 muted(
                   s.cargandoAnalisis
-                    ? "Buscando un análisis guardado, sin consultar a Claude…"
+                    ? "Buscando un análisis guardado, sin consultar a Gemini…"
                     : "La pestaña no genera cargos por abrirse. El análisis se consulta solo cuando presionas el botón.",
                 ),
               ]),
@@ -313,7 +313,7 @@ export function renderAi(target, dashboard, s, a) {
             : [muted("Sin esfuerzos asignados en planeación.")]),
           div(
             "aeri-mutedfoot",
-            `Vacaciones aprobadas próximas: ${f.vac.length}. El pronóstico es una aproximación sobre el esfuerzo capturado, no una estimación de Claude.`,
+            `Vacaciones aprobadas próximas: ${f.vac.length}. El pronóstico es una aproximación sobre el esfuerzo capturado, no una estimación de Gemini.`,
           ),
         ),
         card(
@@ -357,7 +357,7 @@ export function renderAi(target, dashboard, s, a) {
             "Abre el formulario existente; requiere Guardar.",
             "Riesgos",
           ),
-          mini("Preparar correo", "Claude redacta un borrador editable.", "IA"),
+          mini("Preparar correo", "Gemini redacta un borrador editable.", "IA"),
           div(
             "aeri-evidence",
             button("＋ Acción", a.action),
@@ -440,7 +440,7 @@ export function renderAi(target, dashboard, s, a) {
         minutesTable(s.historialCompleto ? mins : mins.slice(0, 5), a),
         div(
           "aeri-mutedfoot",
-          "Claude Haiku 4.5: consulta bajo demanda; contexto resumido sin correos ni registros individuales de Clockify. Coste estimado visible después de cada consulta.",
+          "Gemini: consulta bajo demanda; contexto resumido sin correos ni registros individuales de Clockify. Uso de tokens disponible después de cada consulta.",
         ),
       ),
       documents(s, a),

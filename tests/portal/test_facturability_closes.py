@@ -17,7 +17,7 @@ from apps.portal.services.facturability_closes import (
 pytestmark = pytest.mark.django_db
 
 
-def test_operations_chart_uses_installed_capacity_without_changing_closes(
+def test_operations_chart_preserves_published_closes_and_live_current_month(
     client, monkeypatch
 ):
     from apps.portal import views
@@ -45,7 +45,7 @@ def test_operations_chart_uses_installed_capacity_without_changing_closes(
         "data"
     ]
     months = {row["month"]: row["global_percent"] for row in data["months"]}
-    assert months == values
+    assert months == {**values, "2026-09": 99.48, "2026-10": 92.2}
     assert data["month_closed"] is False
     assert list(FacturabilityClose.objects.values()) == saved
 

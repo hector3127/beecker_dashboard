@@ -180,6 +180,7 @@ class RaidContext:
     azure_project: str
     client: DailyAzureClient
     use_store: bool = False
+    local_only: bool = False
 
     @property
     def url(self) -> str:
@@ -247,6 +248,7 @@ def build_context(azure: IxsAzure, project_value: object) -> RaidContext:
         azure_project,
         azure.build_client(),
         azure.use_store,
+        getattr(azure, "local_only", False),
     )
 
 
@@ -440,6 +442,11 @@ def load_relation_details(
             }
             if set(details) == wanted:
                 return details
+        if context.local_only:
+            raise RaidError(
+                "Falta sincronizar el detalle RAID completo de "
+                f"{context.azure_project}."
+            )
     details: dict[str, JsonObject] = {}
 
     for start in range(0, len(ids), RELATION_BATCH_SIZE):

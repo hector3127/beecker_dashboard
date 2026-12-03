@@ -3,6 +3,8 @@
 import { el } from '#app/lib/dom.js';
 import { element, filteredTable, hours, shape } from './modal.js';
 
+const stageLabel=value=>String(value || '').replace(/\s*\(Pipeline\)\s*$/i,'').trim();
+
 /** @typedef {ReturnType<typeof import('./modal.js').createModal>} Detail */
 
 /** @param {Detail} detail @param {any[]} opportunities */
@@ -10,9 +12,10 @@ export function openBacklog(detail, opportunities) {
   filteredTable(
     detail,
     'Backlog de la cuenta',
-    ['Account Name', 'Opportunity Name', 'Delivery Manager', 'Opportunity Stage', 'Fecha de cierre', 'Total Hours'],
-    opportunities.map((p) => [p.account, p.name, p.manager, p.stage, p.close, hours(p.hours)]),
+    ['Cuenta', 'Oportunidad', 'Delivery Manager', 'Etapa', 'Cierre previsto', 'Horas'],
+    opportunities.map((p) => [p.account, p.name, p.manager === '(No value)' ? 'Sin asignar' : p.manager, stageLabel(p.stage), p.close, hours(p.hours)]),
     3,
+    {dateIndex:4},
   );
 }
 
@@ -29,11 +32,11 @@ export function openRoc(detail, processes) {
 
 /** Tarjeta de oportunidades abiertas. @param {any[]} opportunities @param {() => void} onMore */
 export function renderOpportunities(opportunities, onMore) {
-  const rows = opportunities.map((o) => el('div', { class: 'account-state' }, el('span', { text: o.name }), el('span', { text: o.stage })));
+  const rows = opportunities.slice(0,5).map((o) => el('div', { class: 'account-state' }, el('span', { text: o.name }), el('span', { text: stageLabel(o.stage) })));
   return el(
     'section',
     { class: 'account-card account-opportunities' },
-    el('h2', {}, 'Oportunidades de la cuenta ', el('button', { class: 'account-more', id: 'backlog-more', text: 'Ver más ↗', onclick: onMore })),
+    el('h2', {}, 'Oportunidades de la cuenta ', el('button', { type:'button', class: 'account-more', id: 'backlog-more', text: 'Ver detalle', onclick: onMore })),
     ...(rows.length ? rows : [el('p', { class: 'account-muted', text: 'Sin oportunidades abiertas.' })]),
   );
 }

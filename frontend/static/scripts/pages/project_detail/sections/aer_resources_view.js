@@ -13,6 +13,8 @@ import {
 } from "./aer_planning_dom.js";
 import { resources } from "./aer_planning_model.js";
 import { category, categoryClass } from "./aer_resources_model.js";
+import {aerKpi,wrapAerPanorama} from "./aer_kpi.js?v=20261127-aer-refresh";
+import {formatNumber} from "#app/lib/format.js";
 
 const section = (title, hint) =>
   div(
@@ -25,7 +27,7 @@ const card = (...nodes) => div("aer-vivid-card", ...nodes);
 const empty = (label) => div("aer-sub", label);
 const pill = (x) =>
   h("span", `aer-pill ${categoryClass(x.score)}`, category(x.score));
-const scoreCell = (value) => h("td", "score", `${value}/100`);
+const scoreCell = (value) => h("td", "score", `${formatNumber(Number(value),0)}/100`);
 const initials = (value) =>
   value
     .split(/\s+/)
@@ -114,7 +116,7 @@ export function renderResources(target, m, dashboard, actions) {
     [
       "▥",
       "Promedio general",
-      `${avg}/100`,
+      `${formatNumber(avg,0)}/100`,
       latest.length ? "última evaluación por recurso" : "sin evaluaciones",
       "blue",
     ],
@@ -142,21 +144,9 @@ export function renderResources(target, m, dashboard, actions) {
         styled(
           div(
             "aer-eval-kpis",
-            ...kpis.map((x) =>
-              div(
-                "aer-vivid-card soft",
-                div(
-                  "aer-vivid-kpi-head",
-                  h("span", `aer-vivid-icon ${x[4]}`, x[0]),
-                  div(
-                    "",
-                    div("aer-vivid-label", x[1]),
-                    div("aer-vivid-value", text(x[2])),
-                    div("aer-vivid-sub", x[3]),
-                  ),
-                ),
-              ),
-            ),
+            ...kpis.map(x=>aerKpi({cls:"aer-vivid-card soft",title:x[1],value:typeof x[2]==="number" ? formatNumber(x[2],0) : text(x[2]),sub:x[3],symbol:"people",
+              tone:x[4]==="red" ? (Number(x[2])>0 ? "orange" : "green") : x[4]==="green" ? "green" : "violet",
+              attention:x[4]==="red" && Number(x[2])>0,help:`${x[1]} según las evaluaciones registradas en el proyecto.`})),
           ),
           { marginTop: "12px" },
         ),
@@ -184,7 +174,7 @@ export function renderResources(target, m, dashboard, actions) {
             ),
             div(
               "aer-eval-score",
-              h("b", "", `${Number(sel.score || 0)}/100`),
+              h("b", "", `${formatNumber(Number(sel.score || 0),0)}/100`),
               h("span", "", category(sel.score)),
             ),
           ),
@@ -204,7 +194,7 @@ export function renderResources(target, m, dashboard, actions) {
                   "bar",
                   styled(h("i", ""), { width: `${Number(x[1] || 0)}%` }),
                 ),
-                h("b", "", `${Number(x[1] || 0)}%`),
+                h("b", "", `${formatNumber(Number(x[1] || 0),0)}%`),
               ),
             ),
           ),
@@ -216,7 +206,7 @@ export function renderResources(target, m, dashboard, actions) {
             div(
               "tags",
               ...(strengths.length
-                ? strengths.map((x) => h("span", "", `${x[0]} ${x[1]}%`))
+                ? strengths.map((x) => h("span", "", `${x[0]} ${formatNumber(Number(x[1]),0)}%`))
                 : [h("span", "", "Sin datos todavía")]),
             ),
           ),
@@ -244,7 +234,7 @@ export function renderResources(target, m, dashboard, actions) {
               ],
               [
                 pts.length > 1
-                  ? `${ptsDelta > 0 ? "+" : ""}${ptsDelta} pts`
+                  ? `${ptsDelta > 0 ? "+" : ""}${formatNumber(ptsDelta,0)} pts`
                   : "—",
                 "Cambio periodo",
               ],
@@ -264,7 +254,7 @@ export function renderResources(target, m, dashboard, actions) {
                     "item",
                     h("span", "", dateText(x.fechaEvaluacion)),
                     h("b", "", x.recurso),
-                    h("span", "score", `${x.score}/100`),
+                    h("span", "score", `${formatNumber(Number(x.score),0)}/100`),
                   ),
                 )
               : [empty("Sin evaluaciones registradas.")]),
@@ -412,6 +402,7 @@ export function renderResources(target, m, dashboard, actions) {
       ),
     ),
   );
+  wrapAerPanorama(target,".aer-eval-kpis","Panorama de recursos");
 }
 
 export function openEvaluation(dashboard, uid, actions, now = new Date()) {

@@ -168,7 +168,7 @@ def open_modal(portal, tipo):
     portal.get_by_role("button", name=label[tipo], exact=True).click()
     expect(portal.locator("#ixs-raid-modal")).to_be_visible()
     expect(portal.locator("#ixs-raid-api-state")).to_contain_text(
-        "Claude configurado"
+        "Gemini configurado"
     )
     portal.wait_for_load_state("networkidle")
 

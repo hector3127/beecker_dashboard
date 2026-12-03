@@ -88,7 +88,7 @@ export function mailForm(a) {
   return modal(
     div(
       "aeri",
-      title("✉ Borrador de correo con Claude", button("✕", close)),
+      title("✉ Borrador de correo con Gemini", button("✕", close)),
       h(
         "label",
         "",
@@ -114,14 +114,14 @@ export function minuteForm(s, a) {
   return modal(
     div(
       "aeri",
-      title("▤ Generar minuta con Claude", button("✕", close)),
+      title("▤ Generar minuta con Gemini", button("✕", close)),
       muted(
         ((s.seleccion || []).length
           ? "Se usarán " +
             s.seleccion.length +
             " minuta(s) seleccionada(s) de Drive."
           : "Sin archivos seleccionados: se redactará a partir de tus apuntes. Para elegir documentos, pulsa «Buscar minutas» en IA y selecciona los archivos.") +
-          " Se usará el prompt de «Configuración minuta» guardado para este proyecto. Claude no inventa asistentes, acuerdos ni fechas.",
+          " Se usará el prompt de «Configuración minuta» guardado para este proyecto. Gemini no inventa asistentes, acuerdos ni fechas.",
       ),
       div(
         "aer-formgrid",
@@ -174,7 +174,7 @@ export function draft(result, a) {
         "Borrador editable · " +
           (result.cache
             ? "respuesta en caché"
-            : "costo est. $" + (result.uso?.usd || 0) + " USD"),
+            : (result.uso?.usd == null ? "Costo de IA no disponible" : "Costo est. $" + result.uso.usd + " USD")),
       ),
       { marginTop: "8px" },
     ),
@@ -282,7 +282,7 @@ export function configForm(d, s, a) {
       { marginTop: "5px" },
     ),
     muted(
-      "El prompt se guarda por proyecto en Sheets. Claude lo usará al generar borradores nuevos; no cambia minutas ya guardadas.",
+      "El prompt se guarda por proyecto en Sheets. Gemini lo usará al generar borradores nuevos; no cambia minutas ya guardadas.",
     ),
     button("↺ Restablecer prompt predeterminado", a.resetPrompt, "aer-btn", {
       type: "button",
@@ -293,7 +293,7 @@ export function configForm(d, s, a) {
       "aeri aeri-config-modal",
       title("⚙ Configuración minuta", button("✕", close)),
       muted(
-        `Configuración exclusiva de ${p.id || "este proyecto"}. Aquí puedes editar también el prompt que Claude usará para las minutas.`,
+        `Configuración exclusiva de ${p.id || "este proyecto"}. Aquí puedes editar también el prompt que Gemini usará para las minutas.`,
       ),
       fields,
       el("div", { id: "aeri-config-status", "aria-live": "polite" }),

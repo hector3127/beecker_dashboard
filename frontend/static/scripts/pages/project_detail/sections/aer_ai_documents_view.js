@@ -148,7 +148,7 @@ export function documents(s, actions) {
                         h(
                           "small",
                           "",
-                          `${text(x.fecha)} · ${x.legible ? "Disponible para Claude" : "Solo vínculo · convierte a Google Docs/TXT"}`,
+                          `${text(x.fecha)} · ${x.legible ? "Disponible para Gemini" : "Solo vínculo · convierte a Google Docs/TXT"}`,
                         ),
                       ),
                       { minWidth: 0, overflowWrap: "anywhere" },
@@ -177,7 +177,7 @@ export function documents(s, actions) {
           ),
           div(
             "aeri-mutedfoot",
-            `Selecciona hasta 5 archivos. Claude solo recibirá fragmentos de los seleccionados cuando pulses «Generar borrador». ${s.seleccion.length} seleccionado(s). `,
+            `Selecciona hasta 5 archivos. Gemini solo recibirá fragmentos de los seleccionados cuando pulses «Generar borrador». ${s.seleccion.length} seleccionado(s). `,
             button("✦ Generar borrador", actions.openMinute),
           ),
         ]),

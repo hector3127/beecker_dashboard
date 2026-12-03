@@ -108,6 +108,14 @@ def sync_project_sheets(
 ) -> dict[str, int]:
     """Lee y valida antes de publicar en una transacción; nunca borra hojas."""
     wanted = selected_sheets(names)
+    from apps.portal.services.capture_schema import COLLECTIONS
+    from apps.portal.services.capture_storage import enabled
+
+    if enabled() and set(wanted).intersection(COLLECTIONS):
+        raise ProjectSheetError(
+            "Estas capturas ya se administran en la base; "
+            "no se vuelven a importar desde Sheets."
+        )
     missing = [name for name in wanted if not repository.sheet_exists(name)]
     if missing:
         raise ProjectSheetError(

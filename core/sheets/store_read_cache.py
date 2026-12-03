@@ -24,20 +24,51 @@ la vuelve a guardar. Si la base no responde se usa la cache normal.
 # en el Spreadsheet se omiten). Las grandes de Clockify no entran: las
 # horas viven en clockify_time_entry.
 STORED_SHEETS: Final[tuple[str, ...]] = (
+    "Clientes",
     "Proyectos",
     "Historico_Proyectos",
     "MPB",
     "ROC",
+    "Servicios",
     "DataRevenue",
     "Recursos",
     "Riesgos",
     "Bandas/rol",
     "Master rates",
+    "CrossMargen",
     "Banda salarial",
     "Backlog_Proyectos",
     "CatalagoProyectos",
     "Clockify_Vinculos",
     "WorkItems_Avance",
+    "AER_Planeacion",
+    "AER_Riesgos",
+    "AER_Acciones",
+    "AER_Vacaciones",
+    "AER_Evaluaciones",
+    "AER_Contactos",
+    "AER_ClienteInfo",
+    "AER_ClienteGobierno",
+    "AER_ClienteDocs",
+    "IXS_Cliente_Contactos",
+    "IXS_Cliente_Info",
+    "IXS_Cliente_Gobierno",
+    "IXS_Cliente_Documentos",
+    "IXS_Acciones",
+    "IXS_Acciones_Partes",
+    "IXS_Planeacion",
+    "IXS_Recursos_Asignados",
+    "Comunicados",
+    "Pendientes_Daily",
+    "IXS_IA_Analisis",
+    "IXS_IA_Memoria",
+    "IXS_IA_Minutas",
+    "IXS_IA_Carpetas",
+    "AER_IA_Analisis",
+    "AER_IA_Resumenes",
+    "AER_IA_Minutas",
+    "AER_IA_Minutas_Config",
+    "AER_Acciones_BeeckerCliente",
 )
 SHEET_IDS_NAME: Final[str] = "__sheet_ids__"
 MODEL_LABEL: Final[tuple[str, str]] = ("datastore", "SheetSnapshot")
@@ -122,6 +153,42 @@ def read_snapshot(name: str) -> object | None:
     Returns:
         Los valores, o None si la hoja no esta guardada.
     """
+    if (
+        name.startswith(("IXS_IA_", "AER_IA_"))
+        or name == "AER_Acciones_BeeckerCliente"
+    ):
+        uncertain = (
+            _snapshots()
+            .filter(name="__ai_sources_pending__")
+            .values_list("rows", flat=True)
+            .first()
+        )
+        if isinstance(uncertain, dict) and uncertain.get(name):
+            raise DashboardError(
+                f"La hoja {name} tiene cambios pendientes de sincronizar."
+            )
+    if name in {"WorkItems_Avance", "Pendientes_Daily"}:
+        uncertain = (
+            _snapshots()
+            .filter(name="__azure_manual_pending__")
+            .values_list("rows", flat=True)
+            .first()
+        )
+        if isinstance(uncertain, dict) and uncertain.get(name):
+            raise DashboardError(
+                f"La hoja {name} tiene cambios pendientes de sincronizar."
+            )
+    if name == "Recursos" or name == "Comunicados" or name.startswith("IXS_"):
+        uncertain = (
+            _snapshots()
+            .filter(name="__ixs_manual_pending__")
+            .values_list("rows", flat=True)
+            .first()
+        )
+        if isinstance(uncertain, dict) and uncertain.get(name):
+            raise DashboardError(
+                f"La hoja {name} tiene cambios pendientes de sincronizar."
+            )
     stamp = (
         _snapshots().filter(name=name).values_list("synced_at", flat=True)
     ).first()

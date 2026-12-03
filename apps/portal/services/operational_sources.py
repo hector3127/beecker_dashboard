@@ -15,6 +15,7 @@ from apps.capacidad.services.team_capacity import build_team_capacity
 from apps.clockify.provider import build_clockify_loader
 from apps.portal.constants import CLOCKIFY_EXCLUDED_PROJECTS
 from apps.portal.schemas import ProjectView
+from apps.portal.services import operational_results
 from core.exceptions import DashboardError, describe_error
 from core.sheets.factory import build_sheet_repository
 from core.time_entries.investment import investment_categories
@@ -54,16 +55,26 @@ def aer_open_risks(project_ids: Any) -> Any:
     from apps.aer.services.risks_actions import dedup_risks
 
     key = "portal:aer-open-risks:v1"
-    rows = cache.get(key)
+    durable = operational_results.enabled()
+    rows = None if durable else cache.get(key)
     if rows is None:
         try:
-            reader = build_sheet_repository()
+            reader = (
+                operational_results.reader()
+                if durable
+                else build_sheet_repository()
+            )
+            if durable and reader.rows.get("__aer_manual_pending__", {}).get(
+                "AER_Riesgos"
+            ):
+                raise DashboardError("Riesgos AER pendientes de sincronizar.")
             rows = (
                 reader.read_as_objects(SHEET_RISKS)
                 if reader.sheet_exists(SHEET_RISKS)
                 else []
             )
-            cache.set(key, rows, 300)
+            if not durable:
+                cache.set(key, rows, 300)
         except DashboardError:
             return {pid: "No disponible" for pid in project_ids}
     return {
@@ -194,7 +205,23 @@ def tagged_investment(
         + ":"
         + signature
     )
-    stored = cache.get(key)
+    from apps.portal.services.operational_details import selection_parameters
+
+    durable = operational_results.enabled()
+    parameters = (
+        selection_parameters(
+            selected.values(),
+            suspended=bool(include_suspended),
+            date_range=date_range,
+        )
+        if durable
+        else {}
+    )
+    stored = (
+        operational_results.read("investment", parameters)
+        if durable
+        else cache.get(key)
+    )
     if isinstance(stored, dict):
         return stored
     totals = {"operational": 0.0, "commercial": 0.0}
@@ -229,7 +256,11 @@ def tagged_investment(
     records = []
     seen = set()
     try:
-        loader = build_clockify_loader(build_sheet_repository())
+        loader = (
+            operational_results.loader(allow_unprepared=True)
+            if durable
+            else build_clockify_loader(build_sheet_repository())
+        )
         for project_id in ids:
             try:
                 project = selected[project_id]
@@ -394,33 +425,75 @@ def tagged_investment(
         "error": "; ".join(errors),
         "projects": len(ids),
     }
-    if not errors:
+    if durable and operational_results.draft() is not None:
+        operational_results.stage(
+            "investment", parameters, result, complete=not errors
+        )
+    elif not durable and not errors:
         cache.set(key, result, 300)
     return result
 
 
 def team_capacity_cache_key(month: str) -> str:
     """Clave compartida del resumen de capacidad instalado por mes."""
-    return "portal:team-capacity:v10:" + month
+    return "portal:team-capacity:v14:" + month
 
 
 def legacy_capacity(month: Any, *, cached_only: bool = False) -> Any:
     """Capacidad del equipo: Bandas/rol + Clockify (sin la hoja Recursos)."""
     key = team_capacity_cache_key(month)
-    cached = cache.get(key)
+    durable = operational_results.enabled()
+    cached = (
+        operational_results.read("capacity_summary", {"month": month})
+        if durable
+        else cache.get(key)
+    )
     if cached is not None:
         return cached
     if cached_only:
         return None
+    if durable and operational_results.draft() is None:
+        return {"month": month, "error": "Capacidad pendiente de preparar."}
     try:
-        team = build_team_capacity(build_sheet_repository(), month)
+        team = (
+            operational_results.read("capacity", {"month": month})
+            if durable
+            else None
+        )
+        if team is None:
+            team = build_team_capacity(
+                operational_results.reader()
+                if durable
+                else build_sheet_repository(),
+                month,
+            )
     except DashboardError as error:
         result = {"month": month, "error": describe_error(error)}
-        cache.set(key, result, 60)
+        if durable:
+            operational_results.stage(
+                "capacity_summary", {"month": month}, result, complete=False
+            )
+        else:
+            cache.set(key, result, 60)
         return result
+    from apps.portal.services.capacity_cutoff import cutoff_for
+    from apps.portal.services.operations_live import (
+        capacity_categories,
+        report_day,
+        team_at_report_day,
+    )
+
+    current = month == timezone.localdate().strftime("%Y-%m")
+    if current:
+        team = team_at_report_day(team)
     summary = team["resumen"]
     result = {
         "month": month,
+        "categories": capacity_categories(team),
+        "through": report_day(month).isoformat() if current else None,
+        "cutoff": cutoff_for(month).isoformat()
+        if current and cutoff_for(month)
+        else None,
         "people": summary["personas"],
         "registered_people": summary["conHoras"],
         "days": team["diasHabiles"],
@@ -449,7 +522,10 @@ def legacy_capacity(month: Any, *, cached_only: bool = False) -> Any:
             workday_hours=team["jornada"],
             clockify_month=team["clockify_month"],
         )
-    cache.set(key, result, 300)
+    if durable:
+        operational_results.stage("capacity_summary", {"month": month}, result)
+    else:
+        cache.set(key, result, 300)
     return result
 
 
@@ -487,11 +563,31 @@ def manager_monthly_history(manager: Any, current_projects: Any) -> Any:
         + ":"
         + today.isoformat()
     )
-    cached = cache.get(cache_key)
+    from apps.portal.services.operational_details import selection_parameters
+
+    durable = operational_results.enabled()
+    current_projects = list(current_projects)
+    parameters = (
+        {
+            "manager": str(manager),
+            **selection_parameters(current_projects),
+        }
+        if durable
+        else {}
+    )
+    cached = (
+        operational_results.read("manager_history", parameters)
+        if durable
+        else cache.get(cache_key)
+    )
     if cached is not None:
         return cached
     try:
-        reader = build_sheet_repository()
+        reader = (
+            operational_results.reader()
+            if durable
+            else build_sheet_repository()
+        )
         rows = reader.read_as_objects(sheet_names.SHEET_PROJECTS)
         history = (
             reader.read_as_objects(sheet_names.SHEET_PROJECTS_HISTORY)
@@ -687,8 +783,20 @@ def manager_monthly_history(manager: Any, current_projects: Any) -> Any:
             "Incluye proyectos actuales y cerrados con fechas dentro "
             "del periodo. DM segun asignacion disponible en las hojas."
         )
-        if result["complete"]:
+        if durable and operational_results.draft() is not None:
+            operational_results.stage(
+                "manager_history",
+                parameters,
+                result,
+                complete=result["complete"],
+            )
+        elif not durable and result["complete"]:
             cache.set(cache_key, result, 300)
         return result
     except DashboardError as error:
-        return {"complete": False, "error": error.build_message()}
+        result = {"complete": False, "error": error.build_message()}
+        if durable and operational_results.draft() is not None:
+            operational_results.stage(
+                "manager_history", parameters, result, complete=False
+            )
+        return result

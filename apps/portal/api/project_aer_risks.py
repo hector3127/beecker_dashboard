@@ -3,8 +3,6 @@
 from typing import Any
 
 from apps.aer import rpc
-from apps.daily.services.ixs_functions import fill_args
-from apps.daily.services.ixs_store import run_safely
 from apps.portal.api.project_client import with_project
 from apps.portal.api.project_detail import (
     ProjectMilestoneWriteView,
@@ -34,8 +32,7 @@ def execute(
         else (project,)
     )
     # El borrado conserva su firma por UID y exige portafolio completo.
-    count, action = rpc.FUNCTIONS[OPERATIONS[operation]]
-    return run_safely(lambda: action(rpc.build_store(), fill_args(args, count)))
+    return rpc.execute(OPERATIONS[operation], args)
 
 
 class AerRisksReadView(ProjectRead):

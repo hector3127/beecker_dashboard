@@ -7,6 +7,7 @@ from typing import Any
 from django.conf import settings
 from django.core.cache import cache
 
+from apps.portal.services import operational_results
 from apps.portal.services.eva4_hours import build_hour_index
 from core.sheets.protocols import SheetReader
 
@@ -31,6 +32,8 @@ def index_key(year: int) -> str:
 
 def load_hour_index(reader: SheetReader, year: int) -> dict[str, Any]:
     """Reutiliza doce meses y agrupa solicitudes simultaneas."""
+    if operational_results.enabled():
+        return operational_results.annual_index(reader, year)
     from_store = use_store(year)
     key = index_key(year)
     if from_store:

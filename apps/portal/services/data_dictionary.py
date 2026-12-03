@@ -27,9 +27,10 @@ INDICATORS = [
         "Importe cobrado ÷ facturación × 100. Sin facturación: no disponible.",
     ),
     (
-        "Ingresos contratados",
+        "Revenue",
         (
-            "Importe de los registros confirmados, facturados o cobrados. "
+            "Ingresos del periodo de servicio, confirmados, facturados "
+            "o cobrados. "
             "Se consulta en el detalle financiero o de proyectos."
         ),
         "Financieros",
@@ -61,18 +62,15 @@ INDICATORS = [
     ),
     (
         "Utilidad bruta",
-        (
-            "Facturación del periodo menos costos del periodo, expresada "
-            "en dinero."
-        ),
+        ("Revenue del periodo menos costos del periodo, expresada en dinero."),
         "Financieros",
-        "Facturación − costos del periodo.",
+        "Revenue − costos del periodo.",
     ),
     (
         "Margen bruto",
-        "Utilidad bruta como porcentaje de la facturación del periodo.",
+        "Utilidad bruta como porcentaje del revenue del periodo.",
         "Financieros",
-        "Utilidad bruta ÷ facturación × 100. Sin facturación: no disponible.",
+        "Utilidad bruta ÷ revenue × 100. Sin revenue: no disponible.",
     ),
     (
         "Cobertura de costos",
@@ -258,7 +256,7 @@ CONCEPTS = [
     (name, definition, SOURCE_OVERRIDES.get(name, SOURCES[category]))
     for name, definition, category, _ in INDICATORS
 ]
-DEFINITIONS_DATE = "2026-11-18"
+DEFINITIONS_DATE = "2026-12-01"
 
 GLOSSARY = (
     (
@@ -267,8 +265,7 @@ GLOSSARY = (
             (name, name, definition)
             for name, definition, category, _ in INDICATORS
             if category == "Financieros"
-            and name
-            in {"Facturación", "Margen bruto", "Porcentaje de cobranza"}
+            and name in {"Revenue", "Margen bruto", "Porcentaje de cobranza"}
         ),
     ),
     (

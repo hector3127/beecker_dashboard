@@ -59,7 +59,9 @@ def inventory(reader: SheetReader) -> dict[str, dict[str, Any]]:
             if pid and canonical and not historical_owners.get(pid):
                 historical_owners[pid].add(canonical)
 
-    def add(pid: Any, account: Any, first: Any, last: Any) -> None:
+    def add(
+        pid: Any, account: Any, first: Any, last: Any, service: Any
+    ) -> None:
         pid = str(pid or "").strip()
         account = str(account or "").strip()
         a, b = to_datetime(first), to_datetime(last)
@@ -96,7 +98,11 @@ def inventory(reader: SheetReader) -> dict[str, dict[str, Any]]:
                 )
             }
         if names:
-            found[pid.casefold()] = {"id": pid, "accounts": set(names)}
+            found[pid.casefold()] = {
+                "id": pid,
+                "accounts": set(names),
+                "services": {str(service or "").strip()} - {""},
+            }
 
     def cell(row: list[Any], index: int) -> Any:
         return row[index] if index < len(row) else ""
@@ -116,6 +122,7 @@ def inventory(reader: SheetReader) -> dict[str, dict[str, Any]]:
                     cell(row, cols["client"]),
                     cell(row, cols["start"]),
                     cell(row, cols["end"]),
+                    cell(row, cols["service"]),
                 )
     for row in azure_scopes():
         fields = row.get("fields", {})
@@ -129,7 +136,7 @@ def inventory(reader: SheetReader) -> dict[str, dict[str, Any]]:
         dates = scope_dates(row)
         if dates is not None and pid.casefold() not in found:
             history_ids.add(pid.casefold())
-            add(pid, fields.get("client"), *dates)
+            add(pid, fields.get("client"), *dates, fields.get("service"))
     from core.sheets.project_year import mpb_previous_year_ids
 
     excluded = (
@@ -163,8 +170,14 @@ def inventory(reader: SheetReader) -> dict[str, dict[str, Any]]:
                         or found.get(base, {}).get("accounts")
                         or item["accounts"]
                     ),
+                    "services": set(item.get("services", ())),
                 },
             )
+            resolved[base]["services"].update(item.get("services", ()))
         else:
             resolved[pid] = item
+    from apps.portal.services.investment_accounts import investment_projects
+
+    for pid, item in investment_projects(reader).items():
+        resolved.setdefault(pid, item)
     return resolved

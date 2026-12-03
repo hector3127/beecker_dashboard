@@ -1,6 +1,6 @@
 // @ts-check
 // Alta de Risk, Issue u Opportunity: abre la ventana, pide opciones y prompt a
-// la API v1, sugiere con Claude y publica en Azure DevOps solo al pulsar Crear.
+// la API v1, sugiere con Gemini y publica en Azure DevOps solo al pulsar Crear.
 import { createdNotice, prepareCreate } from "./raid_create_model.js";
 import { TYPES } from "./raid_model.js";
 import { buildForm, createModal, message, refreshOptions } from "./raid_create_view.js";
@@ -93,7 +93,7 @@ export function createRaidCreator(api) {
           const description = free.value.trim();
           if (description.length < 12) return message("Describe la situación con al menos 12 caracteres.", true);
           button.disabled = true;
-          button.textContent = "Consultando Claude…";
+          button.textContent = "Consultando Gemini…";
           message("");
           try {
             const r = await api.suggestRaid(tipo, description);
@@ -101,7 +101,7 @@ export function createRaidCreator(api) {
             button.disabled = false;
             button.textContent = "✨ Volver a sugerir";
             if (!r || !r.ok) {
-              message((r && r.error) || "Claude no respondió. Puedes llenar el formulario manualmente.", true);
+              message((r && r.error) || "Gemini no respondió. Puedes llenar el formulario manualmente.", true);
               buildForm(tipo, { descripcion: description }, ctx);
               return;
             }
@@ -150,13 +150,13 @@ export function createRaidCreator(api) {
         (/** @type {any} */ r) => {
           if (!live(tipo)) return;
           const state = $("ixs-raid-api-state");
-          if (state) state.textContent = r && r.configurado ? "Claude configurado; la consulta solo se realiza al pulsar Sugerir con IA." : "Claude no está configurado; puedes completar el formulario manualmente.";
+          if (state) state.textContent = r && r.configurado ? "Gemini configurado; la consulta solo se realiza al pulsar Sugerir con IA." : "Gemini no está configurado; puedes completar el formulario manualmente.";
           const box = /** @type {HTMLTextAreaElement | null} */ ($("ixs-raid-prompt"));
           if (box && r && r.ok) box.value = r.prompt || "";
         },
         (/** @type {any} */ error) => {
           const state = $("ixs-raid-api-state");
-          if (state) state.textContent = "Claude: " + text(error);
+          if (state) state.textContent = "Gemini: " + text(error);
         },
       );
       api.raidFieldTypes(project, tipo).then(

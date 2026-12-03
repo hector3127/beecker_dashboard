@@ -86,7 +86,10 @@ def test_meta_tells_the_period_and_the_exclusions(client):
     meta = client.get(URL, RANGE).json()["meta"]
 
     assert (meta["start"], meta["end"]) == ("2026-01-01", "2026-12-31")
-    assert meta["excluded"] == "Licencias, SaaS y servicios especializados"
+    assert meta["excluded"] == (
+        "Licencias, SaaS, servicios especializados sin excepción operativa "
+        "y viáticos"
+    )
     assert meta["account"] is None
 
 

@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.clockify.provider import build_clockify_loader
 from apps.clockify.services.cr_hours import canonical_cr_id
 from apps.ejecutivo.services.ixb_rules import calculate_exact_burn
+from apps.portal.services import operational_results
 from apps.portal.services.executive_period import bounds, cache_suffix
 from apps.portal.services.executive_population import population
 from core.sheets.factory import build_sheet_repository
@@ -60,11 +61,23 @@ def calculate_burn(pid: str) -> dict[str, Any]:
 
 def _project_burn(project: dict[str, Any]) -> dict[str, Any]:
     """Calcula el consumo de un proyecto ya resuelto en la poblacion."""
-    result: dict[str, Any] | None = cache.get(burn_key(project))
+    durable = operational_results.enabled()
+    result = (
+        operational_results.burn(project)
+        if durable
+        else cache.get(burn_key(project))
+    )
     if result is not None and not force_sources.get():
         return result
-    reader = build_sheet_repository()
-    entries = build_clockify_loader(reader).load_project(
+    reader = (
+        operational_results.reader() if durable else build_sheet_repository()
+    )
+    loader = (
+        operational_results.loader()
+        if durable
+        else build_clockify_loader(reader)
+    )
+    entries = loader.load_project(
         project["id"],
         (
             date.fromisoformat(project["start"]),
@@ -103,11 +116,18 @@ def _project_burn(project: dict[str, Any]) -> dict[str, Any]:
         "burn": burn,
         "metric_entries": metric_entries,
     }
-    cache.set(
-        burn_key(project),
-        result,
-        86400 if project["end"] < timezone.localdate().isoformat() else 21600,
-    )
+    if durable:
+        state = operational_results.draft()
+        if state is not None:
+            state.burns[project["id"].casefold()] = result
+    else:
+        cache.set(
+            burn_key(project),
+            result,
+            86400
+            if project["end"] < timezone.localdate().isoformat()
+            else 21600,
+        )
     return result
 
 
@@ -181,6 +201,11 @@ def installed_capacity_metrics(prepare: bool = False) -> dict[str, Any]:
 
 def operations_summary() -> dict[str, Any]:
     """Compone presupuesto, avance y ETC desde consumos preparados."""
+    durable = operational_results.enabled()
+    if durable and operational_results.draft() is None:
+        saved = operational_results.summary()
+        if saved is not None:
+            return saved
     projects = population()
     budget = 0
     burn = 0
@@ -198,7 +223,11 @@ def operations_summary() -> dict[str, Any]:
             missing_budget_ids.append(project["id"])
         else:
             budget += planned
-        consumption = cache.get(burn_key(project))
+        consumption = (
+            operational_results.burn(project)
+            if durable
+            else cache.get(burn_key(project))
+        )
         if consumption is None:
             pending.append(project["id"])
         else:
@@ -229,7 +258,7 @@ def operations_summary() -> dict[str, Any]:
             ),
             2,
         )
-        if metric_entries and not pending
+        if consumption_projects
         else None,
         "investment_commercial": round(
             sum(
@@ -239,7 +268,7 @@ def operations_summary() -> dict[str, Any]:
             ),
             2,
         )
-        if metric_entries and not pending
+        if consumption_projects
         else None,
         "fte": round((paired_budget - burn) / months / 360, 2)
         if known and not pending
@@ -257,6 +286,7 @@ def operations_summary() -> dict[str, Any]:
         "missing_budget": missing_budget,
         "missing_budget_ids": missing_budget_ids,
         "consumption_projects": consumption_projects,
+        "investment_partial": bool(pending),
         "partial": bool(pending or missing_budget),
         "year": bounds()[0].year,
     }
@@ -281,7 +311,7 @@ def operations_summary() -> dict[str, Any]:
     result["partial"] = bool(
         result["partial"] or capacity_metrics["facturability_pending_months"]
     )
-    if not result["partial"]:
+    if not durable and not result["partial"]:
         cache.set(operations_snapshot_key(), result, 86400)
         cache.set(operations_snapshot_key() + ":fresh", True, 300)
     return result
@@ -289,6 +319,8 @@ def operations_summary() -> dict[str, Any]:
 
 def warm_operations(only_stale: bool = False) -> dict[str, Any]:
     """Prepara el componente ejecutivo con dos consultas simultaneas."""
+    if operational_results.enabled():
+        return operational_results.prepare(only_stale=only_stale)
     with _WARM_LOCK:
         if only_stale and cache.get(operations_snapshot_key() + ":fresh"):
             return {"ok": True, "error": ""}
@@ -307,11 +339,30 @@ def _prepare_operations() -> dict[str, Any]:
             return str(project["id"]) + ": " + str(error)
         return ""
 
-    failures = [
-        e for e in map_in_parallel(prepare, population(), max_workers=2) if e
-    ]
+    outcomes = (
+        map(prepare, population())
+        if operational_results.enabled()
+        else map_in_parallel(prepare, population(), max_workers=2)
+    )
+    failures = [e for e in outcomes if e]
     installed_capacity_metrics(prepare=True)
     summary = operations_summary()
+    if operational_results.enabled():
+        state = operational_results.draft()
+        operational_results.stage(
+            "executive",
+            {},
+            {
+                "summary": summary,
+                "population": population(),
+                "burns": state.burns if state else {},
+            },
+            complete=not summary["partial"],
+        )
+        operational_results.stage(
+            "executive_summary", {}, summary, complete=not summary["partial"]
+        )
+        return {"ok": not failures, "error": "; ".join(failures)}
     previous = cached_operations_snapshot()
     if not summary["partial"] or not previous or previous.get("partial"):
         cache.set(operations_snapshot_key(), summary, 86400)
@@ -322,7 +373,7 @@ def _prepare_operations() -> dict[str, Any]:
 def operations_snapshot_key() -> str:
     """Clave del ultimo resumen ejecutivo preparado del dia."""
     return (
-        "portal:executive-operations:snapshot:v15:"
+        "portal:executive-operations:snapshot:v16:"
         + timezone.localdate().isoformat()
         + cache_suffix()
     )
@@ -330,6 +381,8 @@ def operations_snapshot_key() -> str:
 
 def cached_operations_snapshot() -> dict[str, Any]:
     """Devuelve el corte preparado sin leer Sheets ni Clockify."""
+    if operational_results.enabled():
+        return operational_results.summary() or {}
     saved = cache.get(operations_snapshot_key()) or {}
     if (
         saved

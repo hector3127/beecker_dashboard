@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.access.scope import AccessScope
 from apps.gse.services.cells import norm
+from apps.portal.services import operational_results
 from apps.portal.services.eva4_hours import (
     apply_limits,
     enrich_hours,
@@ -115,6 +116,11 @@ def snapshot_key(month: str | None = None) -> str:
 
 def cached_eva4(month: str | None = None) -> dict[str, Any]:
     """Obtiene el ultimo corte sin consultar Sheets."""
+    if operational_results.enabled():
+        chosen = resolve_month(month, timezone.localdate()).strftime("%Y-%m")
+        return operational_results.read("eva4", {"month": chosen}) or {
+            "available": False
+        }
     return cache.get(snapshot_key(month)) or {"available": False}
 
 
@@ -343,44 +349,60 @@ def clockify_project_map(
 def load_eva4(month: str | None = None) -> dict[str, Any]:
     """Actualiza el corte desde Sheets y conserva el anterior si falla."""
     try:
-        selected_month = resolve_month(month, timezone.localdate())
+        resolve_month(month, timezone.localdate())
     except ValueError as error:
         return {"available": False, "error": str(error)}
+    if operational_results.enabled():
+        return cached_eva4(month)
     key = snapshot_key(month)
     previous = cached_eva4(month)
     if previous["available"] and cache.get(key + ":fresh"):
         return previous
     try:
-        reader = build_sheet_repository()
-        result = build_eva4(reader.read_values("ROC"), timezone.localdate())
-        source = f"08.Base Clockify {selected_month.year}"
-        candidates = (
-            "EVA-04 Report",
-            f"ROC | Desgloce por Bot {selected_month.year}",
-        )
-        limits = [name for name in candidates if reader.sheet_exists(name)]
-        reader.prefetch(limits)
-        for name in limits:
-            apply_limits(result, reader.read_values(name))
-        index = load_hour_index(reader, selected_month.year)
-        enrich_hours(
-            result,
-            [],
-            selected_month,
-            index=index,
-            project_map=clockify_project_map(
-                reader, result, selected_month.year
-            ),
-        )
-        result["hours_source"] = source
-        result["hours_origin"] = (
-            "database" if use_store(selected_month.year) else "sheet"
-        )
-        result["current_month"] = timezone.localdate().strftime("%Y-%m")
-        result["missing_columns"] = []
-        result["limit_sources"] = ", ".join(["ROC", *limits])
+        result = _calculate_eva4(month)
     except (DashboardError, ValueError) as error:
         return {**previous, "error": str(error)}
     cache.set(key, result, 86400)
     cache.set(key + ":fresh", True, 300)
+    return result
+
+
+def _calculate_eva4(month: str | None = None) -> dict[str, Any]:
+    """Original EVA 4 calculation, shared by the local preparation job."""
+    selected_month = resolve_month(month, timezone.localdate())
+    reader = (
+        operational_results.reader()
+        if operational_results.enabled()
+        else build_sheet_repository()
+    )
+    result = build_eva4(reader.read_values("ROC"), timezone.localdate())
+    source = f"08.Base Clockify {selected_month.year}"
+    candidates = (
+        "EVA-04 Report",
+        f"ROC | Desgloce por Bot {selected_month.year}",
+    )
+    if operational_results.enabled():
+        names = operational_results.reader().rows.get("__sheet_ids__", {})
+        for name in candidates:
+            if name in names and not reader.sheet_exists(name):
+                raise ValueError(f"Falta sincronizar la hoja {name}.")
+    limits = [name for name in candidates if reader.sheet_exists(name)]
+    reader.prefetch(limits)
+    for name in limits:
+        apply_limits(result, reader.read_values(name))
+    index = load_hour_index(reader, selected_month.year)
+    enrich_hours(
+        result,
+        [],
+        selected_month,
+        index=index,
+        project_map=clockify_project_map(reader, result, selected_month.year),
+    )
+    result["hours_source"] = source
+    result["hours_origin"] = (
+        "database" if use_store(selected_month.year) else "sheet"
+    )
+    result["current_month"] = timezone.localdate().strftime("%Y-%m")
+    result["missing_columns"] = []
+    result["limit_sources"] = ", ".join(["ROC", *limits])
     return result

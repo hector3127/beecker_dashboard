@@ -38,7 +38,7 @@ export const icon = (name, cls = "") => {
 
 const BADGE = { pdf: "#e5484d", png: "#6e56cf", jpg: "#6e56cf", jpeg: "#6e56cf", xlsx: "#1f9d55", docx: "#2b6cd6" };
 /** @param {number} bytes */
-export const sizeText = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB");
+export const sizeText = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(0) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB");
 /** @param {string} name */
 function fileBadge(name) {
   const ext = (name.split(".").pop() || "").toLowerCase();

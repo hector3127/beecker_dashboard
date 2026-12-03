@@ -60,6 +60,12 @@ def get_available_filters() -> JsonObject:
     Returns:
         {"proyectos": [...], "clientes": [...]}.
     """
-    repository = build_sheet_repository()
+    from apps.portal.services import operational_results
+
+    repository = (
+        operational_results.reader()
+        if operational_results.enabled()
+        else build_sheet_repository()
+    )
 
     return dict(build_available_filters(read_project_records(repository)))

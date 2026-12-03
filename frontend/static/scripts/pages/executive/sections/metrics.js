@@ -6,7 +6,7 @@ import { costCoverage, verifiedCostBlockers } from './financial_model.js';
 import { capacityHours } from './card_visuals_model.js?v=20261118-capacity-short';
 import { renderCardVisuals } from './card_visuals.js?v=20261118-green-90';
 import { el } from '#app/lib/dom.js';
-import { formatCompact } from '#app/lib/format.js';
+import { formatMoney } from '#app/lib/format.js';
 import { mountMonthlyChart } from '#app/lib/monthly-chart.js';
 import { showPendingDialog } from '#app/ui/pending-dialog.js';
 
@@ -84,21 +84,21 @@ function setter(loading) {
 /** @param {Model} model @param {(id: string, value: string) => void} set */
 function financial(model, set) {
   const { revenue = {}, costs = {} } = { revenue: model.revenue || {}, costs: model.costs || {} };
-  set('executive-revenue', formatCompact(revenue.invoiced));
-  set('executive-revenue-source', 'Importe de los registros facturados o cobrados del periodo, incluidos los de factoraje. Los ingresos confirmados se muestran por separado como ingresos contratados.');
+  set('executive-revenue', formatMoney(revenue.revenue ?? revenue.total));
+  set('executive-revenue-source', 'Ingresos del periodo de servicio, incluidos los confirmados, facturados y cobrados.');
   set('executive-collections', pct(revenue.collections_percent));
-  set('executive-collected', formatCompact(revenue.collected));
-  set('executive-contracted', formatCompact(revenue.total));
+  set('executive-collected', formatMoney(revenue.collected));
+  set('executive-contracted', formatMoney(revenue.total));
   set('executive-collections-note', 'Importe cobrado, incluido factoraje, como porcentaje de la facturación del mismo periodo y corte.');
-  const income = Number(revenue.invoiced);
-  const hasInvoice = revenue.invoiced !== null && revenue.invoiced !== undefined;
+  const income = Number(revenue.revenue ?? revenue.total);
+  const hasInvoice = (revenue.revenue ?? revenue.total) != null;
   const hasCosts = costs.cost !== null && costs.cost !== undefined && (costs.complete || (costs.projects || []).some((/** @type {any} */ p) => p.cost !== null && p.cost !== undefined) || Number(costs.deduplicated_entries) > 0);
-  set('executive-gross-profit', hasCosts && hasInvoice ? formatCompact(income - Number(costs.cost)) + (costs.complete ? '' : '*') : PENDING);
+  set('executive-gross-profit', hasCosts && hasInvoice ? formatMoney(income - Number(costs.cost)) + (costs.complete ? '' : '*') : PENDING);
   set('executive-margin', hasCosts && hasInvoice && income > 0 ? pct(((income - Number(costs.cost)) / income) * 100) + (costs.complete ? '' : '*') : PENDING);
-  set('executive-margin-note', hasCosts ? (costs.complete ? 'Costos completos del periodo' : `* Parcial con costos disponibles: ${formatCompact(costs.cost)}.`) : 'Sin costos consultados para calcular el margen');
+  set('executive-margin-note', hasCosts ? (costs.complete ? 'Costos completos del periodo' : `* Parcial con costos disponibles: ${formatMoney(costs.cost)}.`) : 'Sin costos consultados para calcular el margen');
   const coverage = costCoverage(costs.projects || []);
   set('executive-cost-coverage', costs.projects ? `${coverage.complete} completos · ${coverage.partial} parciales · ${coverage.missing} sin costo disponible · ${coverage.total} proyectos incluidos${coverage.future ? ` · ${coverage.future} futuros fuera del cálculo de costos` : ''}` : PENDING);
-  const blockers = verifiedCostBlockers(costs.projects || [], model.loadedAt);
+  const blockers = costs.can_review===false ? [] : verifiedCostBlockers(costs.projects || [], model.loadedAt);
   const button = /** @type {HTMLButtonElement | null} */ (node('executive-cost-blockers'));
   if (button) {
     button.hidden = !blockers.length;
@@ -110,7 +110,7 @@ function financial(model, set) {
         title: 'Proyectos con costos por revisar',
         description: 'El margen es parcial mientras falten vínculos, fechas o tarifas. Los costos disponibles ya están incluidos en el cálculo.',
         columns: ['Proyecto', 'Costo disponible', 'Qué falta revisar'],
-        rows: blockers.map((/** @type {any} */ p) => [p.id, formatCompact(p.cost), p.error || (p.cost === null || p.cost === undefined ? 'Costo no disponible; revisar la consulta del proyecto.' : `Falta banda o tarifa${p.missing_people?.length ? `: ${p.missing_people.join(', ')}` : ''}`)]),
+        rows: blockers.map((/** @type {any} */ p) => [p.id, formatMoney(p.cost), p.error || (p.cost === null || p.cost === undefined ? 'Costo no disponible; revisar la consulta del proyecto.' : `Falta banda o tarifa${p.missing_people?.length ? `: ${p.missing_people.join(', ')}` : ''}`)]),
         trigger: button,
       });
   }
@@ -139,8 +139,11 @@ function operations(model, set) {
     facturability.title = `${Number(ops.facturability_billable_hours).toLocaleString('en-US', {maximumFractionDigits:2})} h facturables ÷ ${Number(ops.facturability_capacity).toLocaleString('en-US', {maximumFractionDigits:2})} h de capacidad · Capacidad instalada`;
   } else if (facturability) facturability.removeAttribute('title');
   set('executive-ops-facturability-month', ops.facturability_period ? (ops.facturability_partial ? 'Parcial · ' : '') + ops.facturability_period : '');
-  set('executive-ops-investment', some(ops.investment_operational) ? `${whole(ops.investment_operational)} h` : PENDING);
-  set('executive-ops-investment-commercial', some(ops.investment_commercial) ? `${whole(ops.investment_commercial)} h` : PENDING);
+  for (const [id, value] of [['executive-ops-investment', ops.investment_operational], ['executive-ops-investment-commercial', ops.investment_commercial]]) {
+    set(id, some(value) ? `${whole(value)} h${ops.investment_partial ? '*' : ''}` : PENDING);
+    const target = node(id);
+    if (target) target.title = ops.investment_partial ? 'Parcial: suma de los proyectos con consumo disponible; faltan proyectos por consultar.' : 'Horas del periodo seleccionado';
+  }
   const capacityNote = node('executive-ops-capacity-note');
   if (capacityNote) {
     const notes = [];
@@ -179,13 +182,13 @@ function operations(model, set) {
 /** @param {Model} model @param {(id: string, value: string) => void} set */
 function commercial(model, set) {
   const data = model.commercial || {};
-  set('commercial-won', formatCompact(data.won));
+  set('commercial-won', formatMoney(data.won));
   set('commercial-won-note', data.won_count === null || data.won_count === undefined ? 'Pendiente de corte' : `${whole(data.won_count)} ventas ganadas · booking`);
-  set('commercial-delivery', formatCompact(data.delivery));
+  set('commercial-delivery', formatMoney(data.delivery));
   set('commercial-delivery-note', data.delivery_note || 'Pendiente de corte');
   const delivery = node('commercial-delivery');
   if (delivery) delivery.title = data.delivery_note || 'Ingresos confirmados futuros según la fecha registrada en Finanzas';
-  set('commercial-open', formatCompact(data.open));
+  set('commercial-open', formatMoney(data.open));
   set('commercial-open-note', data.open_note || 'Pendiente de corte');
   const open = node('commercial-open');
   if (open) open.title = data.open_note || 'Oportunidades abiertas del periodo';
@@ -203,7 +206,7 @@ function monthly(model, set) {
     mountMonthlyChart(chart, data);
     set('monthly-profit-state', data.complete ? 'Corte preparado' : 'Margen parcial · costos disponibles');
   } else if (chart) chart.textContent = 'El corte del periodo se está preparando. Las cifras no se actualizarán automáticamente.';
-  set('monthly-profit-note', 'Facturación mensual = Invoiced + Collected (incluido factoring), por mes de DataRevenue G; no usa el monto total del proyecto. Costos por fecha de cada registro de Clockify. Fechas y conceptos de facturación pendientes de validar con Florencia. La línea muestra el margen con los costos disponibles; * indica un margen parcial que puede cambiar al completar costos.');
+  set('monthly-profit-note', 'Revenue por mes de servicio y costos de las horas del mismo periodo. * Margen provisional cuando faltan costos.');
 }
 
 /**

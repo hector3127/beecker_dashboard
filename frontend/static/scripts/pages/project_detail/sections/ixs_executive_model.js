@@ -3,7 +3,7 @@ const EMOJI_REGEX = /\p{Extended_Pictographic}/u;
 export function num(n, dec = 1) {
   const v = Number(n);
   return Number.isFinite(v)
-    ? v.toLocaleString("es-MX", { maximumFractionDigits: dec })
+    ? v.toLocaleString("es-MX", { maximumFractionDigits: 0 })
     : "—";
 }
 
@@ -90,9 +90,9 @@ export function milestones(data) {
     const fin = match ? (match.active ? null : match.end) : h.fechaFinPlan;
     return {
       name: h.nombre || "Fase",
-      start: match ? match.start : h.fechaInicioPlan,
-      finish: fin || h.fechaFinPlan || h.fechaInicioPlan,
-      state: match
+      start: data.hitosFuente === "Azure" ? h.fechaInicioPlan : match ? match.start : h.fechaInicioPlan,
+      finish: data.hitosFuente === "Azure" ? h.fechaFinPlan : fin || h.fechaFinPlan || h.fechaInicioPlan,
+      state: data.hitosFuente === "Azure" ? (h.estado === "Completado" ? "Completado" : ["En curso","En progreso"].includes(h.estado) ? "En curso" : "Pendiente") : match
         ? match.active
           ? "En curso"
           : dateMs(match.end) < hoyMs
@@ -128,6 +128,9 @@ export function milestones(data) {
 }
 
 export function prdDate(data) {
+  if (data?.proyecto?.calendarioActual) {
+    return data.proyecto.calendarioActual.finish || "";
+  }
   const isDeployment = (x) =>
     /^deployment(?:\s+(?:est|s\d+))?$/i.test(String(x || "").trim());
   const history = (data.historialCompleto || []).filter(
@@ -195,7 +198,7 @@ export function resourceKey(v) {
     .toLowerCase();
 }
 
-export function executiveModel(data) {
+export function executiveModel(data, { hoursBudget = false } = {}) {
   const d = data,
     p = d.proyecto || {},
     av = d.avance || {},
@@ -210,10 +213,14 @@ export function executiveModel(data) {
     (x) =>
       /exced|retras/i.test(String(x.estado || "")) || Number(x.balance) < 0,
   );
-  const financial = Number(ke.pctCumplimientoFinanciero);
   const budget = Number(pr.budget) || 0,
     burn = Number(pr.burn) || 0;
+  const financial = hoursBudget
+    ? budget > 0 && pr.consumoDisponible !== false && pr.burn != null
+      ? burn / budget * 100 : NaN
+    : ke.costosDisponibles === false ? NaN : Number(ke.pctCumplimientoFinanciero);
   const avancePorHitos =
+    av.fuente === "Azure Iterations y work items" ||
     av.fuente === "Hitos principales" ||
     av.fuente === "Hitos y fechas de etapa" ||
     av.fuente === "Sin hitos planificados";
@@ -237,10 +244,17 @@ export function executiveModel(data) {
           : "Consumo dentro del plan";
   const state = String(p.estadoGeneral || "Sin estado"),
     riskDate = String(p.nivelRiesgoFecha || "Sin dato");
-  const riskHigh = /alto/i.test(riskDate),
+  const finalized = !!d.finalizacion?.closed;
+  const riskHigh = !finalized && /alto/i.test(riskDate),
     riskGeneral = /riesgo|criti/i.test(state);
   const summaries = [];
-  if (Number.isFinite(financial) && financial > 100)
+  if (hoursBudget)
+    summaries.push(Number.isFinite(financial)
+      ? [financial > 100 ? "red" : "green", `Consumo: ${pct(financial)} del presupuesto de horas.`]
+      : ["amber", "Presupuesto o consumo de horas pendiente."]);
+  else if (ke.costosDisponibles === false)
+    summaries.push(["amber", "Costos pendientes: faltan horas estimadas o tarifas."]);
+  else if (Number.isFinite(financial) && financial > 100)
     summaries.push([
       "red",
       `El consumo financiero es ${pct(financial)} frente al estimado.`,
@@ -274,18 +288,18 @@ export function executiveModel(data) {
   if (fechaSalidaPRD)
     summaries.push([
       "green",
-      `Fecha de salida a PRD (fin de Deployment): ${dateText(fechaSalidaPRD)}.`,
+      `${p.calendarioActual ? "Fin de Deployment según Azure" : "Fecha de salida a PRD (fin de Deployment)"}: ${dateText(fechaSalidaPRD)}.`,
     ]);
   const attention = [];
   if (financial > 100)
     attention.push({
       color: "red",
-      title: "Desvío financiero del proyecto",
-      desc: `Consumo ${pct(financial)} frente al estimado.`,
-      source: "Finanzas",
+      title: hoursBudget ? (finalized ? "Sobreconsumo de horas al cierre" : "Presupuesto de horas excedido") : finalized ? "Sobrecosto registrado al cierre" : "Desvío financiero del proyecto",
+      desc: hoursBudget ? `${num(burn,2)} h consumidas de ${num(budget,2)} h presupuestadas.` : `Consumo ${pct(financial)} frente al estimado.`,
+      source: hoursBudget ? "Esfuerzo" : "Finanzas",
     });
   if (
-    avancePorHitos &&
+    !finalized && avancePorHitos &&
     ritmo != null &&
     ritmo < 0.9 &&
     Number(av.pctTiempoTranscurrido) >= 20
@@ -296,7 +310,7 @@ export function executiveModel(data) {
       desc: `${done} de ${totalMain} hitos completados; ${pct(av.pctTiempoTranscurrido)} del tiempo transcurrido.`,
       source: "Planeación",
     });
-  if (overResources.length)
+  if (overResources.length && !finalized)
     attention.push({
       color: "amber",
       title: "Revisar carga de trabajo de recursos",
@@ -306,19 +320,24 @@ export function executiveModel(data) {
   if (riskHigh)
     attention.push({
       color: "red",
-      title: "Riesgo en fecha de salida",
+      title: p.calendarioActual ? "Riesgo en fecha de fin de Deployment" : "Riesgo en fecha de salida",
       desc: fechaSalidaPRD
         ? `Fin de Deployment: ${dateText(fechaSalidaPRD)}.`
         : "Revisa la fecha de fin de Deployment en Planeación.",
       source: "Planeación",
     });
-  if (!attention.length)
+  if (!attention.length && !finalized)
     attention.push({
       color: "green",
       title: "Sin alertas derivadas de estos indicadores",
       desc: "Consulta el detalle de recursos, riesgos y fechas para mantener el seguimiento.",
       source: "Resumen",
     });
+  if (finalized) {
+    summaries.unshift(["green", d.finalizacion.source === "Azure Epics" ? (d.finalizacion.date ? `Proyecto finalizado el ${dateText(d.finalizacion.date)} según el cierre de sus épicas en Azure.` : "Proyecto finalizado: todas las épicas del bloque están cerradas en Azure.") : `Proyecto finalizado el ${dateText(d.finalizacion.date)} · ${d.finalizacion.evidence} registrado en el histórico.`]);
+    // No presentar el índice temporal histórico como una alerta en ejecución.
+    attention.push({color:"green",title:"Proyecto finalizado",desc:d.finalizacion.date ? `Cierre registrado el ${dateText(d.finalizacion.date)}. Los consumos se conservan para revisión histórica.` : "Cierre confirmado por las épicas de Azure; fecha de cierre no informada.",source:"Cierre"});
+  }
   const hoursRows = (d.filasRecursosCompleto || []).map((x) => ({
     nombre: (x.nombre || "") + (x.posicion ? " — " + x.posicion : ""),
     horasReales: x.horasReales,
@@ -363,6 +382,7 @@ export function executiveModel(data) {
     riskDate,
     riskHigh,
     riskGeneral,
+    ...(finalized ? {finalized:true} : {}),
     summaries,
     attention,
     hoursRows,
@@ -374,7 +394,7 @@ export function executiveModel(data) {
 }
 
 export function timelineModel(data) {
-  const plan = (data.hitos || [])
+  const plan = (data.hitosHistoricos ?? data.hitos ?? [])
     .filter((x) => x.fechaInicioPlan && x.fechaFinPlan)
     .map((x) => ({
       name: x.nombre + " EST",

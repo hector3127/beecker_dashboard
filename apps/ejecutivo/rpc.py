@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.azure_devops.exceptions import AzureDevOpsConfigurationError
 from apps.azure_devops.gateway import AzureDevOpsGateway
+from apps.clockify.exceptions import ClockifyProjectError
 from apps.clockify.provider import build_clockify_loader
 from apps.clockify.services.time_entry_loader import ClockifyTimeEntryLoader
 from apps.ejecutivo.constants import (
@@ -72,8 +73,14 @@ def get_aer_tym_summary() -> JsonObject:
     Returns:
         {"ok", "filas", "fuente"} o {"ok": False, "error"}.
     """
+    from apps.portal.services import operational_results
+
     try:
-        return load_aer_tym_summary(build_sheet_repository())
+        return load_aer_tym_summary(
+            operational_results.reader()
+            if operational_results.enabled()
+            else build_sheet_repository()
+        )
     except DashboardError as error:
         logger.warning("Resumen AER/T&M no disponible: %s", error.detail)
         return {"ok": False, "error": error.build_message()}
@@ -90,6 +97,32 @@ def get_aer_tym_consumption(project_ids: object = None) -> JsonObject:
     Returns:
         {"ok": True, "items": [...]} o {"ok": False, "error"}.
     """
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.ejecutivo.services.mpb_values import normalize_mpb
+
+        prepared = operational_results.read("eva3") or {}
+        requested = project_ids[:2] if isinstance(project_ids, list) else []
+        known = {
+            normalize_mpb(item["id"]): item
+            for item in prepared.get("items", [])
+        }
+        return {
+            "ok": True,
+            "items": [
+                known.get(
+                    normalize_mpb(str(pid)),
+                    {
+                        "id": str(pid),
+                        "error": "Proyecto no vigente en MPB"
+                        if prepared
+                        else "Consumo pendiente de preparar.",
+                    },
+                )
+                for pid in requested
+            ],
+        }
     try:
         repository = build_sheet_repository()
         summary = load_aer_tym_summary(repository)
@@ -126,11 +159,27 @@ def load_aer_tym_summary(reader: SheetReader) -> JsonObject:
     Returns:
         El resumen AER/T&M.
     """
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        prepared = operational_results.read("eva3")
+        return (
+            prepared["summary"]
+            if prepared
+            else _calculate_aer_tym_summary(reader)
+        )
     cached_summary = cache.get(SUMMARY_CACHE_KEY)
 
     if isinstance(cached_summary, dict):
         return cached_summary
 
+    summary = _calculate_aer_tym_summary(reader)
+    cache.set(SUMMARY_CACHE_KEY, summary, SUMMARY_CACHE_SECONDS)
+    return summary
+
+
+def _calculate_aer_tym_summary(reader: SheetReader) -> JsonObject:
+    """Native MPB projection without a cache or a remote client."""
     if not reader.sheet_exists(SHEET_MPB):
         return {"ok": True, "filas": [], "fuente": "MPB"}
 
@@ -138,8 +187,6 @@ def load_aer_tym_summary(reader: SheetReader) -> JsonObject:
         list(row[:MPB_COLUMN_COUNT]) for row in reader.read_values(SHEET_MPB)
     ]
     summary = build_aer_tym_summary(mpb_values, timezone.localdate())
-    cache.set(SUMMARY_CACHE_KEY, summary, SUMMARY_CACHE_SECONDS)
-
     return summary
 
 
@@ -300,9 +347,26 @@ def get_executive_dashboard(project_id: object = "") -> JsonObject:
         El mismo objeto que getDashboardEjecutivoProyecto().
     """
     clean_id = read_argument_id(project_id)
+    from apps.portal.services import operational_results
 
+    if operational_results.enabled():
+        from apps.portal.services.entity_prepared import project
+
+        return project(clean_id)
+    return _calculate_executive_dashboard(clean_id)
+
+
+def _calculate_executive_dashboard(
+    clean_id: str,
+    *,
+    repository: Any = None,
+    project_loader: Any = None,
+    azure: Any = None,
+) -> JsonObject:
+    """Original builder; explicit local sources avoid cache/network fallback."""
     try:
-        repository = build_sheet_repository()
+        if repository is None:
+            repository = build_sheet_repository()
     except DashboardError as error:
         return {"errorServidor": describe_error(error), "proyecto": None}
 
@@ -315,7 +379,8 @@ def get_executive_dashboard(project_id: object = "") -> JsonObject:
         ],
     )
 
-    project_loader = LazyProjectEntries(repository)
+    if project_loader is None:
+        project_loader = LazyProjectEntries(repository)
     selected_entries = {}
 
     def load_selected_entries(project_id: str) -> Any:
@@ -331,11 +396,15 @@ def get_executive_dashboard(project_id: object = "") -> JsonObject:
         clean_id,
         (load_selected_entries, load_portfolio_entries),
         timezone.localtime().replace(tzinfo=None),
-        build_optional_azure_gateway(),
+        azure if azure is not None else build_optional_azure_gateway(),
     )
-    if result.get("proyecto") is not None and is_closed_in_history(
-        repository,
-        clean_id,
+    if (
+        result.get("proyecto") is not None
+        and "cierreAzure" not in result["proyecto"]
+        and is_closed_in_history(
+            repository,
+            clean_id,
+        )
     ):
         # Mismo criterio que EVA: Completed en el historico con fecha pasada.
         result["cerrado"] = True
@@ -382,9 +451,11 @@ def read_argument_id(project_id: object) -> str:
 class LazyProjectEntries:
     """Crea el cargador de Clockify solo cuando se necesita."""
 
-    def __init__(self, reader: SheetReader) -> None:
+    def __init__(
+        self, reader: SheetReader, loader: ClockifyTimeEntryLoader | None = None
+    ) -> None:
         self._reader = reader
-        self._loader: ClockifyTimeEntryLoader | None = None
+        self._loader: ClockifyTimeEntryLoader | None = loader
 
     def prefetch(self, project_ids: list[str]) -> None:
         """
@@ -403,7 +474,7 @@ class LazyProjectEntries:
 
     def full(self, project_id: str) -> list[TimeEntry]:
         """Todas las horas del proyecto, aunque MPB repita su ID."""
-        return self._get_loader().load_project(project_id, full_span=True)
+        return self._load_with_summary_range(project_id, full_span=True)
 
     def __call__(self, project_id: str) -> list[TimeEntry]:
         """
@@ -415,7 +486,30 @@ class LazyProjectEntries:
         Returns:
             Los registros de Clockify del proyecto.
         """
-        return self._get_loader().load_project(project_id)
+        return self._load_with_summary_range(project_id)
+
+    def _load_with_summary_range(
+        self, project_id: str, *, full_span: bool = False
+    ) -> list[TimeEntry]:
+        """Conserva la carga existente y respalda rangos ausentes con Azure."""
+        from apps.ejecutivo.services.summary_project import summary_project_row
+
+        loader = self._get_loader()
+        try:
+            return loader.load_project(project_id, full_span=full_span)
+        except ClockifyProjectError:
+            row = summary_project_row(project_id)
+            if (
+                not row
+                or not row["Fecha_Inicio"]
+                or not row["Fecha_Fin_Estimada"]
+            ):
+                raise
+            start = date.fromisoformat(str(row["Fecha_Inicio"]))
+            finish = date.fromisoformat(str(row["Fecha_Fin_Estimada"]))
+            return loader.load_project(
+                project_id, (start, finish), authoritative_range=True
+            )
 
     def _get_loader(self) -> ClockifyTimeEntryLoader:
         """Crea el cargador de Clockify la primera vez que se usa."""

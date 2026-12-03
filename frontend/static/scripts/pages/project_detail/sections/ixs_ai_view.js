@@ -440,7 +440,7 @@ export function renderAi(root, state, deps) {
         n(
           "span",
           "",
-          `${name} · ${Number(value).toFixed(1)}%`,
+          `${name} · ${Number(value).toFixed(0)}%`,
           n(
             "span",
             "ixai-bar",
@@ -795,7 +795,7 @@ export function renderAi(root, state, deps) {
       ),
     ),
     note(
-      "Selecciona hasta cinco transcripciones. El texto se envía a Claude solo al generar el borrador.",
+      "Selecciona hasta cinco transcripciones. El texto se envía a Gemini solo al generar el borrador.",
     ),
     folders(s, "transcripciones", a),
     transcriptResults,
@@ -821,7 +821,7 @@ export function renderAi(root, state, deps) {
         : []),
       div("ixai-main", summaryCard, attention),
       el("section", {class:"ixai-recommendation-overview"}, recommendations, sources),
-      deps.panels(deps.capacity, changed, () => a.tab("recursos")),
+      deps.panels(deps.capacity, changed, () => a.tab("esfuerzo")),
       div("ixai-bottom ixai-three", ask, assistant, latest),
       div("ixai-last", history, documents),
       transcripts,

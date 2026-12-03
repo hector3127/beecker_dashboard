@@ -10,9 +10,11 @@ import {
   text,
   dateText,
 } from "./aer_planning_dom.js";
-import { hours, clamp } from "./aer_executive_model.js";
+import { clamp } from "./aer_executive_model.js";
+import {aerKpi,wrapAerPanorama,aerHours as hours} from "./aer_kpi.js?v=20261127-aer-refresh";
+import {formatNumber} from "#app/lib/format.js";
 
-const pct = (n) => `${Math.round(Number(n || 0) * 10) / 10}%`;
+const pct = (n) => `${formatNumber(Number(n || 0),0)}%`;
 const section = (name, hint) =>
   div(
     "aer-section-title",
@@ -26,21 +28,11 @@ const bar = (cls, width, background) =>
       ...(background ? { background } : {}),
     }),
   );
-const kpi = (icon, color, label, value, sub, width, background) =>
-  div(
-    "aer-vivid-card soft",
-    div(
-      "aer-vivid-kpi-head",
-      h("span", `aer-vivid-icon ${color}`, icon),
-      div(
-        "",
-        div("aer-vivid-label", label),
-        div("aer-vivid-value", hours(value)),
-        div("aer-vivid-sub", sub),
-      ),
-    ),
-    bar("aer-vivid-bar", clamp(width), background),
-  );
+const kpi = (symbol, color, label, value, sub, width, background) => {
+  const tone=label==="Horas totales" && width>100 ? "red" : label==="Fuera de horario" && value>0 ? "orange" : label==="Facturables" ? "green" : "violet";
+  const explanations={"Horas totales":"Horas registradas del proyecto; su porcentaje compara contra las horas presupuestadas.",Facturables:"Horas marcadas como facturables en los registros del servicio.","No facturables":"Horas registradas sin marcar como facturables.","Fuera de horario":"Horas clasificadas fuera de horario por el servicio."};
+  return aerKpi({cls:"aer-vivid-card soft",title:label,value:hours(value),sub,symbol:label==="Facturables" ? "layers" : "clock",tone,attention:tone==="red" || tone==="orange",percent:width,help:explanations[label]});
+};
 
 function recordTable(records, wide = false) {
   const headers = wide
@@ -76,7 +68,7 @@ function recordTable(records, wide = false) {
         cell(text(x.actividad)),
         cell(text(x.descripcion)),
         ...(wide ? [cell(text(x.inicio || "")), cell(text(x.fin || ""))] : []),
-        cell(`${x.duracion}h`),
+        cell(`${formatNumber(Number(x.duracion),0)} h`),
         cell(x.billable ? "Facturable" : "No facturable"),
         cell(x.fueraHorario ? (wide ? "⚠ Fuera de horario" : "⚠") : "—"),
       ),
@@ -184,7 +176,7 @@ export function renderEffort(target, m, actions) {
               ? trend.map((v) =>
                   div(
                     "aer-vivid-col",
-                    h("b", "", Number(v.horas || 0).toLocaleString("es-MX")),
+                    h("b", "", formatNumber(Number(v.horas || 0),0)),
                     styled(div("bar"), {
                       height:
                         Math.max(18, (Number(v.horas || 0) / maxMes) * 185) +
@@ -275,8 +267,8 @@ export function renderEffort(target, m, actions) {
                   x.facturables,
                   x.noFacturables,
                   x.fueraHorario,
-                ].map((v) => cell(String(v))),
-                cell(`${x.pctTotal}%`),
+                ].map((v) => cell(formatNumber(Number(v),0))),
+                cell(pct(x.pctTotal)),
               ),
             ),
             "Sin datos.",
@@ -314,6 +306,7 @@ export function renderEffort(target, m, actions) {
       ),
     ),
   );
+  wrapAerPanorama(target,".aer-vivid-top","Panorama de esfuerzo");
 }
 
 export function openRecords(m) {

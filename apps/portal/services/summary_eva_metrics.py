@@ -5,7 +5,11 @@ from datetime import date
 from typing import Any
 
 from apps.azure_devops.services.azure_client import flatten_iterations
-from apps.portal.services.inventory_clockify import extract_hours, local_hours
+from apps.portal.services.inventory_clockify import (
+    bind_project,
+    extract_hours,
+    local_hours,
+)
 from apps.portal.services.inventory_metrics_core import (
     EPIC_TERMINAL,
     assign_hours,
@@ -140,6 +144,7 @@ def enrich(
         "clockify": data.get("clockify_evidence", {}),
         "clockify_requests": data.get("clockify_requests", 0),
         "clockify_failures": data.get("clockify_failures", []),
+        "clockify_local_fallbacks": data.get("clockify_local_fallbacks", []),
         "clockify_available": context is not None,
         "clockify_dedicated": {
             r["scope"]: r.get("clockify_dedicated_scope", False)
@@ -149,12 +154,26 @@ def enrich(
 
 
 def at_cut(
-    rows: list[dict[str, Any]], evidence: dict[str, Any], cut: date
+    rows: list[dict[str, Any]],
+    evidence: dict[str, Any],
+    cut: date,
+    *,
+    projects: list[Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Recalculate historical hours from evidence, keeping states observed."""
     projected = [dict(r.get("eva_metrics") or {}) for r in rows]
     for metric in projected:
         if metric:
+            if not metric.get("clockify_project_id") and projects is not None:
+                if bind_project(metric, projects):
+                    metric["clockify_mapping_origin"] = (
+                        "stored_catalog_or_report"
+                    )
+                    metric["source_issues"] = [
+                        issue
+                        for issue in metric.get("source_issues", [])
+                        if issue != "clockify_mapping_or_range_pending"
+                    ]
             metric.update(
                 burn=None,
                 etc=None,

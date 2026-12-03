@@ -15,13 +15,13 @@ test('renewals share the filtered active population, include expired and exclude
  assert.equal(renewalView({filters:{service:'AER'},project_details:[{service:'AER'}]}).fte,null);
 });
 
-test('portfolio hours use decimal comma and two places without changing source values',()=>{
- assert.equal(formatPortfolioHours(34643.9),'34,64 h');
- assert.equal(formatPortfolioHours(52892),'52,89 h');
- assert.equal(formatPortfolioHours(18248.1),'18,24 h');
- assert.equal(formatPortfolioHours(2389.5),'2,38 h');
- assert.equal(formatPortfolioHours(127.8),'127,80 h');
- assert.equal(formatPortfolioHours(0),'0,00 h');
- assert.equal(formatPortfolioHours(-18248.1),'-18,24 h');
+test('portfolio hours use full hours without decimals without changing source values',()=>{
+ assert.equal(formatPortfolioHours(34643.9),'34,644 h');
+ assert.equal(formatPortfolioHours(52892),'52,892 h');
+ assert.equal(formatPortfolioHours(18248.1),'18,248 h');
+ assert.equal(formatPortfolioHours(2389.5),'2,390 h');
+ assert.equal(formatPortfolioHours(127.8),'128 h');
+ assert.equal(formatPortfolioHours(0),'0 h');
+ assert.equal(formatPortfolioHours(-18248.1),'-18,248 h');
  assert.equal(formatPortfolioHours(null),'—');
 });

@@ -21,6 +21,7 @@ def test_persisted_metrics_render_without_provider_calls(
     settings.ROOT_URLCONF = "config.urls"
     settings.PORTAL_LOGIN_REQUIRED = False
     source = inventory.evaazuresource_set.get(azure_id="one")
+    source.payload = source.resolved_payload()
     block = source.evascopesnapshot_set.get(scope="S2")
     rows = [block.row]
     evidence = enrich(

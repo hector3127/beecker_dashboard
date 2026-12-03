@@ -22,7 +22,7 @@ def open_recommendation(portal, tipo):
     ).click()
     expect(portal.locator("#ixs-raid-form-wrap")).to_be_visible()
     expect(portal.locator("#ixs-raid-api-state")).to_contain_text(
-        "Claude configurado"
+        "Gemini configurado"
     )
     portal.wait_for_load_state("networkidle")
     portal.wait_for_timeout(400)

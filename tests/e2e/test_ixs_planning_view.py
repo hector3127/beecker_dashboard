@@ -1,6 +1,7 @@
 """Planeación modular: modelos, presentación, carga y navegación."""
 
 import copy
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -109,7 +110,13 @@ def test_timeline_click_opens_existing_milestone_editor(
             "indice": 7,
             "fecha": "2026-09-10",
             "observacion": "Validación con cliente",
-        }
+        },
+        {
+            "tipo": "Pase a QA",
+            "indice": 8,
+            "fecha": "2026-09-09",
+            "observacion": "Validación QA",
+        },
     ]
 
     def types(route):
@@ -117,7 +124,21 @@ def test_timeline_click_opens_existing_milestone_editor(
 
     portal.route("**/api/rpc/obtenerTiposHitosExistentes/", types)
     open_planning(portal)
-    portal.locator("#ixs-gantt-historico button.ixs-time-mark").first.click()
+    marker = portal.locator("#ixs-gantt-historico button.plan-marker.demo")
+    expect(marker).to_have_text("🎥")
+    expect(marker).to_have_attribute("data-phase", "Development")
+    qa = portal.locator("#ixs-gantt-historico button.plan-marker.qa")
+    expect(qa).to_have_text("🧪")
+    expect(qa).to_have_attribute("data-phase", "Development")
+    qa_box, demo_box = qa.bounding_box(), marker.bounding_box()
+    assert qa_box["x"] + qa_box["width"] <= demo_box["x"]
+    expect(
+        portal.get_by_role("button", name="+ Agregar hito", exact=True)
+    ).to_have_count(1)
+    portal.locator("#ixs-gantt-historico").screenshot(
+        path="tmp/ixs-planning-refresh/phase-milestones.png"
+    )
+    marker.click()
     expect(portal.locator("#modal-hito-overlay")).to_have_count(1)
     expect(portal.locator(".mh-fecha")).to_have_value("2026-09-10")
     expect(portal.locator(".mh-obs")).to_have_value("Validación con cliente")
@@ -137,14 +158,10 @@ def test_historical_response_updates_gantt_without_restoring_legacy_dom(
     )
     enter(portal)
     expect(portal.locator("#ixs-plan-vacaciones")).to_contain_text("Ana Pérez")
-    expect(portal.locator("#ixs-gantt-historico")).not_to_contain_text(
-        "Ejecución real"
-    )
+    expect(portal.locator(".plan-phase-bar.execution")).to_have_count(0)
     assert len(held) == 1
     held[0].fulfill(json={"data": responses["stages_dashboard"], "meta": {}})
-    expect(portal.locator("#ixs-gantt-historico")).to_contain_text(
-        "Ejecución real"
-    )
+    expect(portal.locator(".plan-phase-bar.execution").first).to_be_visible()
     expect(portal.locator("#ixs-tab-contenido")).to_have_attribute(
         "data-renderer", "modular-planning"
     )
@@ -225,3 +242,199 @@ def test_reference_planning_switches_view_and_hides_only_filters(
     expect(portal.locator(".ixs-timeline-gantt")).to_be_visible()
     portal.set_viewport_size({"width": 390, "height": 844})
     assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+@pytest.mark.parametrize("width", [1450, 1000, 768, 390])
+def test_planning_timeline_dates_holds_and_responsive_layout(
+    portal, planning, ixs, fixed_day, enforced_csp, width
+):
+    data, _ = ixs
+    data["hitosHistoricos"] = [
+        {
+            "nombre": "Discovery",
+            "fechaInicioPlan": "2026-05-07",
+            "fechaFinPlan": "2026-05-14",
+        },
+        {
+            "nombre": "Development",
+            "fechaInicioPlan": "2026-05-15",
+            "fechaFinPlan": "2026-05-29",
+        },
+        {
+            "nombre": "Deployment",
+            "fechaInicioPlan": "2026-06-02",
+            "fechaFinPlan": "2026-07-15",
+        },
+    ]
+    data["proyecto"]["calendarioActual"] = {
+        "current_stage": "Development",
+        "finish": "2026-11-27",
+        "stages": [
+            {
+                "name": "Discovery",
+                "start": "2026-05-07",
+                "finish": "2026-06-16",
+            },
+            {
+                "name": "Development",
+                "start": "2026-06-16",
+                "finish": "2026-09-10",
+            },
+            {
+                "name": "Deployment",
+                "start": "2026-09-11",
+                "finish": "2026-11-27",
+            },
+        ],
+    }
+    data["suspensiones"] = [
+        {"fechaInicio": "2026-05-15", "fechaFin": "2026-06-05"},
+        {"fechaInicio": "2026-07-07", "fechaFin": "2026-08-23"},
+        {"fechaInicio": "2026-09-25", "fechaFin": "2026-10-15"},
+    ]
+    data["historialCompleto"] = [
+        {
+            "fase": "Discovery",
+            "fechaInicio": "2026-05-07",
+            "fechaFin": "2026-06-16",
+            "enCurso": False,
+        },
+        {
+            "fase": "Development",
+            "fechaInicio": "2026-06-17",
+            "fechaFin": "2026-09-10",
+            "enCurso": False,
+        },
+        {
+            "fase": "Deployment",
+            "fechaInicio": "2026-09-11",
+            "fechaFin": "2026-10-20",
+            "enCurso": False,
+        },
+    ]
+    data["hitosAdicionales"] = [
+        {
+            "tipo": "VoBo cliente",
+            "fecha": "2026-10-26",
+            "observacion": "Validación registrada",
+        }
+    ]
+    errors = []
+    portal.on("pageerror", lambda error: errors.append(str(error)))
+    portal.on(
+        "console",
+        lambda message: (
+            errors.append(message.text)
+            if "Content Security" in message.text
+            else None
+        ),
+    )
+    portal.set_viewport_size({"width": width, "height": 1000})
+    open_planning(portal)
+    chart = portal.locator("#ixs-gantt-historico")
+    expect(chart).to_contain_text("Plan original")
+    expect(chart).to_contain_text("Calendario vigente de Azure")
+    expect(chart.locator(".plan-timeline-context")).to_have_count(0)
+    expect(chart.locator(".plan-calendar-source")).to_have_count(0)
+    expect(chart).to_contain_text("27/11/2026")
+    expect(chart.locator(".plan-phase-bar.plan")).to_have_count(3)
+    expect(chart.locator(".plan-phase-bar.execution")).to_have_count(3)
+    expect(chart.locator(".plan-suspension")).to_have_count(3)
+    expect(chart.locator(".plan-hold-boundary.start")).to_have_count(3)
+    expect(chart.locator(".plan-hold-boundary.end")).to_have_count(3)
+    hold_start = chart.get_by_role(
+        "button", name="Inicio de suspensión · 15/05/2026", exact=True
+    )
+    hold_start.focus()
+    hold_info = chart.locator(".plan-hold-info")
+    expect(hold_info).to_be_visible()
+    expect(hold_info).to_contain_text("Inicio: 15/05/2026 · Fin: 05/06/2026")
+    expect(hold_start).to_have_attribute("data-phase", "Discovery")
+    portal.keyboard.press("Escape")
+    expect(hold_info).to_be_hidden()
+    hold_end = chart.get_by_role(
+        "button", name="Fin de suspensión · 15/10/2026", exact=True
+    )
+    hold_end.click()
+    expect(hold_info).to_be_visible()
+    expect(hold_info).to_contain_text("Inicio: 25/09/2026 · Fin: 15/10/2026")
+    expect(hold_end).to_have_attribute("data-phase", "Deployment")
+    portal.keyboard.press("Escape")
+    expect(hold_info).to_be_hidden()
+    chart.locator(".plan-chart-scroll").evaluate(
+        "node => { node.scrollLeft = 0; }"
+    )
+    expect(chart.locator(".plan-group-title")).to_have_count(0)
+    for phase in ("discovery", "development", "deployment"):
+        expect(
+            chart.locator(f".plan-phase-bar.execution.{phase}")
+        ).to_have_count(1)
+    expect(chart.locator(".plan-finish-line")).to_have_count(1)
+    expect(chart.locator(".plan-baseline-finish-line")).to_have_count(1)
+    expect(chart).to_contain_text("Fin original: 15/07/2026")
+    assert chart.locator("[style]").count() == 0
+    expect(
+        portal.get_by_role("heading", name="Hitos y aprobaciones", exact=True)
+    ).to_be_visible()
+    expect(portal.locator(".plan-event-list")).to_contain_text("VoBo cliente")
+    tiles = portal.locator(".ixs-plan-kpis .project-kpi-tile")
+    expect(tiles).to_have_count(6)
+    expect(tiles.nth(2)).to_have_attribute("data-tone", "red")
+    expect(
+        tiles.nth(2).get_by_role("img", name="Requiere atención")
+    ).to_have_count(1)
+    expect(tiles.nth(3)).to_have_attribute("data-tone", "violet")
+    expect(
+        tiles.nth(3).get_by_role("img", name="Requiere atención")
+    ).to_have_count(0)
+    trigger = portal.get_by_label("Información de Vencidos", exact=True)
+    trigger.focus()
+    portal.keyboard.press("Enter")
+    expect(portal.locator(".plan-info[open] p")).to_contain_text(
+        "fecha límite Dev"
+    )
+    portal.keyboard.press("Escape")
+    expect(portal.locator(".plan-info[open]")).to_have_count(0)
+    expect(portal.locator(".plan-document-links")).to_have_count(0)
+    expect(portal.locator("[data-work-plan]")).to_have_count(0)
+    history = portal.locator(".plan-history-disclosure")
+    history.locator(":scope > summary").focus()
+    portal.keyboard.press("Enter")
+    expect(history).to_have_attribute("open", "")
+    expect(
+        history.locator(".plan-history-panel.holds .plan-history-item")
+    ).to_have_count(3)
+    expect(
+        history.locator(".plan-history-panel.phases .plan-history-item")
+    ).to_have_count(3)
+    expect(history.locator(".plan-history-panel.phases")).to_contain_text(
+        "20/10/2026"
+    )
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    assert errors == []
+    Path("tmp/ixs-planning-refresh").mkdir(exist_ok=True)
+    portal.screenshot(
+        path=f"tmp/ixs-planning-refresh/{width}.png", full_page=True
+    )
+    history.screenshot(path=f"tmp/ixs-planning-refresh/{width}-history.png")
+
+
+def test_planning_marker_edits_its_own_saved_record(
+    portal, planning, fixed_day
+):
+    _, _, calls, _ = planning
+    open_planning(portal)
+    portal.get_by_role(
+        "button", name="Editar hito: Entrega adicional · 29/10/2026", exact=True
+    ).click()
+    form = portal.locator("#ixs-plan-form")
+    expect(form.locator('[name="actividad"]')).to_have_value(
+        "Entrega adicional"
+    )
+    form.locator('[name="actividad"]').fill("Entrega revisada")
+    form.get_by_role("button", name="Guardar", exact=True).click()
+    expect(portal.locator("#ixs-plan-modal")).to_have_count(0)
+    assert calls[0][2]["uid"] == "hito/'1"
+    assert calls[0][2]["actividad"] == "Entrega revisada"

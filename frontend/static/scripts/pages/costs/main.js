@@ -26,6 +26,7 @@ let rows = [];
 let page = 1;
 /** @type {Record<string, any>} */
 let preparedDetails = {};
+let canReview = true;
 /** @type {ReturnType<typeof setInterval> | null} */
 let preparationTimer = null;
 function restoreFilters() {
@@ -36,7 +37,7 @@ function restoreFilters() {
   page = Math.max(1, Number.parseInt(params.get('pagina') || '1',10) || 1);
   size = [10,25,50,100].includes(Number(params.get('tamano'))) ? Number(params.get('tamano')) : 10;
   byId('cost-page-size').value = String(size);
-  sortKey = ['id','name','hours','cost','revenue','margin','state'].includes(params.get('orden')) ? params.get('orden') : '';
+  sortKey = ['id','name','hours','bookings','operated_revenue','invoiced','collected','cost','sold_margin','margin','deviation_pp','state'].includes(params.get('orden')) ? params.get('orden') : '';
   descending = params.get('sentido') === 'desc';
 }
 restoreFilters();
@@ -71,29 +72,32 @@ function projectCell(p) {
 function statePill(p) {
   const kind = p.future ? 'future' : p.cost === null || p.cost === undefined ? 'error' : p.complete ? (p.hours === 0 ? 'no-hours' : '') : 'partial';
   const label = p.future ? 'Futuro' : p.cost === null || p.cost === undefined ? 'Sin consultar / error' : p.complete ? (p.hours === 0 ? 'Sin horas en el periodo' : 'Calculado') : 'Costo parcial';
-  const note = !p.complete && !p.future ? [el('small', { class: 'audit-error', text: p.cost === null || p.cost === undefined ? p.error || 'Pendiente de consultar Clockify' : 'Falta banda o tarifa' })] : [];
-  return [el('span', { class: `audit-pill ${kind}`.trim(), text: label }), ...note];
+  const note = canReview && !p.complete && !p.future ? [el('small', { class: 'audit-error', text: p.cost === null || p.cost === undefined ? p.error || 'Pendiente de consultar Clockify' : 'Falta banda o tarifa' })] : [];
+  return [el('span', { class: `audit-pill ${canReview ? kind : ''}`.trim(), text: !canReview && !p.complete ? 'Provisional*' : label }), ...note];
 }
 
 /** @param {any} p */
 function projectRow(p) {
-  const margin = el('td', { class: 'cost-number', title: p.margin_provisional ? 'Margen provisional: costos incompletos' : 'Margen = (ingresos contratados − costo) ÷ ingresos contratados', text: p.future ? '—' : marginText(p) });
-  margin.style.fontWeight = '700';
-  margin.style.color = marginColor(p);
+  const margin = el('td', { class: 'cost-number', title: p.margin_provisional ? 'Margen provisional: costos incompletos' : 'Margen = (revenue − costo) ÷ revenue', text: p.future ? '—' : marginText(p) });
+  margin.dataset.tone = marginColor(p);
   return [
     el(
       'tr',
       {},
       el('td', { class: 'project-id' }, projectCell(p)),
-      el('td', { class: 'cost-project-name', text: p.name || 'Proyecto sin configurar' }),
+      el('td', { class: 'cost-project-name', text: p.investment ? 'Inversión de cuenta · Sin revenue' : p.name || 'Proyecto sin configurar' }),
       el('td', { class: 'cost-number', text: p.future ? '—' : fmt(p.hours) }),
-      el('td', { class: 'cost-number', text: p.future ? '—' : p.cost === null || p.cost === undefined ? 'Pendiente' : money(p.cost) }),
-      el('td', { class: 'cost-number', text: p.revenue === null || p.revenue === undefined ? 'Sin datos' : money(p.revenue) }),
+      ...['bookings','operated_revenue','invoiced','collected','cost'].map(key => el('td', {
+        class: 'cost-number', text: p.future ? '—' : p[key] == null ? 'Pendiente' : money(p[key]),
+        title: p[key] == null ? 'Dato pendiente' : Number(p[key]).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' USD',
+      })),
+      el('td', {class:'cost-number',text: p.sold_margin == null ? 'Pendiente' : Number(p.sold_margin).toFixed(0)+'%'+(p.sold_partial ? '*' : '')}),
       margin,
+      el('td', {class:'cost-number',text: p.deviation_pp == null ? 'Pendiente' : Number(p.deviation_pp).toFixed(0)+' pp'+(p.margin_provisional ? '*' : '')}),
       el('td', {}, ...statePill(p)),
       el('td', {}, el('button', { type: 'button', 'data-persons': p.id, disabled: p.future || null, text: 'Ver personas y tarifas' })),
     ),
-    el('tr', { class: 'audit-detail-row', hidden: true }, el('td', { colspan: 8 }, el('div', { class: 'audit-detail' }))),
+    el('tr', { class: 'audit-detail-row', hidden: true }, el('td', { colspan: 13 }, el('div', { class: 'audit-detail' }))),
   ];
 }
 
@@ -134,7 +138,7 @@ function render() {
   writeParams({buscar:search.value.trim(),estado:filter.value === 'all' ? '' : filter.value,
     banda:bandFilter.value,pagina:page > 1 ? page : '',tamano:size !== 10 ? size : '',orden:sortKey,sentido:sortKey ? descending ? 'desc' : 'asc' : ''});
   body.replaceChildren(...filtered.slice((page - 1) * size, page * size).flatMap(projectRow));
-  if (!filtered.length) body.append(el('tr', {}, el('td', {colspan:8,class:'cost-empty',text:'No hay proyectos para estos filtros.'})));
+  if (!filtered.length) body.append(el('tr', {}, el('td', {colspan:13,class:'cost-empty',text:'No hay proyectos para estos filtros.'})));
   byId('cost-page-label').textContent = `Mostrando ${filtered.length ? (page - 1) * size + 1 : 0}–${Math.min(page * size, filtered.length)} de ${filtered.length} resultados`;
   byId('cost-prev').disabled = page === 1;
   byId('cost-next').disabled = page >= pages;
@@ -156,28 +160,38 @@ function render() {
 
 /** El resumen global con el corte actual. @param {any} data */
 function summary(data) {
-  const eligible = data.projects.filter((/** @type {any} */ project) => !project.future).length;
-  const consulted = data.consulted ?? eligible - data.pending;
-  const consultedPercent = eligible ? consulted / eligible * 100 : 0;
-  const pendingPercent = eligible ? data.pending / eligible * 100 : 0;
+  const totals = data.account_totals;
+  byId('cost-pending').closest('article').hidden = Boolean(account);
+  byId('cost-entries').closest('article').hidden = Boolean(account);
+  byId('cost-sold-card').hidden = !account;
+  byId('cost-actual-card').hidden = !account;
+  if (totals) {
+    const percent = (value, partial) => value == null ? 'Pendiente' : `${Number(value).toFixed(0)}%${partial ? '*' : ''}`;
+    byId('cost-account-sold').textContent = percent(totals.sold_margin, totals.sold_partial);
+    byId('cost-account-actual').textContent = percent(totals.actual_margin, totals.cost_partial);
+  }
+  const consulted = data.consulted ?? rows.length - data.pending - (data.future || 0);
   byId('cost-summary-label').textContent = data.complete ? 'Costo global' : 'Costo parcial calculado';
   byId('cost-total').textContent = money(data.cost);
-  byId('cost-consulted').textContent = `${consulted} de ${eligible}`;
+  byId('cost-consulted').textContent = `${consulted} de ${rows.length}`;
+
+
+  byId('cost-consulted-percent').textContent = `${rows.length ? (consulted / rows.length * 100).toFixed(0) : '0.0'}% del total`;
+  byId('cost-progress').value = rows.length ? Math.min(100, Math.max(0, consulted / rows.length * 100)) : 0;
+
+
   byId('cost-pending').textContent = data.pending;
-  byId('cost-entries').textContent = fmt(data.deduplicated_entries);
-  byId('cost-consulted-percent').textContent = `${consultedPercent.toFixed(1)}% del total`;
-  byId('cost-progress').value = Math.min(100, Math.max(0, consultedPercent));
-  byId('cost-pending-percent').textContent = `${pendingPercent.toFixed(1)}% del total`;
-  byId('cost-band-month').textContent = data.band_month ? `Bandas al ${data.band_month}` : '';
-  return { consulted, eligible };
+  byId('cost-pending-percent').textContent = `${rows.length ? (data.pending / rows.length * 100).toFixed(0) : '0.0'}% del total`;
+  byId('cost-entries').textContent = data.deduplicated_entries;
+  byId('cost-band-month').textContent = 'CrossMargen y bandas históricas';
+  return consulted;
 }
 
 /** @param {boolean} [force] */
 async function refresh(force = false) {
-  byId('cost-refresh').disabled = true;
-  byId('cost-refresh-top').disabled = true;
   try {
     const data = await get('costs/summary/', force ? { actualizar: '1' } : {});
+    canReview = data.can_review!==false;
     rows = data.projects;
     preparedDetails = data.prepared_details || {};
     populateBands();
@@ -197,15 +211,12 @@ async function refresh(force = false) {
         }
       }, 5000);
     }
-    const { consulted, eligible } = summary(data);
+    const consulted = summary(data);
     byId('cost-updated').textContent = `Hoy, ${new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
-    byId('cost-note').textContent = `${consulted} de ${eligible} proyectos consultados · ${data.pending} pendientes · banda ${data.band_month} · ${data.deduplicated_entries} registros unicos`;
+    byId('cost-note').textContent = `${consulted} de ${rows.length} proyectos consultados · ${data.pending} pendientes · tarifa por registro · ${data.deduplicated_entries} registros unicos`;
     render();
   } catch (error) {
     byId('cost-total').textContent = error instanceof Error ? error.message : 'No se pudo consultar';
-  } finally {
-    byId('cost-refresh').disabled = false;
-    byId('cost-refresh-top').disabled = false;
   }
 }
 
@@ -213,17 +224,29 @@ async function refresh(force = false) {
 function updateRow(row, data) {
   const index = rows.findIndex((p) => p.id.toLowerCase() === String(data.id).toLowerCase());
   if (index === -1) return;
-  rows[index] = { ...rows[index], ...data, error: data.error || '' };
+  const original = rows[index];
+  rows[index] = { ...original, ...data, error: data.error || '' };
   const p = rows[index];
-  const [id, name, hours, cost, revenue, margin, state] = row.cells;
-  name.textContent = p.name || 'Proyecto sin configurar';
+  if (!Object.hasOwn(data, 'bookings') && Object.hasOwn(original, 'bookings')) {
+    p.revenue = original.revenue;
+    p.gross_profit = p.revenue == null || p.cost == null ? null : p.revenue-p.cost;
+    p.margin = p.revenue && p.cost != null ? p.gross_profit/p.revenue*100 : null;
+  }
+  const [id, name, hours, bookings, operated, invoiced, collected, cost, sold, margin, deviation, state] = row.cells;
+  name.textContent = p.investment ? 'Inversi'+String.fromCharCode(243)+'n de cuenta '+String.fromCharCode(183)+' Sin revenue' : p.name || 'Proyecto sin configurar';
   id.replaceChildren(projectCell(p));
   hours.textContent = fmt(p.hours);
-  cost.textContent = p.cost === null || p.cost === undefined ? 'Pendiente' : money(p.cost);
-  revenue.textContent = p.revenue === null || p.revenue === undefined ? 'Sin datos' : money(p.revenue);
+  const financialCells = /** @type {[HTMLTableCellElement, string][]} */ ([[bookings,'bookings'],[operated,'operated_revenue'],[invoiced,'invoiced'],[collected,'collected'],[cost,'cost']]);
+  for (const [cell, key] of financialCells) {
+    cell.textContent = p[key] == null ? 'Pendiente' : money(p[key]);
+    cell.title = p[key] == null ? 'Dato pendiente' : Number(p[key]).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' USD';
+  }
+  sold.textContent = p.sold_margin == null ? 'Pendiente' : Number(p.sold_margin).toFixed(0)+'%'+(p.sold_partial ? '*' : '');
+  p.deviation_pp = p.margin == null || p.sold_margin == null ? null : p.margin-p.sold_margin;
+  deviation.textContent = p.deviation_pp == null ? 'Pendiente' : p.deviation_pp.toFixed(0)+' pp'+(!p.complete ? '*' : '');
   margin.textContent = marginText({ ...p, margin_provisional: !p.complete });
-  margin.style.color = marginColor(p);
-  margin.title = p.complete ? 'Margen = (ingresos contratados − costo) ÷ ingresos contratados' : 'Margen provisional: costos incompletos';
+  margin.dataset.tone = marginColor(p);
+  margin.title = p.complete ? 'Margen = (revenue − costo) ÷ revenue' : 'Margen provisional: costos incompletos';
   state.replaceChildren(...statePill(p));
 
 }
@@ -264,10 +287,11 @@ body.addEventListener('click', async (event) => {
     if (!prepared) {
       try {
         const all = await get('costs/summary/');
-        const { consulted, eligible } = summary(all);
-        byId('cost-note').textContent = `${consulted} de ${eligible} proyectos consultados · ${all.pending} pendientes · Incluye los costos parciales disponibles.`;
+        const consulted = all.projects.length - all.pending;
+        summary({ ...all, consulted });
+        byId('cost-note').textContent = `${consulted} de ${all.projects.length} proyectos consultados · ${all.pending} pendientes · Incluye los costos parciales disponibles.`;
       } catch (_) {
-        byId('cost-note').textContent = 'Detalle actualizado. No se pudo actualizar el total; pulsa Actualizar resumen.';
+        byId('cost-note').textContent = 'Detalle actualizado. No se pudo actualizar el total; recarga la página para consultar el total.';
       }
     }
   } catch (error) {
@@ -291,8 +315,6 @@ for (const control of [search, filter, bandFilter]) {
     render();
   });
 }
-byId('cost-refresh').addEventListener('click', () => refresh(false));
-byId('cost-refresh-top').addEventListener('click', () => refresh(false));
 byId('cost-page-size').addEventListener('change', event => {size=Number(event.target.value);page=1;render();});
 for (const button of document.querySelectorAll('[data-cost-sort]')) button.addEventListener('click', () => {
   descending = sortKey === button.dataset.costSort && !descending;
@@ -304,8 +326,8 @@ byId('cost-export').addEventListener('click', () => {
     if (/^[=+@\t\r]/.test(text) || /^-(?![0-9])/.test(text)) text = "'"+text;
     return '"'+text.replaceAll('"','""')+'"';
   };
-  const records = filteredRows().map(p => [p.id,p.name || '',p.future ? '' : p.hours,p.future ? '' : p.cost,p.revenue,p.margin,p.gross_profit,p.future ? 'Futuro' : p.cost == null ? 'Sin consultar / error' : p.complete ? 'Calculado' : 'Costo parcial',bandsFor(p).join(', ')]);
-  const csv = [['Project ID','Proyecto','Horas','Costo (USD)','Ingresos contratados (USD)','Margen bruto (%)','Utilidad bruta (USD)','Estado','Bandas'],...records].map(row=>row.map(quote).join(',')).join('\r\n');
+  const records = filteredRows().map(p => [p.id,p.name || '',p.future ? '' : p.hours,p.bookings,p.operated_revenue,p.invoiced,p.collected,p.future ? '' : p.cost,p.sold_margin,p.margin,p.deviation_pp,p.gross_profit,p.future ? 'Futuro' : p.cost == null ? 'Sin consultar / error' : p.complete ? 'Calculado' : 'Costo parcial',bandsFor(p).join(', ')]);
+  const csv = [['Project ID','Proyecto','Horas','Bookings (USD)','Revenue operado (USD)','Facturado (USD)','Cobrado (USD)','Costos (USD)','Margen vendido (%)','Margen real (%)','Desviacion (pp)','Utilidad bruta (USD)','Estado','Bandas'],...records].map(row=>row.map(quote).join(',')).join('\r\n');
   const href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
   const link = el('a',{href,download:`detalle-costos-${new Date().toLocaleDateString('en-CA')}.csv`});
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);

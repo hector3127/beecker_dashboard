@@ -2,17 +2,17 @@
 // Una lectura de la API por mes; la jornada y los filtros se recalculan aqui.
 import { apiGet } from '#app/data/api-client.js';
 import { el } from '#app/lib/dom.js';
-import { csv, options, selectedRows } from './model.js';
-import { icon, render } from './view.js?v=business-days';
+import { csv, options, selectedRows } from './model.js?v=20261127-consistency';
+import { icon, render } from './view.js?v=20261127-consistency';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /** @type {any} */
-const state = { mes: '', data: null, request: 0, q: '', rol: '', banda: '', jornada: 8, view: 'matrix', page: 1, size: 30, detailResource: '' };
+const state = { mes: '', data: null, request: 0, q: '', rol: '', banda: '', person: '', category: '', columnFilters: new Map(), columnSort: null, jornada: 8, view: 'summary', page: 1, size: 30, detailResource: '' };
 /** @type {AbortController | null} */
 let current = null;
 const monthInput = /** @type {HTMLInputElement} */ (byId('ci-month'));
-const paint = () => render(byId('ci-content'), state, paint);
+const paint = () => { byId('ci-person').value = state.person; render(byId('ci-content'), state, paint); };
 
 /** @param {string} text @param {boolean} [error] */
 function message(text, error = false) {
@@ -21,6 +21,10 @@ function message(text, error = false) {
 }
 
 function fillFilters() {
+  const person = byId('ci-person');
+  person.replaceChildren(el('option',{value:'',text:'Todos los recursos'}),
+    ...state.data.personas.map(p=>p.nombre).sort((a,b)=>a.localeCompare(b,'es')).map(name=>el('option',{value:name,text:name})));
+  if (!state.data.personas.some(p=>p.nombre===state.person)) state.person='';
   monthInput.value = state.data.mes;
   byId('ci-monthchip').textContent = '▣ Mes ' + state.data.mes;
   for (const [field, id, title] of [['rol', 'ci-role', 'Todos los roles'], ['banda', 'ci-band', 'Todas las bandas']]) {
@@ -44,10 +48,11 @@ async function load() {
     if (!data || !data.ok) { message(data?.error || 'No se pudieron leer las hojas.', true); return; }
     state.data = data;
     state.mes = data.mes;
-    state.detailResource = '';
+    const requestedPerson = new URLSearchParams(location.search).get('persona');
+    state.detailResource = data.personas.some(p => p.nombre === requestedPerson) ? requestedPerson : '';
     fillFilters();
     paint();
-    message(`Mes ${data.mes} · Bandas/rol + Clockify · ${data.resumen.personas} personas vigentes` + (data.clockify_month ? ` · Sincronizado: ${new Date(data.clockify_month.synced_at).toLocaleString('es-MX')}` : ''));
+    message(`Mes ${data.mes} · Bandas/rol + Clockify · ${data.resumen.personas ?? data.personas.length} personas vigentes` + (data.clockify_month ? ` · Sincronizado: ${new Date(data.clockify_month.synced_at).toLocaleString('es-MX')}` : ''));
   } catch (error) {
     if (!signal.aborted && token === state.request) message(error instanceof Error ? error.message : String(error), true);
   }
@@ -69,10 +74,11 @@ byId('ci-jornada').addEventListener('change', (event) => {
   const value = Number(/** @type {HTMLInputElement} */ (event.target).value);
   if (value >= 1 && value <= 24) { state.jornada = value; paint(); }
 });
-for (const [id, property, event] of [['ci-search', 'q', 'input'], ['ci-role', 'rol', 'change'], ['ci-band', 'banda', 'change']]) {
+for (const [id, property, event] of [['ci-category','category','change'], ['ci-person','person','change'], ['ci-search', 'q', 'input'], ['ci-role', 'rol', 'change'], ['ci-band', 'banda', 'change']]) {
   byId(id).addEventListener(event, (event) => {
     state[property] = /** @type {HTMLInputElement} */ (event.target).value;
     state.page = 1;
+    state.detailResource = '';
     paint();
   });
 }
@@ -85,11 +91,20 @@ byId('ci-export').addEventListener('click', () => {
 });
 byId('ci-export-records')?.addEventListener('click', () => {
   if (!state.data) return;
-  const params = new URLSearchParams({ mes: state.mes, buscar: state.q, rol: state.rol, banda: state.banda });
+  const params = new URLSearchParams({ mes: state.mes, buscar: state.q, rol: state.rol, banda: state.banda, persona: state.person });
+  if (state.category || state.columnFilters.size) {
+    params.delete('persona'); // La selección exacta de filas ya contiene a la persona.
+    params.set('filas', JSON.stringify(selectedRows(state.data, state).map(r => [r.clockifyId || '', r.nombre, r.idProyecto])));
+  }
   location.assign('/operativa/capacidad-instalada/exportar/?' + params);
 });
 window.addEventListener('pagehide' , () => { state.request += 1; current?.abort(); });
 const requested = new URLSearchParams(location.search).get('mes');
+const params = new URLSearchParams(location.search);
+const categoryInput = byId('ci-category');
+categoryInput.value = params.get('categoria') || '';
+state.category = categoryInput.value;
+if (params.get('vista') === 'matriz' || state.category) state.view = 'matrix';
 const now = new Date();
 state.mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested || '') ? requested : now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
 monthInput.value = state.mes;

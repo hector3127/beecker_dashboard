@@ -68,3 +68,20 @@ test("IXS timeline preserves phase matching, markers, suspensions and bounds", (
     }
   });
 });
+
+
+test("Executive hours budget uses Azure hours and Clockify without estimated monetary costs",()=>{
+ const data={presupuesto:{budget:520,burn:274.21,consumoDisponible:true},kpisExtra:{costosDisponibles:false,costoEstimado:0,pctCumplimientoFinanciero:0}};
+ const before=plain(data);
+ const model=executiveModel(data,{hoursBudget:true});
+ assert.equal(Number(model.financial.toFixed(1)),52.7);
+ assert.ok(model.summaries[0][1].includes("52.7%"));
+ assert.deepEqual(data,before);
+ data.presupuesto.burn=0;
+ assert.equal(executiveModel(data,{hoursBudget:true}).financial,0);
+ data.presupuesto.consumoDisponible=false;
+ assert.ok(Number.isNaN(executiveModel(data,{hoursBudget:true}).financial));
+ data.presupuesto.consumoDisponible=true;
+ data.presupuesto.budget=0;
+ assert.ok(Number.isNaN(executiveModel(data,{hoursBudget:true}).financial));
+});

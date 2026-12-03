@@ -288,6 +288,7 @@ def test_project_loader_caches_and_reports_errors(monkeypatch):
     )
 
 
+@pytest.mark.django_db
 def test_facturability_loader_reads_gse_and_caches(monkeypatch):
     key = f"{FACTURABILITY_CACHE_PREFIX}2026-10"
     cache.delete(key)
@@ -310,6 +311,7 @@ def test_facturability_loader_reads_gse_and_caches(monkeypatch):
     cache.delete(key)
 
 
+@pytest.mark.django_db
 def test_facturability_loader_reports_errors_without_cache(monkeypatch):
     key = f"{FACTURABILITY_CACHE_PREFIX}2026-09"
     cache.delete(key)
@@ -326,6 +328,7 @@ def test_facturability_loader_reports_errors_without_cache(monkeypatch):
     assert cache.get(key) is None
 
 
+@pytest.mark.django_db
 def test_facturability_keeps_gse_data_without_capacity_roster(monkeypatch):
     key = f"{FACTURABILITY_CACHE_PREFIX}2026-01"
     cache.delete(key)
@@ -357,6 +360,7 @@ def test_facturability_keeps_gse_data_without_capacity_roster(monkeypatch):
         cache.delete(key)
 
 
+@pytest.mark.django_db
 def test_facturability_applies_bands_roster_without_capacity_loader(
     monkeypatch,
 ):

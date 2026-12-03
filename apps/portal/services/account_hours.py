@@ -112,7 +112,14 @@ def load_account_hours(
             "Elige fechas válidas, hasta hoy y de hasta tres años."
         )
     first_month, last_month = first.replace(day=1), last.replace(day=1)
-    reader = reader or build_sheet_repository()
+    if reader is None:
+        from apps.portal.services import operational_results
+
+        reader = (
+            operational_results.reader()
+            if operational_results.enabled()
+            else build_sheet_repository()
+        )
     catalog: dict[str, Any] = {}
     for selected_year in range(first.year, last.year + 1):
         for key, item in project_catalog(reader, selected_year).items():

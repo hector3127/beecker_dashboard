@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from core.exceptions import DashboardError
-from core.integrations.claude_client import ClaudeClient
+from core.integrations.ai_client import AiClient
 from core.sheets import sheet_names
 from core.sheets.protocols import SheetReader, SheetWriter
 from core.utils.cell_types import CellValue
@@ -20,7 +20,7 @@ from core.utils.js_values import js_json, js_len, js_number, js_slice, js_str
 """BKD.080.010 - IA AER: piezas comunes
 Equivale a _aeriText(), _aeriValidateProject(), _aeriSnapshot() y
 _aeriCachedKey(): valida que el proyecto sea AER/T&M, arma el contexto
-reducido (lista blanca de campos) y la llave de cache de Claude.
+reducido (lista blanca de campos) y la llave de cache de Gemini.
 """
 
 JsonObject = dict[str, Any]
@@ -60,14 +60,14 @@ class CacheStore(Protocol):
 
 @dataclass(slots=True)
 class AerAiContext:
-    """Hojas, Claude, cache, reloj y Drive de la IA AER."""
+    """Hojas, Gemini, cache, reloj y Drive de la IA AER."""
 
     reader: SheetReader
     writer: SheetWriter
     now: datetime
     api_key: str
     model: str
-    build_client: Callable[[], ClaudeClient]
+    build_client: Callable[[], AiClient]
     cache: CacheStore
     new_uid: Callable[[], str]
     drive: Any = None

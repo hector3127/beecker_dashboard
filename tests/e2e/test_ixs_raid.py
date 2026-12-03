@@ -157,12 +157,15 @@ def test_reads_by_api_and_sync_forces_the_source(portal, raid, fixed_day):
     requests = []
     portal.on("request", lambda request: requests.append(request.url))
     open_raid(portal)
-    assert calls == [("AMK.008", False)]
+    # Ejecutivo also loads the registry for its registered follow-up summary.
+    assert calls and all(call == ("AMK.008", False) for call in calls)
+    before_sync = len(calls)
     portal.get_by_role("button", name="Sincronizar").click()
     expect(portal.locator("#ixs-raid-notice")).to_contain_text(
         "Origen: Azure DevOps"
     )
     assert calls[-1] == ("AMK.008", True)
+    assert len(calls) == before_sync + 1
     assert not any("ixsRaidListarProyecto" in url for url in requests)
     assert any("/raid-registro/" in url for url in requests)
 

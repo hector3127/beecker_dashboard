@@ -77,7 +77,6 @@ def test_each_tab_uses_external_events_and_original_load_order(
             "Ejecutivo",
             "Planeación",
             "Esfuerzo",
-            "Recursos",
             "Gestión RAID",
             "Acciones",
             "Cliente",
@@ -101,6 +100,12 @@ def test_each_tab_uses_external_events_and_original_load_order(
         portal.evaluate("aerCambiarTab('minutas')")
         assert portal.evaluate("aerTabActual") == "ia"
         expect(nav.locator("button.active")).to_have_text("✦ IA")
+    else:
+        expect(
+            nav.get_by_role("button", name="Recursos", exact=True)
+        ).to_have_count(0)
+        portal.evaluate("beeIxsRuntime.select('recursos')")
+        expect(nav.locator("button.active")).to_have_text("Esfuerzo")
     assert nav.locator("[onclick]").count() == 0
 
 
@@ -112,7 +117,7 @@ def test_refresh_preserves_family_tab_behavior_and_api(
     enter(portal, data)
     isolate_panes(portal, family)
     portal.locator(".aer-tabs, .ixs-nav").get_by_role(
-        "button", name="Recursos", exact=True
+        "button", name="Recursos" if family == "aer" else "Esfuerzo", exact=True
     ).click()
     calls = []
     resource = "aer" if family == "aer" else "ejecutivo"

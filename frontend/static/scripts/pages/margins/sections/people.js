@@ -39,7 +39,7 @@ function groupTable(group) {
   const people = group.people || [];
   return [
     el('h4', { text: text(group.label) }),
-    el('div', { style: { overflow: 'auto' } }, el('table', {}, head, ...people.map(personRow))),
+    el('div', { class: 'scroll' }, el('table', {}, head, ...people.map(personRow))),
     ...(people.length ? [] : [el('p', { text: 'Sin registros disponibles para este ID y periodo.' })]),
   ];
 }
@@ -63,14 +63,30 @@ export function bindPeople(root, period) {
           ...period(),
           id: details.dataset.project,
           nombre: details.dataset.account,
+          oportunidad: details.dataset.opportunity,
         });
         const sprints = data.sprints || [];
         const groups = sprints.some((/** @type {any} */ g) => /^(S[0-9]|CR)/i.test(g.label))
           ? sprints
           : [{ label: 'Personas', people: data.people || [] }];
+        const evidence = data.filter_evidence;
+        const criteria = evidence?.criterion ? [el('details',{class:'opportunity-filter-evidence'},
+          el('summary',{text:'Ver BOT, tareas y tags considerados'}),
+          el('p',{text:`Criterio: ${evidence.criterion}${evidence.market ? ' · '+evidence.market : ''}`}),
+          el('p',{text:'BOT utilizados: '+(evidence.bots?.join(', ') || 'Ninguno en los registros asignados')}),
+          el('p',{text:'Filtro por tag: ninguno; la selección ROC usa BOT/tarea y mercado.'}),
+          el('p',{text:'Tags encontrados (informativos): '+(evidence.tags?.join(', ') || (evidence.tags_available ? 'Sin tags en estos registros' : 'No disponibles en este corte'))}),
+          el('ul',{},...(evidence.tasks || []).map(task=>el('li',{text:task})))
+        )] : [];
         content.replaceChildren(
-          el('p', { text: `Clockify: ${data.id} · ${data.scope_start || ''} a ${data.scope_end || ''}` }),
-          ...groups.flatMap(groupTable),
+          el('p', { text: `Clockify: ${data.clockify_id || data.id} · ${data.scope_start || ''}${data.scope_end ? ' a '+data.scope_end : ''}` }),
+          ...(data.scope_months?.length ? [el('p',{text:'Meses exclusivos según DataRevenue G: '+data.scope_months.join(', ')})] : []),
+          ...(data.overlap_months?.length ? [el('p',{text:'Meses superpuestos pendientes, sin horas asignadas: '+data.overlap_months.join(', ')})] : []),
+          ...(evidence?.criterion ? [el('p',{class:'roc-selection-summary',text:`ROC · BOT: ${evidence.bots?.join(', ') || 'sin registros asignados'}${evidence.market ? ' · Mercado: '+evidence.market : ''} · Filtro por tag: ninguno`})] : []),
+          ...criteria,
+          ...(data.overlap_months?.length && !(data.people || []).length
+              ? [el('p',{text:'Sin horas asignadas a esta oportunidad: los meses coinciden con otras oportunidades.'})]
+              : groups.flatMap(groupTable)),
         );
         loaded = true;
       } catch (error) {

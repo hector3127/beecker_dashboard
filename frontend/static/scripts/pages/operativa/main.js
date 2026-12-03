@@ -1,4 +1,4 @@
-import { capacityState } from './capacity_state.js?v=20261101';
+import { capacityState } from './capacity_state.js?v=20261123-review';
 // @ts-check
 // Operativa: pinta el ultimo corte y despues refresca por bloques, como la
 // pantalla anterior: primero proyectos y estados; luego, en paralelo, EVA-04,
@@ -8,12 +8,15 @@ import { readParams, writeParams } from '#app/data/url-state.js';
 import { el } from '#app/lib/dom.js';
 import { formatDateTime } from '#app/lib/format.js';
 import { slugify } from '#app/lib/slug.js';
-import { renderBilling } from './sections/billing.js?v=20261118-installed-months';
-import { renderCapacity } from './sections/capacity.js?v=capacity-audit';
-import { renderEva } from './sections/eva.js';
-import { renderHealth } from './sections/health.js?v=20261118-compact-hours';
-import { renderManagers } from './sections/managers.js?v=20261118-manager-renewals';
-import { renderMetrics } from './sections/metrics.js?v=20261118-compact-hours';
+import { renderBilling } from './sections/billing.js?v=20261127-loading';
+import { renderCapacity } from './sections/capacity.js?v=20261127-loading';
+import { renderEva } from './sections/eva.js?v=20261124-hover';
+import { renderHealth } from './sections/health.js?v=20261123-review';
+import { renderManagers } from './sections/managers.js?v=20261123-review';
+import { renderMetrics } from './sections/metrics.js?v=20261123-review';
+import { renderRocCapacity } from './sections/roc_capacity_view.js?v=20261127-roc-cqt';
+import { renderRoc } from './sections/roc.js?v=20261127-roc-clean';
+import { loadingSection } from './sections/loading.js?v=20261127-sections';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -39,6 +42,35 @@ const regions = {
   client: /** @type {HTMLSelectElement} */ (byId('ops-client')),
 };
 
+const initialRegions = [
+  [regions.metrics, 'Cargando resumen…'],
+  [regions.health, 'Cargando portafolio…'],
+  [regions.managers, 'Cargando delivery managers…'],
+  [regions.eva, 'Cargando EVA…'],
+  [regions.billing, 'Cargando facturabilidad…'],
+  [regions.capacity, 'Cargando capacidad…'],
+  [byId('ops-capacity-details'), 'Cargando horas…'],
+];
+
+function showInitialLoading() {
+  for (const [region, label] of initialRegions) {
+    const heading = region.querySelector('.ops-head');
+    region.setAttribute('aria-busy', 'true');
+    region.replaceChildren(...(heading ? [heading] : []), loadingSection(label));
+  }
+}
+
+function finishInitialLoading(failed = false) {
+  for (const [region] of initialRegions) {
+    region.setAttribute('aria-busy', 'false');
+    for (const placeholder of region.querySelectorAll('.ops-section-loading')) {
+      if (failed) {
+        placeholder.replaceWith(el('p', {class: 'ops-muted', text: 'No se pudo cargar esta sección.'}));
+      } else placeholder.remove();
+    }
+  }
+}
+
 /** Ultimo corte combinado de la API; null mientras llega el primero. @type {any} */
 let view = null;
 const capacityMonth = /** @type {HTMLInputElement} */ (byId('ops-capacity-select'));
@@ -53,13 +85,16 @@ async function loadCapacityMonth() {
   capacityMonth.value = month;
   writeParams({ mes_capacidad: month }, { push: false });
   const mine = ++capacityRequest;
-  renderCapacity(regions.capacity, monthlyCapacity.get(month) || {month, loading:true});
+  const roc = view.filters.service === 'ROC';
+  const key = (roc ? 'ROC:' : 'team:') + month;
+  const render = roc ? renderRocCapacity : renderCapacity;
+  render(regions.capacity, monthlyCapacity.get(key) || {month, loading:true});
   try {
-    const answer = await get('screens/operativa/datos/', {bloque:'capacidad',mes:month}, false);
-    monthlyCapacity.set(month, answer.data.capacity);
+    const answer = await get('screens/operativa/datos/', {bloque:'capacidad',mes:month,...(roc ? {equipo:'ROC'} : {})}, false);
+    monthlyCapacity.set(key, roc ? answer.data.roc_capacity : answer.data.capacity);
     if (mine === capacityRequest) renderAll();
   } catch (error) {
-    if (mine === capacityRequest) renderCapacity(regions.capacity, {
+    if (mine === capacityRequest && roc === (view.filters.service === 'ROC')) render(regions.capacity, {
       month, error: error instanceof Error ? error.message : 'No se pudo cargar la capacidad.'
     });
   }
@@ -118,6 +153,7 @@ function renderAlerts() {
 
 /** @param {HTMLSelectElement} select @param {string[]} options @param {string} selected @param {string} all */
 function fillSelect(select, options, selected, all) {
+  if (!select) return;
   const names = selected && !options.includes(selected) ? [selected, ...options] : options;
   select.replaceChildren(
     el('option', { value: '', text: all }),
@@ -128,12 +164,12 @@ function fillSelect(select, options, selected, all) {
 
 function renderFilters() {
   const { service, client } = view.filters;
-  fillSelect(regions.service, view.options.services, service, 'Todos los servicios');
+  fillSelect(regions.service, [...new Set([...view.options.services, 'ROC'])], service, 'Todos los servicios');
   fillSelect(regions.client, view.options.clients, client, 'Todas las cuentas');
   renderSinglePickers();
 }
 
-const singlePickers = [regions.service, regions.client].map(select => {
+const singlePickers = [regions.service, regions.client].filter(Boolean).map(select => {
   const label = select.parentElement;
   const panel = el('div', {class: 'ops-project-panel ops-single-options'});
   const value = el('span', {class: 'ops-single-value'});
@@ -220,33 +256,56 @@ function renderProjectInsights() {
           ...(view.investment.complete && rows.length
             ? rows.map(([id, hours]) => el('div', {class: 'ops-investment-row'},
               projectLink(projects.find(p => p.id === id) ?? {id, name: id}),
-              el('b', {text: Number(hours[kind].toFixed(2)) + ' h'})))
+              el('b', {text: Math.round(hours[kind]).toLocaleString('en-US') + ' h'})))
             : [el('p', {text: view.investment.complete ? 'Sin horas con esta etiqueta para los filtros seleccionados.' : 'Detalle pendiente de consulta.'})])))));
   }
 }
 
 function renderAll() {
+  finishInitialLoading();
   renderAlerts();
   renderFilters();
   regions.cut.textContent = view.loaded_at ? `Datos al ${formatDateTime(view.loaded_at, ', ')}` : 'Sin fecha de actualización';
+  byId('ops-roc-summary-period').hidden = view.filters.service !== 'ROC';
   renderMetrics(regions.metrics, view);
   renderHealth(regions.health, view);
+  regions.health.classList.toggle('ops-roc-report', view.filters.service === 'ROC');
+  regions.health.setAttribute('aria-label', view.filters.service === 'ROC' ? 'Seguimiento ROC' : 'Avance del portafolio');
+  if (view.filters.service === 'ROC') renderRoc(regions.metrics, regions.health, view);
   renderProjectInsights();
-  renderManagers(regions.managers, view, urls);
+  regions.managers.hidden = view.filters.service === 'ROC';
+  if (!regions.managers.hidden) renderManagers(regions.managers, view, urls);
   renderEva(regions.eva, view, urls);
+  const roc = view.filters.service === 'ROC';
+  const capacityTitle = byId('ops-capacity-title');
+  capacityTitle.textContent = roc ? 'Capacidad ROC' : 'Capacidad del equipo';
   capacityMonth.disabled = view.restricted;
-  if (!capacitySelection && view.capacity?.month) capacityMonth.value = view.capacity.month;
+  capacityMonth.setAttribute('aria-label', roc ? 'Mes de capacidad ROC' : 'Mes de capacidad del equipo');
+  const defaultMonth = roc ? view.eva?.eva4?.team_month?.month : view.capacity?.month;
+  if (!capacitySelection && defaultMonth) capacityMonth.value = defaultMonth;
   else if (capacitySelection) capacityMonth.value = capacitySelection;
   const chosen = Boolean(capacitySelection);
-  renderCapacity(regions.capacity, view.restricted ? null : chosen
-    ? monthlyCapacity.get(capacitySelection) || {month:capacitySelection,loading:true}
-    : view.capacity);
+  const capacityData = chosen
+    ? monthlyCapacity.get((roc ? 'ROC:' : 'team:')+capacitySelection)
+      || (roc && view.eva?.eva4?.team_month?.month === capacitySelection ? view.eva.eva4.team_month : {month:capacitySelection,loading:true})
+    : roc ? view.eva?.eva4?.team_month || {loading:true} : view.capacity;
+  (roc ? renderRocCapacity : renderCapacity)(regions.capacity, view.restricted ? null : capacityData);
   const detailLink = document.querySelector('.capacity-detail-link');
-  if (detailLink && capacityMonth.value) {
-    const target = new URL(detailLink.href);
-    target.searchParams.set('mes',capacityMonth.value);
+  if (detailLink) {
+    const target = new URL(roc ? '/operativa/capacidad-roc/' : '/capacidad-instalada/', location.origin);
+    if (capacityMonth.value) target.searchParams.set('mes',capacityMonth.value);
     detailLink.href = target.toString();
+    detailLink.textContent = roc ? 'Ver capacidad ROC →' : 'Ver capacidad instalada →';
   }
+  const rocBilling = view.filters.service === 'ROC';
+  byId('ops-support-title').textContent = rocBilling ? 'Facturabilidad ROC' : 'Facturabilidad';
+  document.querySelectorAll('.ops-billing-section .ops-links a').forEach((link, index) => {
+    const url = new URL(link.href);
+    if (rocBilling) {url.searchParams.set('roles','1');url.searchParams.set('rol','ROC');}
+    else {url.searchParams.delete('roles');url.searchParams.delete('rol');}
+    link.href = url.href;
+    link.hidden = rocBilling && index > 1;
+  });
   renderBilling(regions.billing, { ...billing, restricted: view.restricted });
 }
 
@@ -255,6 +314,12 @@ function renderAll() {
 /** La base trae todo, salvo lo que decide el primer corte. @param {any} next */
 function mergeBase(next) {
   const capacity = capacityState(view?.capacity, next.capacity, next.restricted);
+  const oldRoc = view?.eva?.eva4;
+  const newRoc = next.eva?.eva4;
+  if (!next.restricted && oldRoc?.report?.available && !newRoc?.report?.available
+      && oldRoc.report.month === newRoc?.team_month?.month) {
+    next = {...next, eva:{...next.eva, eva4:{...newRoc, report:oldRoc.report}}};
+  }
   view = { ...next, capacity, pending_blocks: view.pending_blocks, async: view.async, billing_fresh: view.billing_fresh };
 }
 
@@ -350,7 +415,7 @@ async function refreshBilling(force) {
   const mine = run;
   regions.billing.setAttribute('aria-busy', 'true');
   try {
-    const answer = await get('screens/operativa/facturabilidad/', force ? { actualizar: 1 } : {}, false);
+    const answer = await get('screens/operativa/facturabilidad/', {...(force ? {actualizar:1} : {}), ...(filters().servicio === 'ROC' ? {equipo:'ROC'} : {})}, false);
     if (mine !== run) return;
     billing = { restricted: false, data: answer.data, failed: false };
     renderBilling(regions.billing, { ...billing, restricted: false });
@@ -358,7 +423,16 @@ async function refreshBilling(force) {
   } catch (error) {
     if (mine === run && !billing.data) {
       billing = { ...billing, failed: true };
-      renderBilling(regions.billing, { ...billing, restricted: view.restricted });
+      const rocBilling = view.filters.service === 'ROC';
+  byId('ops-support-title').textContent = rocBilling ? 'Facturabilidad ROC' : 'Facturabilidad';
+  document.querySelectorAll('.ops-billing-section .ops-links a').forEach((link, index) => {
+    const url = new URL(link.href);
+    if (rocBilling) {url.searchParams.set('roles','1');url.searchParams.set('rol','ROC');}
+    else {url.searchParams.delete('roles');url.searchParams.delete('rol');}
+    link.href = url.href;
+    link.hidden = rocBilling && index > 1;
+  });
+  renderBilling(regions.billing, { ...billing, restricted: view.restricted });
     }
     throw error;
   } finally {
@@ -400,17 +474,19 @@ async function start() {
   const mine = run;
   refreshing = false;
   billing = { restricted: false, data: null, failed: false };
+  if (!view) showInitialLoading();
   status('Calculando indicadores…');
   try {
     const answer = await get('screens/operativa/', {});
     if (mine !== run) return;
     view = { ...answer.data, capacity: capacityState(view?.capacity, answer.data.capacity, answer.data.restricted) };
     // El ultimo corte de facturabilidad se pinta ya; abajo se decide si se renueva.
-    if (view.billing) billing = { restricted: false, data: view.billing, failed: false };
+    if (view.billing) billing = { restricted: false, data: {...view.billing, ...(filters().servicio === 'ROC' ? {team:'ROC'} : {})}, failed: false };
     renderAll();
     if (capacitySelection) loadCapacityMonth();
   } catch (error) {
     if (mine !== run) return;
+    if (!view) finishInitialLoading(true);
     status('');
     regions.alerts.replaceChildren(
       el(
@@ -438,7 +514,7 @@ regions.service.addEventListener('change', () => {
   start();
 });
 
-regions.client.addEventListener('change', () => {
+regions.client?.addEventListener('change', () => {
   const name = regions.client.value;
   if (!name) {
     writeParams({ cuenta: null }, { push: true });

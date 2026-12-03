@@ -19,7 +19,7 @@ from apps.daily.services.ixs_store import (
     write_lock,
 )
 from core.exceptions import DashboardError
-from core.integrations.claude_client import text_blocks
+from core.integrations.ai_client import text_blocks
 from core.utils.cell_types import CellValue
 from core.utils.dates import to_datetime, to_local_naive
 from core.utils.js_values import (
@@ -34,7 +34,7 @@ from core.utils.js_values import (
 """BKD.070.022 - IA de la vista IXS
 Equivale a ixsIAClaude_(), ixsIAAnalizar(), ixsIAPreguntar(),
 ixsIAAnalisisLeer(), ixsIAMemoriaLeer(), ixsIAMemoriaActualizar(),
-ixsIAMinutasLeer() e ixsIAMinutaGuardar(). Claude solo recibe hechos con
+ixsIAMinutasLeer() e ixsIAMinutaGuardar(). Gemini solo recibe hechos con
 identificador y cada afirmacion de su respuesta debe citarlos.
 """
 
@@ -221,7 +221,7 @@ def ask_project(
     Pregunta o analisis con hechos verificables (ixsIAClaude_).
 
     Args:
-        settings: Configuracion de Claude.
+        settings: Configuracion de Gemini.
         project: ID del proyecto.
         context: Contexto del panel.
         question: Pregunta (vacia para el analisis).
@@ -231,13 +231,13 @@ def ask_project(
         {"ok", "texto"} o {"ok", "analisis", "evidencias"} con "modelo".
 
     Raises:
-        DashboardError: Si no hay conexion con Claude.
-        ValueError: Si Claude responde algo que no es JSON.
+        DashboardError: Si no hay conexion con Gemini.
+        ValueError: Si Gemini responde algo que no es JSON.
     """
     if not settings.api_key:
         return {
             "ok": False,
-            "error": "Configura tu API key de Claude en Configuración para "
+            "error": "Configura tu API key de Gemini en Configuración para "
             "usar IA.",
         }
 
@@ -266,7 +266,7 @@ def ask_project(
     if response.status_code >= 300:
         return {
             "ok": False,
-            "error": f"Claude respondió {response.status_code}: "
+            "error": f"Gemini respondió {response.status_code}: "
             f"{js_slice(response.body, 0, 180)}",
         }
 
@@ -274,7 +274,7 @@ def ask_project(
     text = "\n".join(text_blocks(data))
 
     if not text:
-        return {"ok": False, "error": "Claude no devolvió texto."}
+        return {"ok": False, "error": "Gemini no devolvió texto."}
 
     if not wants_json:
         return answer_result(settings, text, selected)
@@ -421,7 +421,7 @@ def analyze_project(
     Analisis del proyecto con cache de 6 horas (ixsIAAnalizar).
 
     Args:
-        settings: Configuracion de Claude (su store es la cache).
+        settings: Configuracion de Gemini (su store es la cache).
         store: Hojas de la vista (guarda el ultimo analisis).
         request: ID, contexto y forzar.
 
@@ -434,7 +434,7 @@ def analyze_project(
     if not project:
         return {"ok": False, "error": "Datos del proyecto inválidos."}
 
-    key = analysis_cache_key(project, context)
+    key = settings.model + ":" + analysis_cache_key(project, context)
 
     if not force:
         cached = settings.store.get(key)
@@ -470,7 +470,7 @@ def ask_question(
     Pregunta libre sobre el proyecto (ixsIAPreguntar).
 
     Args:
-        settings: Configuracion de Claude.
+        settings: Configuracion de Gemini.
         request: ID, contexto y pregunta (minimo 5 caracteres).
 
     Returns:

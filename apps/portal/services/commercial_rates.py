@@ -36,6 +36,13 @@ def validate_rates(payload: Any, today: Any) -> Any:
 
 def load_rates(today: Any) -> Any:
     """Carga cotizaciones USD del mes con cache corta."""
+    from apps.portal.services import financial_results
+
+    if financial_results.enabled():
+        from apps.portal.services.capacity_cutoff import source_date
+        from apps.portal.services.commercial_prepared import stored_rates
+
+        return stored_rates(source_date())
     key = "commercial:usd-rates:" + today.isoformat()
     value = cache.get(key)
     if value:

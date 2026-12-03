@@ -46,7 +46,7 @@ def test_period_roles_tabs_and_return(portal, facturability, screen):
     portal.goto(portal.base + BASE + screen + "?mes=2026-02")
     assert portal.locator("main").count() == 1
     assert portal.locator("main style, main script").count() == 0
-    expect(portal.locator(".tabs .on")).to_be_visible()
+    expect(portal.locator(".tabs .on").first).to_be_visible()
     portal.locator(".mf .rf summary").click()
     for checkbox in portal.locator('input[name="rol"]').all():
         checkbox.uncheck()
@@ -399,3 +399,66 @@ def test_specialty_range_fits_three_months_and_shows_deficit(
     expect(
         portal.locator("#specialty-summary th[scope=colgroup]")
     ).to_have_count(0)
+
+
+@pytest.mark.parametrize("screen", ["", "especialidad/"])
+def test_roc_area_is_mutually_exclusive(portal, facturability, screen):
+    errors = []
+    portal.on("pageerror", lambda error: errors.append(str(error)))
+    portal.goto(portal.base + BASE + screen + "?mes=2026-02")
+    portal.locator(".mf .rf summary").click()
+    roc = portal.locator('input[name="rol"][value="ROC"]')
+    qa = portal.locator('input[name="rol"][value="QA"]')
+    expect(portal.locator("details.rf")).to_have_attribute(
+        "data-roc-exclusive", "true"
+    )
+    roc.check()
+    assert portal.locator('input[name="rol"]:checked').count() == 1
+    expect(qa).not_to_be_checked()
+    qa.check()
+    expect(roc).not_to_be_checked()
+    roc.check()
+    portal.get_by_role("button", name="Aplicar", exact=True).click()
+    expect(roc).to_be_checked()
+    assert portal.locator('input[name="rol"]:checked').count() == 1
+    assert "rol=ROC" in portal.url
+    assert not errors
+
+
+def test_area_picker_presentation_and_roc_exclusivity(portal, facturability):
+    from tests.e2e.conftest import watch
+
+    problems = watch(portal)
+    portal.goto(portal.base + BASE + "?mes=2026-02")
+    expect(portal.locator(".tabs")).not_to_contain_text(
+        "Facturabilidad por área"
+    )
+    expect(portal.locator(".capacity-exclusions")).to_have_count(0)
+    picker = portal.locator("details.role-filter")
+    picker.locator("summary").click()
+    expect(picker.locator(".role-filter-panel")).to_be_visible()
+    roc = picker.locator('input[name="rol"][value="ROC"]')
+    roc.check()
+    expect(picker.locator('input[name="rol"]:checked')).to_have_count(1)
+    picker.locator('input[name="rol"][value="DEV"]').check()
+    expect(roc).not_to_be_checked()
+    portal.locator(".billability-filterbar").screenshot(
+        path="tmp/billability-area-picker.png"
+    )
+    picker.locator(".role-filter-panel").screenshot(path="tmp/billability-area-panel.png")
+    picker.locator('input[name="rol"][value="DEV"]').press("Escape")
+    expect(picker).not_to_have_attribute("open", "")
+    portal.set_viewport_size({"width": 390, "height": 844})
+    picker.locator("summary").click()
+    expect(picker.locator(".role-filter-panel")).to_be_visible()
+    assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    portal.locator(".billability-filterbar").screenshot(
+        path="tmp/billability-area-picker-mobile.png"
+    )
+    picker.locator(".role-filter-panel").screenshot(path="tmp/billability-area-panel-mobile.png")
+    roc.check()
+    picker.get_by_role("button", name="Aplicar", exact=True).click()
+    portal.wait_for_url("**roles=1*")
+    assert "rol=ROC" in portal.url and "mes=2026-02" in portal.url
+    expect(portal.locator('input[name="rol"]:checked')).to_have_count(1)
+    assert not problems

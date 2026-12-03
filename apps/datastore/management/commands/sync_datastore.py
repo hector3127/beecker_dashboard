@@ -89,6 +89,11 @@ class Command(BaseCommand):
         parser.add_argument("--desde", help="Carga inicial desde AAAA-MM.")
         parser.add_argument("--hasta", help="Ultimo mes de la carga inicial.")
         parser.add_argument(
+            "--sin-preparar",
+            action="store_true",
+            help="Guarda fuentes; sync_dashboard prepara una vez al final.",
+        )
+        parser.add_argument(
             "--sin-verificar",
             action="store_true",
             help="Omite la comparacion de totales con el reporte resumido.",
@@ -189,6 +194,16 @@ class Command(BaseCommand):
                     )
                     continue
                 failures.extend(runners[step]())
+        from apps.portal.services.prepared_refresh import refresh
+
+        if not options["sin_preparar"]:
+            failures.extend(
+                refresh(
+                    lambda area, message: self.stdout.write(
+                        f"{area}: {message}"
+                    )
+                )
+            )
         if failures:
             raise CommandError("\n".join(failures))
 
@@ -217,16 +232,32 @@ class Command(BaseCommand):
 
     def sync_read_sources(self, options: dict[str, Any]) -> list[str]:
         """Guarda fuentes completas sin ignorar --sin-azure."""
+        from apps.portal.services import operational_results
+
+        failures: list[str] = []
         try:
             call_command(
                 "sync_read_sources",
                 fuente="clockify" if options["sin_azure"] else "todas",
+                known_tasks=operational_results.enabled(),
                 stdout=self.stdout,
                 stderr=self.stderr,
             )
         except (CommandError, DashboardError) as error:
-            return [f"Lecturas: {error}"]
-        return []
+            failures.append(f"Lecturas: {error}")
+        from apps.portal.services import financial_results
+
+        if financial_results.enabled():
+            try:
+                call_command(
+                    "sync_commercial_rates",
+                    apply=True,
+                    stdout=self.stdout,
+                    stderr=self.stderr,
+                )
+            except CommandError as error:
+                failures.append(f"Cotización comercial: {error}")
+        return failures
 
     def sync_azure_projects(self) -> list[str]:
         """

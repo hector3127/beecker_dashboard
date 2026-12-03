@@ -6,7 +6,7 @@ import {
   parsePlanText,
   planningModel,
 } from "./aer_planning_model.js";
-import { renderPlanning } from "./aer_planning_view.js";
+import { renderPlanning } from "./aer_planning_view.js?v=20261127-aer-refresh";
 import {
   openPlan,
   openVacation,

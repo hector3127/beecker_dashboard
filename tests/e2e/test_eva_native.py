@@ -128,6 +128,7 @@ def test_automatic_hours_note_on_receiving_project(
         source=first.source, project_id="AMK.012_S2", scope="S2", row=second
     )
     source = first.source
+    source.payload = source.resolved_payload()
     source.payload["summary"]["eva_evidence"] = {
         "observed_date": native_site.cut.isoformat(),
         "clockify": {"provider": [native_fixtures.entry(task="")]},
@@ -181,7 +182,7 @@ def test_cut_form_works_without_javascript_while_extraction_runs(
     )
     run.metrics = {"kind": "summary_inventory"}
     run.save()
-    source.payload = original.source.payload
+    source.payload = original.source.resolved_payload()
     source.save()
     EvaExtraction.objects.create(
         cut=native_site.cut,

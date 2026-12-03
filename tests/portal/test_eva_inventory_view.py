@@ -148,6 +148,7 @@ def test_overdue_project_depends_on_epics_not_finish(
     from apps.portal.services.summary_eva_metrics import enrich
 
     source = inventory.evaazuresource_set.get(azure_id="one")
+    source.payload = source.resolved_payload()
     block = source.evascopesnapshot_set.get(scope="S2")
     rows = [block.row]
     cut = date(2026, 6, 23)

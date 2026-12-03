@@ -2,8 +2,8 @@
 export function hoursText(value) {
   const hours = Number(value || 0);
   return (
-    (Math.round(hours * 100) / 100).toLocaleString("es-MX", {
-      maximumFractionDigits: 2,
+    hours.toLocaleString("es-MX", {
+      maximumFractionDigits: 0,
     }) + " h"
   );
 }

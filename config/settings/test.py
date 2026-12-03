@@ -22,6 +22,9 @@ GOOGLE_SPREADSHEET_ID = "spreadsheet-de-pruebas"
 
 TIME_ENTRY_SOURCE = "sheet"
 
+FINANCIAL_PREPARED_ENABLED = False
+OPERATIONAL_PREPARED_ENABLED = False
+
 # Las pruebas leen datos distintos en cada caso: sin cache de hojas.
 SHEETS_READ_CACHE_SECONDS = 0
 
@@ -37,3 +40,6 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.AllowAny",
     ],
 }
+
+# Un corte manual local no debe afectar las fechas de los fixtures.
+OPERATIONS_CAPACITY_CUTOFF = ""

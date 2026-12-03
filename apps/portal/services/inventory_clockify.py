@@ -22,6 +22,45 @@ CLOCK_ID = re.compile(
 )
 
 
+def bind_project(row: Json, projects: list[Any]) -> bool:
+    """Vincula sólo una identidad exacta y un rango válido; no suma horas."""
+    wanted = row["business_base"] + (
+        f"_{row['scope']}" if row["scope"] not in {"", "BASE"} else ""
+    )
+    exact = [
+        p
+        for p in projects
+        if (m := CLOCK_ID.match(p.name.strip()))
+        and m[1].upper()
+        in {
+            wanted,
+            row["idProyecto"],
+            f"{row['business_base']}_{row['summary_scope']}",
+        }
+    ]
+    if not exact:
+        exact = [
+            p
+            for p in projects
+            if (m := CLOCK_ID.match(p.name.strip()))
+            and m[1].upper() == row["business_base"]
+        ]
+    if (
+        len(exact) != 1
+        or not row["scope"]
+        or not row["fechaInicio"]
+        or not row["fechaFin"]
+        or row["fechaInicio"] > row["fechaFin"]
+    ):
+        return False
+    row["clockify_project_id"] = exact[0].project_id
+    match = CLOCK_ID.match(exact[0].name.strip())
+    row["clockify_dedicated_scope"] = bool(
+        match and match[1].upper() != row["business_base"]
+    )
+    return True
+
+
 def extract_hours(
     data: Json,
     projects: list[Any],
@@ -38,45 +77,14 @@ def extract_hours(
     ]
     groups: dict[str, list[Json]] = {}
     for row in rows:
-        wanted = row["business_base"] + (
-            f"_{row['scope']}" if row["scope"] not in {"", "BASE"} else ""
-        )
-        exact = [
-            p
-            for p in projects
-            if (m := CLOCK_ID.match(p.name.strip()))
-            and m[1].upper()
-            in {
-                wanted,
-                row["idProyecto"],
-                f"{row['business_base']}_{row['summary_scope']}",
-            }
-        ]
-        if not exact:
-            exact = [
-                p
-                for p in projects
-                if (m := CLOCK_ID.match(p.name.strip()))
-                and m[1].upper() == row["business_base"]
-            ]
-        if (
-            len(exact) != 1
-            or not row["scope"]
-            or not row["fechaInicio"]
-            or not row["fechaFin"]
-            or row["fechaInicio"] > row["fechaFin"]
-        ):
+        if not bind_project(row, projects):
             row["source_issues"].append("clockify_mapping_or_range_pending")
             continue
-        row["clockify_project_id"] = exact[0].project_id
-        provider_match = CLOCK_ID.match(exact[0].name.strip())
-        row["clockify_dedicated_scope"] = bool(
-            provider_match and provider_match[1].upper() != row["business_base"]
-        )
-        groups.setdefault(exact[0].project_id, []).append(row)
+        groups.setdefault(row["clockify_project_id"], []).append(row)
     requests, local_months = 0, 0
     evidence: dict[str, list[Json]] = {}
     failures = []
+    local_fallbacks = []
     client = ClockifyClient(settings.CLOCKIFY_API_KEY)
     for provider, selected in groups.items():
         start = min(date.fromisoformat(r["fechaInicio"]) for r in selected)
@@ -92,15 +100,36 @@ def extract_hours(
                 )
                 local = read_month_rows(provider, month, synced)
                 if local is None:
-                    fetched, count = client.fetch_detailed_report_counted(
-                        workspace,
-                        provider,
-                        max(start, month),
-                        min(end, finish),
-                        REPORT_TIMEZONE,
-                    )
-                    requests += count
-                    entries.extend(fetched)
+                    try:
+                        fetched, count = client.fetch_detailed_report_counted(
+                            workspace,
+                            provider,
+                            max(start, month),
+                            min(end, finish),
+                            REPORT_TIMEZONE,
+                        )
+                        requests += count
+                        entries.extend(fetched)
+                    except DashboardError:
+                        # El reporte global puede autorizar horas aunque el
+                        # detalle del proyecto responda 403. Sólo un mes
+                        # sincronizado acredita un reporte completo.
+                        stored = (
+                            read_month_rows(provider, month)
+                            if settings.CLOCKIFY_STORE_ENABLED
+                            and workspace == settings.CLOCKIFY_WORKSPACE_ID
+                            else None
+                        )
+                        if stored is None:
+                            raise
+                        entries.extend(stored)
+                        local_months += 1
+                        local_fallbacks.append(
+                            {
+                                "project_id": provider,
+                                "month": month.isoformat(),
+                            }
+                        )
                 else:
                     local_months += 1
                     entries.extend(local)
@@ -143,6 +172,7 @@ def extract_hours(
         local_months=local_months,
         clockify_evidence=evidence,
         clockify_failures=failures,
+        clockify_local_fallbacks=local_fallbacks,
     )
     return data
 

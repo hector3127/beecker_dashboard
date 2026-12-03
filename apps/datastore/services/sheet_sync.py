@@ -38,10 +38,27 @@ def sync_sheets(
         y su copia anterior se borra.
     """
     wanted = list(dict.fromkeys(names))
+    from apps.portal.services.capture_schema import COLLECTIONS
+    from apps.portal.services.capture_storage import enabled
+
+    if enabled():
+        wanted = [name for name in wanted if name not in COLLECTIONS]
+    sheet_ids = repository.sheet_ids()
+    if "ROC" in wanted:
+        # EVA 4 may provide limits in optional reports. Keep those inputs
+        # locally too; absence in the catalog remains a legitimate omission.
+        wanted.extend(
+            name
+            for name in sheet_ids
+            if name not in wanted
+            and (
+                name == "EVA-04 Report"
+                or name.startswith("ROC | Desgloce por Bot ")
+            )
+        )
     present = [name for name in wanted if repository.sheet_exists(name)]
     repository.prefetch(present)
     values = {name: repository.read_values(name) for name in present}
-    sheet_ids = repository.sheet_ids()
     with transaction.atomic():
         for name, rows in values.items():
             save_snapshot(name, rows)
@@ -50,4 +67,43 @@ def sync_sheets(
                 delete_snapshot(name)
                 logger.warning("La hoja %s no existe; no se guardo.", name)
         save_snapshot(SHEET_IDS_NAME, sheet_ids)
+        from apps.portal.services.ai_sheet_sources import (
+            SHEETS as AI_SHEETS,
+        )
+        from apps.portal.services.ai_sheet_sources import (
+            pending as ai_pending,
+        )
+
+        for name in set(wanted).intersection(AI_SHEETS):
+            ai_pending(name, clear=True)
+        from apps.aer.constants import MANUAL_SHEETS
+        from apps.portal.services.aer_source_actions import pending
+
+        if set(wanted).intersection(MANUAL_SHEETS):
+            pending(set(wanted).intersection(MANUAL_SHEETS), clear=True)
+        from apps.portal.services.ixs_source_actions import (
+            MANUAL_SHEETS as IXS_SHEETS,
+        )
+        from apps.portal.services.ixs_source_actions import (
+            pending as ixs_pending,
+        )
+
+        if set(wanted).intersection(IXS_SHEETS):
+            ixs_pending(set(wanted).intersection(IXS_SHEETS), clear=True)
+        from apps.portal.services.azure_manual_sources import (
+            SHEETS as AZURE_SHEETS,
+        )
+        from apps.portal.services.azure_manual_sources import (
+            pending as azure_pending,
+        )
+
+        if set(wanted).intersection(AZURE_SHEETS):
+            azure_pending(set(wanted).intersection(AZURE_SHEETS), clear=True)
+        from apps.portal.services.roc_prepared_hours import (
+            DEPENDENCIES,
+            prepare_months,
+        )
+
+        if set(wanted).intersection(DEPENDENCIES):
+            prepare_months()
     return present

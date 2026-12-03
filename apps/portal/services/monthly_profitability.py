@@ -7,7 +7,7 @@ from typing import Any
 from django.utils import timezone
 
 from apps.portal.services.executive_period import bounds, contains
-from apps.portal.services.revenue import INVOICE_STATUSES
+from apps.portal.services.revenue import REVENUE_STATUSES
 from apps.portal.services.revenue_costs import (
     cached_project_cost,
     project_ids,
@@ -43,7 +43,7 @@ def load_monthly_profitability(
     }
     reader = reader or build_sheet_repository()
     for row in reader.read_values("DataRevenue")[1:]:
-        if not row or str(row[0]).strip().casefold() not in INVOICE_STATUSES:
+        if not row or str(row[0]).strip().casefold() not in REVENUE_STATUSES:
             continue
         if len(row) < 8 or any(
             str(c).strip().casefold()

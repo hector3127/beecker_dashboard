@@ -17,9 +17,9 @@ function emptyText(view) {
 }
 
 /** @param {number} value @param {boolean} ready */
-const hours = (value, ready) => (ready ? `${formatNumber(value, 1)} h` : NO_VALUE);
+const hours = (value, ready) => (ready ? `${formatNumber(value, 0)} h` : NO_VALUE);
 /** @param {string} label @param {string | number} value */
-const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-row-label' }, icon(label==='Proyectos en ejecución'?'play':label==='Próximos a renovar'?'target':'chart',16), label), el('b', { text: value }));
+const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-row-label' }, icon(label==='Proyectos en ejecución'?'play':label==='Suspendidos'?'pause':'chart',16), label), el('b', { text: value }));
 
 /**
  * @param {any} manager
@@ -28,9 +28,7 @@ const row = (label, value) => el('div', { class: 'm2' }, el('span', { class:'dm-
  */
 function managerCard(manager, view, urls) {
   const { investment } = manager;
-  const pending = view.loading || view.portfolio_unavailable || view.consumption_pending;
   const totals = renewalView(view);
-  const renewals = totals.renewals.filter(p => p.manager === manager.name).length;
   const href = `${urls.managerUrl.replace('slug-placeholder', manager.slug)}?nombre=${encodeURIComponent(manager.name)}`;
   return el(
     'div',
@@ -39,10 +37,10 @@ function managerCard(manager, view, urls) {
       'div',
       { class: 'dm-card-head' },
       el('span', { class: 'ops-icon brand', text: manager.initials }),
-      el('div', {}, el('b', {}, el('a', { href, text: manager.name })), el('div', { class: 'dm-role', text: 'Delivery Manager' })),
+      el('div', {}, el('b', {}, el('a', { href, title:manager.name, text:manager.name.split(' ').length >= 3 ? [manager.name.split(' ')[0],manager.name.split(' ').at(-2)].join(' ') : manager.name }))),
     ),
     row('Proyectos en ejecución', view.loading || view.portfolio_unavailable ? NO_VALUE : manager.in_progress),
-    row('Próximos a renovar', !view.filters.service || totals.renewable ? (pending ? NO_VALUE : renewals) : 'No aplica'),
+    row('Suspendidos', view.loading || view.portfolio_unavailable ? NO_VALUE : manager.paused),
     ...(totals.renewable ? [] : [el(
       'div',
       { class: 'dm-investment' },

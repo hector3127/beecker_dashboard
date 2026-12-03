@@ -1,5 +1,5 @@
 // @ts-check
-import { renderReference } from "./reference_render_view.js";
+import { renderReference } from "./reference_render_view.js?v=20261126-totals";
 // controller: eva3/reference. Original data, ordering and interactions are preserved.
 import { mountTableColumns } from "../eva/table_columns.js";
 import { el, svg } from "#app/lib/dom.js";

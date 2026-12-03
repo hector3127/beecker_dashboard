@@ -465,6 +465,7 @@
 .capacity-meter-value strong{font-size:23px;line-height:1.3;color:#251346}
 .capacity-meter-value span{font-size:10px}
 .capacity-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+
 .capacity-stat{min-width:0;padding-left:12px;border-left:1px solid #ece4f9;display:flex;flex-direction:column;gap:6px}
 .capacity-stat:first-child{border:0;padding-left:0}
 .capacity-stat-label{font-size:10px;color:#8a76a3;line-height:1.4}
@@ -481,6 +482,10 @@
 .capacity-detail-icon{color:#8650df;display:flex;flex:none}
 .capacity-detail-row>div{display:flex;flex-direction:column;text-align:right;margin-left:auto;flex:none}
 .capacity-detail-row strong{color:#392057;font-size:12px}
+a.capacity-detail-row{text-decoration:none;min-height:44px;box-sizing:border-box;transition:background .15s}
+a.capacity-detail-row:hover{background:#eee5ff;color:#5421cc}
+a.capacity-detail-row:focus-visible{outline:2px solid #8951e8;outline-offset:2px}
+a.capacity-detail-row>span:nth-child(2){text-decoration:underline;text-underline-offset:3px}
 .capacity-detail-row small{font-size:9px;color:#a28db4}
 .ops .ops-capacity-section .capacity-detail-link{margin-top:auto;padding:13px 9px;background:linear-gradient(100deg,#9462df,#aa7be7);color:#fff;border-radius:9px;font-size:11px;text-align:center}
 .capacity-message{grid-column:2/-1;padding:15px;background:#fbf8ff;border-radius:10px}
@@ -510,6 +515,17 @@
 .ops-risk-popup { display: none; position: absolute; z-index: 20; bottom: 100%; left: 0; width: min(22rem, 70vw); max-height: 16rem; overflow: auto; padding: .8rem; border: 1px solid #e5d9fb; border-radius: .75rem; background: white; color: #352267; box-shadow: 0 .5rem 1.5rem #35226726; white-space: normal; }
 .ops-risk-anchor:hover .ops-risk-popup, .ops-risk-anchor:focus-within .ops-risk-popup { display: block; }
 .ops-risk-popup p { margin: .45rem 0 0; }
+.ops #ops-evas .eva-card { overflow: visible; }
+.ops-eva-popup { bottom: auto; top: 100%; left: auto; right: 0; width: min(24rem, 70vw); padding: 14px; border-color: #d8bdf9; }
+.ops-eva-popup > strong { display: block; margin-bottom: 8px; }
+.ops-risk-anchor.popup-dismissed .ops-eva-popup { display: none; }
+.ops-eva-popup .ops-investment-rows { max-height: 15rem; overflow: auto; }
+.ops #ops-evas .eva-head { border-radius: 12px 12px 0 0; }
+@media (max-width: 600px) {
+  .ops #ops-evas .eva-card { position: relative; }
+  .ops #ops-evas .eva-stat.ops-risk-anchor { position: static; }
+  .ops #ops-evas .ops-eva-popup { top: 105px; left: 12px; right: 12px; width: auto; max-width: none; }
+}
 .ops-metric .ops-risk-popup { bottom: auto; top: 100%; right: 0; left: auto; }
 
 .ops-project-picker > summary { position: relative; display: grid; gap: 1px; height: 100%; box-sizing: border-box; list-style: none; padding: 5px 24px 5px 40px; border: 1px solid #ede7fc; border-radius: 9px; box-shadow: inset 0 0 0 3px #faf8ff; color: #30205f; font-size: 11px; font-weight: 600; }
@@ -632,3 +648,260 @@
 .ops .dm-card-renewal .dm-row-label{min-width:0;line-height:1.5}
 .ops .dm-card-renewal .dm-investment{margin-top:12px;border-top:1px solid #eee8fb;padding-top:4px}
 .ops .dm-card-renewal .m2>b{white-space:nowrap}
+.ops-loading-value{display:inline-flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%;color:#7944ee;vertical-align:middle}
+.ops-section-loading{display:flex;align-items:center;justify-content:center;min-height:96px;padding:16px;box-sizing:border-box;grid-column:1/-1;max-width:100%;width:100%}
+.ops-section-loading .ops-loading-value{width:180px;justify-content:center;text-align:center}
+.roc-consumption-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin:20px 0}
+.roc-consumption-comparison section{min-width:0;padding:18px;border:1px solid #e6ddff;border-radius:12px}
+.roc-consumption-comparison h3{margin:0 0 18px}
+.roc-service-budget-table{display:table;width:100%;min-width:440px;border-collapse:collapse;font-size:13px}
+.roc-service-budget-table thead{display:table-header-group}
+.roc-service-budget-table tbody{display:table-row-group}
+.roc-service-budget-table tr{display:table-row}
+.roc-service-budget-table th,.roc-service-budget-table td{display:table-cell;padding:16px 12px;border-bottom:1px solid #eee8fb;white-space:nowrap;text-align:right}
+.roc-service-budget-table th:first-child{text-align:left}
+.roc-service-budget-table thead th{background:#f7f3fe;color:#76618d;font-size:12px}
+.ops #ops-health.ops-roc-report .roc-operation-table table.ops-renewals-table{display:table;min-width:440px;width:100%}
+.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table thead{display:table-header-group}
+.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table tbody{display:table-row-group}
+.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table tbody tr{display:table-row;padding:0}
+.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table th,.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table td{display:table-cell;width:auto}
+.ops #ops-health.ops-roc-report .roc-operation-table .ops-renewals-table td:before{display:none}
+.roc-consumption-comparison .ops-muted{font-size:12px;margin:14px 0 0;line-height:1.5}
+.roc-consumption-chart svg{display:block;width:100%;height:auto;max-height:340px;overflow:visible}
+.roc-consumption-chart svg text{font-size:11px;fill:#665a7b}
+.roc-chart-grid{stroke:#e8e1f2;stroke-width:1}
+.roc-chart-area{opacity:.16;stroke:none}
+.roc-chart-line{fill:none;stroke-width:2.4;stroke-linejoin:round}
+.roc-chart-legend{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12px}
+.roc-chart-legend span:before{content:'';display:inline-block;width:10px;height:10px;background:currentColor;border-radius:2px;margin-right:5px}
+.roc-chart-area.is-budget{fill:#4285f4}.roc-chart-line.is-budget{stroke:#4285f4}.roc-chart-legend .is-budget{color:#3272da}
+.roc-chart-area.is-saas{fill:#ef4444}.roc-chart-line.is-saas{stroke:#ef4444}.roc-chart-legend .is-saas{color:#d62d2d}
+.roc-chart-area.is-raas{fill:#8a8a8a}.roc-chart-line.is-raas{stroke:#8a8a8a}.roc-chart-legend .is-raas{color:#666}
+.roc-chart-area.is-burn{fill:#7250b6}.roc-chart-line.is-burn{stroke:#7250b6}.roc-chart-legend .is-burn{color:#7250b6}
+.roc-chart-area.is-unassigned{fill:#fb8500}.roc-chart-line.is-unassigned{stroke:#fb8500}.roc-chart-legend .is-unassigned{color:#ac5900}
+.roc-hours-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px){.roc-consumption-comparison{grid-template-columns:minmax(0,1fr)}.roc-hours-secondary{grid-template-columns:minmax(0,1fr)}}
+.ops-loading-value .metric-skeleton{display:block;width:clamp(55px,8vw,135px);max-width:100%;height:13px;border-radius:20px;background:linear-gradient(90deg,#e5d8ff,#f5efff,#e5d8ff);background-size:200% 100%;animation:ops-loading-shimmer 1.6s linear infinite}
+.ops-loading-value .metric-spinner{display:inline-block;width:23px;height:23px;box-sizing:border-box;border:4px solid #e9ddff;border-top-color:currentColor;border-radius:50%;animation:ops-loading-spin .9s linear infinite}
+.ops-loading-value .metric-loading-label{width:100%;font-size:10px;font-weight:400;letter-spacing:normal;color:#83749f}
+@keyframes ops-loading-spin{to{transform:rotate(360deg)}}
+@keyframes ops-loading-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.ops-loading-value .metric-spinner,.ops-loading-value .metric-skeleton{animation:none}}
+.ops-summary-delivery .ops-primary-metrics{grid-template-columns:repeat(2,minmax(0,.8fr)) repeat(3,minmax(0,1fr))}
+.ops .ops-summary-delivery .ops-metric{padding:18px;min-height:122px;border-radius:14px}
+.ops .ops-summary-delivery .ops-value{font-size:30px;margin-top:12px;margin-left:0;font-variant-numeric:tabular-nums}
+.ops-summary-delivery .ops-note:empty{display:none!important}
+.ops .ops-summary-delivery .ops-icon.ok{background:#e2f6ed;color:#159d72}
+.ops .ops-summary-delivery .ops-icon.bad{background:#ffedf1;color:#d75b7b}
+.ops .ops-summary-delivery .ops-icon.blue{background:#eaf0ff;color:#6887d9}
+.ops .ops-summary-delivery .ops-icon.violet{background:#f0e9ff;color:#9573d2}
+.ops .ops-summary-delivery .ops-icon.amber{background:#fff3dc;color:#c79540}
+.ops .ops-summary-delivery .ops-investment-summary .ops-metric{min-height:90px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;background:#faf8ff}
+.ops .ops-summary-delivery .ops-investment-summary .ops-value{margin:0;font-size:27px}
+.ops .ops-health-delivery .ops-renewal-layout{grid-template-columns:1fr}
+.ops .ops-health-delivery .ops-portfolio-advance{width:100%;max-width:none;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:32px;padding:24px 28px}
+.ops .ops-health-delivery .ops-portfolio-advance>progress{margin:0}
+@media(max-width:1000px){.ops-summary-delivery .ops-primary-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}.ops-summary-delivery .ops-primary-metrics>.ops-metric{grid-column:span 2}.ops-summary-delivery .ops-primary-metrics>.ops-metric:nth-child(-n+2){grid-column:span 3}}
+@media(max-width:600px){.ops .ops-summary-delivery .ops-metric{padding:14px;min-height:100px}.ops .ops-summary-delivery .ops-value{font-size:24px}.ops-summary-delivery .ops-investment-summary{grid-template-columns:1fr}.ops .ops-summary-delivery .ops-investment-summary .ops-value{font-size:24px}.ops .ops-health-delivery .ops-portfolio-advance{grid-template-columns:1fr;gap:14px;padding:20px}}
+.ops-roc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ops-roc-processes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0 24px;max-height:340px;overflow:auto}
+.ops-roc-metrics .ops-value{margin-left:0}
+@media(max-width:700px){.ops-roc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ops-roc-capacity{margin:20px 0;padding:20px;border:1px solid #e8dff8;border-radius:16px;background:#fcfaff}
+.ops-roc-capacity select{margin:12px 0;padding:10px;border:1px solid #ded2f7;border-radius:9px;background:white;color:#39206b;max-width:100%}
+.ops-roc-capacity .ops-renewals-scroll{margin:12px 0;max-width:100%;overflow:auto}
+.ops-roc-capacity h3{margin:12px 0}
+.ops .ops-roc-metrics .ops-metric{padding:20px;border-radius:15px;min-height:125px}
+.ops .ops-roc-metrics .ops-value{font-size:34px;margin:15px 0 0;font-variant-numeric:tabular-nums}
+.ops .ops-roc-metrics .ops-icon.ok{background:#e2f6ed;color:#159d72}
+.ops .ops-roc-metrics .ops-icon.bad{background:#ffedf1;color:#d75b7b}
+.ops .ops-roc-metrics .ops-icon.blue{background:#eaf0ff;color:#6887d9}
+.ops .ops-roc-metrics .ops-icon.amber{background:#fff3dc;color:#c79540}
+.ops #ops-health.ops-roc-report{padding:24px}
+.ops-roc-report>h2{font-size:22px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #eee7fa}
+.ops .ops-roc-capacity{background:white;padding:0;border:0;margin:0 0 26px}
+.ops-roc-capacity>h3{font-size:18px;margin:0 0 8px;color:#261453}
+.ops-roc-capacity select{min-height:44px;font-size:13px;padding:10px 16px;background:#faf7ff}
+.ops #ops-health.ops-roc-report .ops-renewals-table{font-size:13px;width:100%;border-collapse:collapse}
+.ops #ops-health.ops-roc-report .ops-renewals-table th,.ops #ops-health.ops-roc-report .ops-renewals-table td{padding:16px 18px;line-height:1.5;border-bottom:1px solid #eee8fb;white-space:nowrap}
+.ops #ops-health.ops-roc-report .ops-renewals-table thead th{font-size:12px;background:#f7f3fe;color:#76618d;font-weight:600}
+.ops #ops-health.ops-roc-report .ops-renewals-table tbody td:first-child{font-weight:700;color:#6234c0}
+.ops-roc-report .ops-muted{font-size:12px;line-height:1.7;margin:10px 0}
+.ops-roc-report details{margin:18px 0;border:1px solid #e9e0f8;border-radius:12px;padding:14px 18px;background:#fcfaff}
+.ops-roc-report summary{font-size:13px;cursor:pointer;color:#7143ba;min-height:24px}
+.ops-roc-report>h3,.ops-roc-capacity h3{font-size:17px;margin:24px 0 16px}
+.roc-trend-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.roc-trend-card{padding:20px;border:1px solid #eae1fa;border-radius:14px;background:#fcfaff;min-width:0}
+.roc-trend-card h4{font-size:16px;margin:0 0 8px;color:#6234c0}
+.roc-trend-legend{font-size:11px;color:#857398;margin-bottom:16px}
+.roc-trend-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;margin:12px 0;font-size:11px;color:#756384;font-variant-numeric:tabular-nums}
+.roc-trend-bars{display:grid;gap:4px;min-width:0}
+.roc-trend-bars progress{appearance:none;display:block;width:100%;height:6px;border:0;border-radius:9px;overflow:hidden}
+.roc-trend-bars progress::-webkit-progress-bar{background:#f0eaf9}
+.roc-trend-bars progress::-webkit-progress-value{background:#d7c7f3;border-radius:9px}
+.roc-trend-bars .roc-real-bar::-webkit-progress-value{background:#a681df}
+.roc-trend-bars progress::-moz-progress-bar{background:#d7c7f3}
+.roc-trend-bars .roc-real-bar::-moz-progress-bar{background:#a681df}
+@media(max-width:1000px){.roc-trend-cards{grid-template-columns:1fr}.ops #ops-health.ops-roc-report{padding:16px}}
+@media(max-width:600px){.ops .ops-roc-metrics .ops-metric{padding:14px}.ops .ops-roc-metrics .ops-value{font-size:28px}.ops #ops-health.ops-roc-report .ops-renewals-table th,.ops #ops-health.ops-roc-report .ops-renewals-table td{padding:12px}}
+.ops .roc-summary-compact{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ops .roc-summary-compact .ops-metric{padding:16px 12px;min-height:112px}
+.ops .roc-summary-compact .ops-value{font-size:26px;margin:12px 0 0;white-space:nowrap}
+.ops .roc-summary-compact .ops-metric-head{font-size:12px;gap:8px}
+.ops .roc-summary-compact .ops-icon{width:32px;height:32px}
+.ops #ops-health.ops-roc-report .ops-renewal-layout{grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr)}
+.ops #ops-health.ops-roc-report .ops-renewal-list h3{margin:0;font-size:15px}
+@media(max-width:1100px){.ops .roc-summary-compact{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ops .roc-summary-compact{grid-template-columns:repeat(2,minmax(0,1fr))}.ops #ops-health.ops-roc-report .ops-renewal-layout{grid-template-columns:1fr}.ops .roc-summary-compact .ops-value{font-size:23px}}
+
+.ops .roc-eva-summary{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:700px){.ops .roc-eva-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ops .roc-capacity-summary{grid-template-columns:repeat(4,minmax(0,1fr))}.roc-delta-negative{color:#bc4665}.roc-delta-positive{color:#148365}.roc-operational-context{display:flex;flex-wrap:wrap;gap:16px 32px;padding:18px 0;font-size:13px}@media(max-width:700px){.ops .roc-capacity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ops #ops-health.ops-roc-report{padding:24px}
+.ops-roc-report>.ops-renewals-scroll{border:1px solid #ebe3f8;border-radius:12px;overflow:auto}
+.ops #ops-health.ops-roc-report .ops-renewals-table th:not(:first-child),.ops #ops-health.ops-roc-report .ops-renewals-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.ops #ops-health.ops-roc-report .ops-renewals-table tbody th{background:white;color:#6234a6;font-size:13px}
+.ops #ops-health.ops-roc-report .roc-delta-positive{color:#148365;background:#f0faf5;font-weight:600}
+.ops #ops-health.ops-roc-report .roc-delta-negative{color:#bc4665;background:#fff1f4;font-weight:600}
+.roc-operational-context{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0 8px}
+.roc-context-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#faf7ff;border:1px solid #ece3fa;border-radius:12px}
+.roc-context-stat>span{color:#75648e;font-size:12px}.roc-context-stat>strong{font-size:24px;color:#2d195f}
+.ops-roc-report .roc-support-details{background:white;margin:18px 0 0;padding:0;border:1px solid #e9e0f8;overflow:hidden}
+.ops-roc-report .roc-support-details>summary{padding:16px 20px;font-size:14px;background:#faf7ff;font-weight:600;min-height:48px}
+.roc-support-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;padding:20px}
+.roc-support-grid>section{min-width:0}.ops-roc-report .roc-support-grid h3{font-size:14px;margin:0 0 14px}.roc-support-grid .ops-renewals-scroll{border:1px solid #eee7fa;border-radius:10px;overflow:auto}
+.ops #ops-health.ops-roc-report .roc-support-grid .ops-renewals-table th,.ops #ops-health.ops-roc-report .roc-support-grid .ops-renewals-table td{padding:12px 14px;font-size:12px}
+.ops-roc-report .roc-support-details>.ops-muted{padding:0 20px 14px;margin:0}
+@media(max-width:1000px){.roc-support-grid{grid-template-columns:1fr;gap:22px}}
+@media(max-width:650px){.roc-operational-context{grid-template-columns:1fr}.roc-context-stat{padding:12px 16px}.roc-support-grid{padding:14px}.ops #ops-health.ops-roc-report{padding:16px}}
+
+.roc-section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.roc-section-head a{padding:10px 16px;border:1px solid #dfd4fa;border-radius:10px;background:#f8f4ff;text-decoration:none;font-size:13px}
+
+.roc-capacity-meter{appearance:none;width:100%;height:14px;border:0;border-radius:20px;background:#e9dcfb;overflow:hidden;flex:1;min-width:0}.roc-capacity-meter::-webkit-progress-bar{background:#e9dcfb;border-radius:20px}.roc-capacity-meter::-webkit-progress-value{background:linear-gradient(90deg,#7545d9,#ae86e9);border-radius:20px}.roc-capacity-meter::-moz-progress-bar{background:#9665de;border-radius:20px}
+
+
+/* Resumen ROC: compromiso, consumo y capacidad del mismo mes. */
+.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.ops .roc-executive-summary .ops-metric{padding:18px;min-width:0;min-height:150px;background:#fdfcff}
+.ops .roc-executive-summary .ops-metric-head{font-size:12px;line-height:1.5;min-height:38px}
+.ops .roc-executive-summary .ops-value{font-size:clamp(22px,2.1vw,30px);margin:14px 0 10px;overflow-wrap:anywhere}
+.roc-summary-card-note{font-size:12px;line-height:1.5;color:#75648e}
+.roc-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.roc-summary-period{display:flex;align-items:center;gap:10px;font-size:12px;color:#75648e}
+.roc-summary-period select{min-height:44px;border:1px solid #e2d7f8;border-radius:10px;background:#fcfaff;color:#39206b;padding:8px 14px}
+.roc-summary-validation{font-size:12px;line-height:1.6;background:#faf6ef;color:#806440;border:1px solid #f1e6d4;border-radius:10px;padding:10px 14px;margin:12px 0}
+.roc-fte-summary{display:flex;flex-wrap:wrap;align-items:center;gap:22px 40px;margin:22px 0;padding:18px 20px;background:#f9f6ff;border:1px solid #ebe3f8;border-radius:12px}
+.roc-fte-summary>div{display:flex;align-items:center;gap:14px}.roc-fte-summary span{font-size:12px;color:#75648e}.roc-fte-summary strong{font-size:23px;color:#39206b;font-variant-numeric:tabular-nums}
+.roc-fte-summary p{flex-basis:100%;font-size:12px;color:#75648e;margin:0;line-height:1.6}
+.roc-summary-trend{border-top:1px solid #eee7fa;padding-top:22px;margin-top:24px}.roc-summary-trend h3{font-size:16px;margin:0}
+.roc-summary-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#75648e}.roc-summary-legend span{display:flex;align-items:center;gap:8px}.roc-summary-legend i{display:inline-block;width:24px;border-top:3px solid}
+.roc-summary-plot{max-width:100%;overflow:auto;margin-top:20px}.roc-summary-chart{display:block;width:100%;min-width:580px;overflow:visible}
+.roc-summary-chart polyline{stroke-width:3;stroke-linejoin:round;pointer-events:none}.roc-summary-chart circle{cursor:pointer;stroke-width:2}.roc-summary-chart circle:focus-visible{outline:2px solid #39206b;outline-offset:4px}
+.roc-summary-chart .roc-line-capacity{stroke:#6685cd;fill:#e8efff;stroke-dasharray:8 5}.roc-summary-chart .roc-line-committed{stroke:#a27ade;fill:#f2eaff;stroke-dasharray:3 4}.roc-summary-chart .roc-line-actual{stroke:#30a682;fill:#dff6ed}
+.roc-summary-legend .roc-line-capacity{border-color:#6685cd;border-top-style:dashed}.roc-summary-legend .roc-line-committed{border-color:#a27ade;border-top-style:dotted}.roc-summary-legend .roc-line-actual{border-color:#30a682}
+.roc-trend-grid{stroke:#eee8f7;stroke-width:1}.roc-trend-axis{fill:#75648e;font-size:12px}
+.roc-summary-monthly{margin-top:8px;border:0!important;background:transparent!important}.roc-summary-monthly>summary{min-height:44px;display:flex;align-items:center;font-size:12px;color:#6234a6}
+.ops-roc-report .roc-support-details>.roc-operational-context{padding:16px 20px}
+@media(max-width:1150px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ops .roc-executive-summary .ops-metric{padding:14px}.roc-fte-summary{gap:16px;padding:14px}.roc-fte-summary>div{width:100%;justify-content:space-between}}
+@media(max-width:420px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:1fr}}
+
+/* Consumo ROC: tres grupos exclusivos y acceso al registro que los compone. */
+.ops .roc-consumption{margin-bottom:30px;padding-bottom:26px;border-bottom:1px solid #eee7fa}
+.roc-consumption-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ops #ops-health .roc-consumption-heading h2{margin:0;font-size:18px}
+.roc-consumption-cut{color:#79668e;font-size:12px}
+.roc-hours-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.roc-hours-group{--roc-accent:#8050c8;--roc-tint:#f8f4ff;min-width:0;border:1px solid #e8def5;border-radius:12px;overflow:hidden;background:#fff}
+.roc-hours-group.is-internal{--roc-accent:#a37a22;--roc-tint:#fff9ed}
+.roc-hours-group.is-support{--roc-accent:#268c76;--roc-tint:#effaf5}
+.roc-hours-group.is-pending{--roc-accent:#b84d6e;--roc-tint:#fff2f5}
+.roc-hours-group-head{padding:18px 18px 14px;background:var(--roc-tint)}
+.ops #ops-health .roc-hours-group h3{font-size:13px;margin:0 0 10px;color:#5a426f}
+.roc-hours-group-head strong{font-size:28px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--roc-accent)}
+.ops #ops-health .roc-hours-group>progress{display:block;width:100%;height:4px;appearance:none;border:0;background:#f3edf9;accent-color:var(--roc-accent)}
+.ops #ops-health .roc-hours-group>progress::-webkit-progress-bar{background:#f3edf9}
+.ops #ops-health .roc-hours-group>progress::-webkit-progress-value{background:var(--roc-accent)}
+.ops #ops-health .roc-hours-group>progress::-moz-progress-bar{background:var(--roc-accent)}
+.roc-hours-group ul{list-style:none;margin:0;padding:4px 14px}
+.roc-hours-group li+li{border-top:1px solid #f0e9f8}
+.roc-hours-group li a{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:8px;align-items:center;min-height:44px;padding:9px 3px;color:#624b7b;font-size:12px;text-decoration:none;line-height:1.5}
+.roc-hours-group li a:hover{color:#5c25ad;background:#faf7ff}
+.roc-hours-group li a:focus-visible,.roc-consumption-total a:focus-visible{outline:2px solid #7440d7;outline-offset:2px;border-radius:5px}
+.roc-hours-group li b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:#392753}
+.roc-hours-arrow{color:#a08cb8}
+.roc-consumption-total{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px;padding:14px 18px;border-radius:9px;background:#faf8fd;font-size:13px;color:#624b7b}
+.roc-consumption-total strong{font-size:18px;color:#392753;font-variant-numeric:tabular-nums}
+.roc-consumption-total a{margin-left:auto;min-height:44px;display:flex;align-items:center;color:#6734ba;font-size:12px;text-decoration:none}
+@media(max-width:1000px){.roc-hours-groups{grid-template-columns:1fr}.roc-hours-group ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}}
+@media(max-width:520px){.roc-hours-group ul{grid-template-columns:1fr}.roc-consumption-total a{width:100%;margin-left:0}.roc-hours-group-head{padding:16px}.roc-consumption-heading{align-items:start}}
+
+.roc-summary-chart polyline.roc-line-capacity,.roc-summary-chart polyline.roc-line-committed,.roc-summary-chart polyline.roc-line-actual{fill:none}
+
+.ops-head:has(#ops-roc-summary-period:not([hidden])){align-items:center}
+#ops-roc-summary-period{margin-left:auto}
+#ops-roc-summary-period .roc-summary-period{margin:0}
+.ops-head:has(#ops-roc-summary-period:not([hidden])) .ops-summary-tools:has(.ops-refresh-status:empty){display:none}
+
+.roc-priority-renewals{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #eee7fa}
+.roc-priority-renewals h2{margin:0;font-size:20px}.roc-priority-renewals>.ops-muted{margin:10px 0 16px}
+.roc-renewal-count{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:30px;padding:0 8px;background:#f0e8fc;border-radius:8px;color:#7950bd;font-weight:700}
+.roc-renewal-due{display:inline-block;padding:4px 10px;border-radius:7px;background:#fff3d9;color:#9b742b;font-size:12px;font-weight:600}
+.roc-renewal-due.is-overdue{background:#ffedf1;color:#b54c6a}.roc-support-grid.roc-support-single{grid-template-columns:1fr}
+.ops #ops-health .roc-comparison-title{font-size:18px;margin:0 0 16px}
+
+.roc-support-grid.roc-service-overview{padding:0;gap:24px;align-items:start}
+.roc-service-overview .roc-priority-renewals{padding:0;margin:0;border:0}
+.ops #ops-health .roc-service-overview h3{font-size:15px;margin:0 0 16px}
+.roc-service-overview .roc-summary-heading{margin-bottom:14px;min-height:24px}
+.ops #ops-health .roc-service-overview .roc-summary-heading h3{margin:0}
+.roc-service-overview .ops-renewals-scroll{margin:0}
+
+/* Renovaciones prioritarias, con soporte al lado como contexto operativo. */
+.ops #ops-health .roc-service-overview{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.ops #ops-health .roc-service-overview>.roc-overview-panel{border:1px solid #e9e1f7;border-radius:14px;padding:18px;background:#fff;overflow:hidden}
+.roc-panel-heading{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:18px}
+.ops #ops-health .roc-service-overview .roc-panel-heading h3{margin:0;font-size:14px;line-height:1.5;flex:1;min-width:0;color:#352154}
+.roc-panel-icon{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:10px;background:#f1eaff;color:#9871d2}
+.roc-panel-icon.is-mint{background:#e9f8f1;color:#64ad93}
+.roc-panel-heading .roc-renewal-count{background:#f7f3fc;min-width:28px;height:28px;font-size:12px}
+.ops #ops-health .roc-service-overview .ops-renewals-scroll{border-color:#ede7f8;border-radius:10px}
+.ops #ops-health .roc-service-overview .ops-renewals-table th,.ops #ops-health .roc-service-overview .ops-renewals-table td{padding:13px 14px;font-size:12px;vertical-align:middle}
+.ops #ops-health .roc-service-overview .ops-renewals-table thead th{background:#faf7fe;color:#8b78a2;font-weight:500}
+.ops #ops-health .roc-service-overview .ops-renewals-table tbody tr:last-child th,.ops #ops-health .roc-service-overview .ops-renewals-table tbody tr:last-child td{border-bottom:0}
+.roc-renewal-project{display:block;color:#6943b6;font-size:12px;font-weight:600}
+.roc-renewal-client{display:block;color:#9685ac;font-size:11px;font-weight:400;margin-top:4px;max-width:180px;white-space:normal;overflow-wrap:anywhere}
+.roc-service-tag{display:inline-flex;padding:4px 9px;background:#f4effb;color:#8062ad;border-radius:7px;font-size:12px;font-weight:500}
+.roc-support-hours{color:#4b3b69;font-weight:600}
+.roc-service-overview .roc-renewal-due{background:#f1ebfb;color:#8b6db7;font-weight:500;padding:5px 9px}
+.roc-service-overview .roc-renewal-due.is-soon{background:#fff3da;color:#ac8439}
+.roc-service-overview .roc-renewal-due.is-overdue{background:#ffedf0;color:#c16b81}
+@media(max-width:1000px){.ops #ops-health .roc-service-overview{grid-template-columns:1fr}}
+@media(max-width:650px){.ops #ops-health .roc-service-overview>.roc-overview-panel{padding:12px}.roc-panel-heading{gap:8px;margin-bottom:14px}.ops #ops-health .roc-service-overview .ops-renewals-table th,.ops #ops-health .roc-service-overview .ops-renewals-table td{padding:11px 10px}}
+
+.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1380px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.ops .ops-roc-metrics.roc-executive-summary{grid-template-columns:1fr}}
+.eva-insights { margin: 12px; padding: 10px; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; }
+.eva-insights summary { cursor: pointer; color: var(--brand, #6534e8); font-weight: 600; }
+.eva-insights p { display: flex; justify-content: space-between; gap: 12px; margin-block: 8px; }
+.billing-target-notes { margin: 12px 0 0; padding-inline-start: 18px; font-size: 12px; }
+progress.ops-meter { appearance: none; border: 0; width: 100%; height: 14px; border-radius: 999px; background: #e9dffa; }
+progress.ops-meter::-webkit-progress-bar { background: #e9dffa; border-radius: 999px; }
+progress.ops-meter::-webkit-progress-value { background: linear-gradient(90deg,#7240dc,#ad87ec); border-radius: 999px; }
+progress.ops-meter::-moz-progress-bar { background: #9460df; border-radius: 999px; }
+
+
+.capacity-cut-summary { display: grid; gap: 6px; margin: 12px 0 20px; padding: 12px; border: 1px solid #e6dcf7; border-radius: 10px; color: #8b72a5; font-size: 12px; }
+.capacity-cut-summary strong { color: #392057; font-size: 22px; }
+.capacity-vertically-centered { display: grid; grid-template-rows: minmax(0,1fr) auto; }
+.capacity-centered-content { align-self: center; min-width: 0; }
+.capacity-centered-content .capacity-main-value { display: block; }
+.capacity-vertically-centered > .capacity-main-period, .capacity-vertically-centered > .capacity-notes { margin-top: 0; }
+.ops-profitability-link{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 15px;background:var(--card);color:var(--brand);border:1px solid var(--line-strong);border-radius:12px;text-decoration:none;font-size:12px;font-weight:650}
+.ops-profitability-link svg{width:20px;height:20px;flex:none}
+.ops-profitability-link:hover{background:var(--brand-soft)}
+.ops-profitability-link:focus-visible{outline:3px solid var(--brand);outline-offset:3px}

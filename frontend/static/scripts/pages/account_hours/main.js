@@ -2,7 +2,7 @@
 import { apiGet } from '#app/data/api-client.js';
 import { config } from '#app/data/config.js';
 import { el } from '#app/lib/dom.js';
-import { formatNumber, formatDateTime } from '#app/lib/format.js';
+import { formatNumber, formatDateTime, formatDate } from '#app/lib/format.js';
 import { selectProjects } from './selection.js';
 
 const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -23,7 +23,7 @@ let report = null;
 /** @type {Record<string,string>} */
 let appliedPeriod = {};
 let requestId = 0;
-const number = (/** @type {number} */ value) => formatNumber(value, 2);
+const number = (/** @type {number} */ value) => formatNumber(value, 0);
 const normalize = (/** @type {string} */ value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** @param {{hours:number|null,partial:boolean}} cell */
@@ -71,7 +71,7 @@ function draw() {
   for (const project of data.projects) {
     const target = new URL(form.dataset.projectUrl.replace('PROJECT_ID',encodeURIComponent(project.id)),location.origin);
     target.searchParams.set('volver',location.pathname+location.search);
-    body.append(el('tr',{},el('th',{scope:'row'},el('a',{href:target.pathname+target.search,text:project.id}),project.name!==project.id?el('small',{text:project.name}):'',project.issue?el('small',{class:'hours-pending',text:project.issue}):''),...project.cells.map((/** @type {any} */ c)=>el('td',{class:c.partial?'hours-pending':'',text:value(c)})),el('td',{text:`${number(project.known_hours)}${project.partial?'*':''}`})));
+    body.append(el('tr',{},el('th',{scope:'row'},el('a',{href:target.pathname+target.search,text:project.id}),project.name!==project.id?el('small',{text:project.name}):'',project.issue?el('small',{class:'hours-pending',text:project.issue}):''),...project.cells.map((/** @type {any} */ c)=>el('td',{class:c.hours==null?'hours-missing':c.partial?'hours-pending':c.hours===0?'hours-zero':'',title:c.hours==null?'Sin información suficiente':`${c.hours} h${c.partial?' · Parcial':''}`,text:value(c)})),el('td',{text:`${number(project.known_hours)}${project.partial?'*':''}`})));
   }
   if (!data.projects.length) body.append(el('tr',{},el('td',{colspan:data.months.length+2,text:'No hay proyectos identificados para esta cuenta y periodo.'})));
   const footer = el('tfoot',{},el('tr',{},el('th',{scope:'row',text:selected.size?'Total de la selección':'Total de la cuenta'}),...data.totals.map((/** @type {any} */ c)=>el('td',{text:value(c)})),el('td',{text:`${number(data.known_hours)}${data.partial?'*':''}`})));
@@ -80,12 +80,13 @@ function draw() {
   byId('hours-summary').replaceChildren(...[
     ['Horas conocidas',`${number(data.known_hours)} h${data.partial?'*':''}`],
     ['Proyectos',String(data.projects.length)],
-    ['Periodo',`${data.start} a ${data.end}`],
+    ['Periodo',`${formatDate(data.start)} — ${formatDate(data.end)}`],
   ].map(([label,text])=>el('p',{},el('span',{text:label}),el('strong',{text}))));
   const csv = new URL(config.apiBase+'screens/cuenta/horas/',location.origin);
   csv.search = new URLSearchParams({nombre:data.client,...appliedPeriod,descargar:'csv'}).toString();
   for (const id of selected) csv.searchParams.append('proyecto',id);
   download.href = csv.href;
+  status.dataset.partial=String(data.partial);
   status.textContent = data.partial?'Reporte parcial: hay datos pendientes. Revisa los valores marcados con *.':'Reporte generado.';
 }
 
@@ -97,6 +98,7 @@ async function load() {
   content.hidden = true;
   byId('hours-project-picker').hidden = true;
   status.dataset.error = 'false';
+  status.dataset.partial = 'false';
   status.textContent = 'Generando reporte mensual de horas…';
   form.setAttribute('aria-busy','true');
   try {

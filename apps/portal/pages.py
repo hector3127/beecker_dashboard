@@ -186,6 +186,11 @@ def margins(request: HttpRequest) -> HttpResponse:
     query = urlencode(costs)
     if executive_query_string():
         query += "&" + executive_query_string()
+    from apps.portal.services.return_navigation import financial_view_links
+
+    navigation = return_context(
+        request, account_back_url(account), account or "Business Overview"
+    )
     return render(
         request,
         "pages/margins.html",
@@ -193,11 +198,8 @@ def margins(request: HttpRequest) -> HttpResponse:
             "active": "ejecutiva",
             "account_filter": account,
             "costs_url": reverse("portal:costos_detalle") + "?" + query,
-            **return_context(
-                request,
-                account_back_url(account),
-                account or "Business Overview",
-            ),
+            **navigation,
+            **financial_view_links(account, navigation["back_url"]),
         },
     )
 
@@ -232,6 +234,8 @@ def account(request: HttpRequest, slug: str) -> HttpResponse:
     from django.urls import reverse
     from django.utils.text import slugify
 
+    from apps.portal.services.executive_period import bounds
+
     if _login_needed(request):
         return redirect_to_login(request.get_full_path())
     client = views.authorized_account(request, slug)
@@ -258,6 +262,8 @@ def account(request: HttpRequest, slug: str) -> HttpResponse:
             "client": client,
             "margins_url": margins,
             "hours_url": hours,
+            "financial_start": bounds()[0],
+            "financial_end": bounds()[1],
             **return_context(request, reverse("portal:operativa"), "Operativa"),
         },
     )
@@ -355,6 +361,21 @@ def _current(
 def all_accounts(request: HttpRequest) -> HttpResponse:
     """Todas las cuentas: auditoria financiera del año."""
     return _current(request, views.todas_cuentas, "pages/all_accounts.html")
+
+
+@require_GET
+@period_view
+@require_capability("view_costs")
+def financial_group(request: HttpRequest, group_id: int) -> HttpResponse:
+    """Financial totals and members for an explicitly defined group."""
+    from django.shortcuts import redirect
+    from django.urls import reverse
+
+    from apps.portal.services.executive_period import query_string
+
+    query = query_string()
+    url = reverse("portal:todas_cuentas")
+    return redirect(url + ("?" + query if query else ""))
 
 
 @require_GET

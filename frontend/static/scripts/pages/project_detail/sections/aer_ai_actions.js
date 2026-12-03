@@ -46,9 +46,8 @@ export function createAerAiActions(api) {
                 ? "Análisis recuperado del caché"
                 : "Análisis generado") +
                 (r.persistido ? " y guardado" : "") +
-                " · costo est. $" +
-                (r.uso?.usd || 0) +
-                " USD",
+                " · " +
+                (r.uso?.usd == null ? "Costo de IA no disponible" : "Costo est. $" + r.uso.usd + " USD"),
             );
             if (r.aviso)
               console.warn("Persistencia del análisis IA: " + r.aviso);
@@ -108,7 +107,7 @@ export function createAerAiActions(api) {
           if (question.trim().length < 5)
             return notice(
               box,
-              "Escribe una pregunta antes de consultar a Claude.",
+              "Escribe una pregunta antes de consultar a Gemini.",
               true,
             );
           const summary = isSummaryQuestion(question);
@@ -117,7 +116,7 @@ export function createAerAiActions(api) {
             box,
             summary
               ? "Preparando resumen ejecutivo…"
-              : "Consultando Claude Haiku 4.5…",
+              : "Consultando Gemini…",
           );
           try {
             const r = await api.aerAiAction(
@@ -154,7 +153,7 @@ export function createAerAiActions(api) {
               if (!r.persistido)
                 env.toast(
                   r.aviso ||
-                    "Claude respondió, pero no se guardó el resumen en Sheets.",
+                    "Gemini respondió, pero no se guardó el resumen en Sheets.",
                   "error",
                 );
             } else
@@ -164,7 +163,7 @@ export function createAerAiActions(api) {
                   "\n\n" +
                   (r.cache
                     ? "♻ Respuesta en caché"
-                    : "Costo est. $" + (r.uso?.usd || 0) + " USD"),
+                    : (r.uso?.usd == null ? "Costo de IA no disponible" : "Costo est. $" + r.uso.usd + " USD")),
               );
             const current = node("aeri-question");
             if (current && current.value === question) current.value = "";

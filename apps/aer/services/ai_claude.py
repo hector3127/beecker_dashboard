@@ -1,4 +1,4 @@
-"""Claude por proyecto AER/T&M: analisis, resumen, preguntas y correos."""
+"""Gemini por proyecto AER/T&M: analisis, resumen, preguntas y correos."""
 
 import json
 import re
@@ -17,16 +17,14 @@ from apps.aer.services.ai_common import (
 )
 from apps.aer.services.ai_minutes import last_minute_brief, read_config
 from core.exceptions import DashboardError, describe_error
-from core.integrations.claude_client import DEFAULT_MODEL
 from core.utils.js_values import js_json, js_number, js_slice
 from core.utils.locks import LockTimeoutError, script_lock
-from core.utils.numbers import round_half_up
 
-"""BKD.080.011 - IA AER: Claude
+"""BKD.080.011 - IA AER: Gemini
 Equivale a _aeriClaude(), analizarProyectoClaudeAER(),
 obtenerUltimoAnalisisProyectoAER(), obtenerUltimoResumenEjecutivoAER(),
 generarResumenEjecutivoClaudeAER(), preguntarClaudeProyectoAER(),
-redactarCorreoClaudeAER() y generarBorradorMinutaClaudeAER(). Claude solo
+redactarCorreoClaudeAER() y generarBorradorMinutaClaudeAER(). Gemini solo
 se llama por accion del usuario; las respuestas se guardan en la cache
 (30 min el analisis, 15 min el resto).
 """
@@ -38,8 +36,8 @@ TEXT_LIMITS = {"minuta": 10000, "resumen": 9000}
 MAX_TOKENS = {"analisis": 800, "minuta": 1650, "resumen": 1100}
 ANSWER_LIMITS = {"resumen": 8000, "minuta": 8000}
 CACHE_SECONDS = {"analisis": 1800}
-MODEL_LABEL = "Claude Haiku 4.5"
-NO_KEY = "Configura tu API key de Claude en Configuración → Claude."
+MODEL_LABEL = "Gemini"
+NO_KEY = "Configura tu API key de Gemini en Configuración → Gemini."
 ANALYSIS_SHEET = "AER_IA_Analisis"
 ANALYSIS_HEADERS = ("ID_Proyecto", "Guardado_En", "Resultado_JSON")
 SUMMARY_SHEET = "AER_IA_Resumenes"
@@ -51,14 +49,14 @@ WHITESPACE = re.compile(r"\s+")
 
 
 def http_error(status: int, body: str) -> str:
-    """Mensaje del original para respuestas con error de Claude."""
+    """Mensaje del original para respuestas con error de Gemini."""
     if status == 401:
-        return "API key de Claude inválida."
+        return "API key de Gemini inválida."
 
     if status == 429:
-        return "Límite de Claude alcanzado; reintenta más tarde."
+        return "Límite de Gemini alcanzado; reintenta más tarde."
 
-    return f"Error Claude HTTP {status}: {js_slice(body, 0, 140)}"
+    return f"Error Gemini HTTP {status}: {js_slice(body, 0, 140)}"
 
 
 def parse_analysis(answer: str) -> JsonObject | None:
@@ -100,7 +98,7 @@ def parse_analysis(answer: str) -> JsonObject | None:
 
 def model_label(model: str) -> str:
     """Nombre que muestra el panel."""
-    return MODEL_LABEL if model == DEFAULT_MODEL else model
+    return model
 
 
 def ask_claude(
@@ -112,10 +110,10 @@ def ask_claude(
     force: bool,
 ) -> JsonObject:
     """
-    Llamada a Claude con contexto del proyecto (_aeriClaude).
+    Llamada a Gemini con contexto del proyecto (_aeriClaude).
 
     Args:
-        ctx: Hojas, Claude y cache.
+        ctx: Hojas, Gemini y cache.
         kind: analisis, pregunta, minuta, correo o resumen.
         project_value: ID del proyecto AER/T&M.
         raw_snapshot: Contexto enviado por el panel.
@@ -164,7 +162,15 @@ def ask_claude(
 
         key = cache_key(
             "|".join(
-                [project_id, kind, prompt_context, text, template, previous]
+                [
+                    ctx.model,
+                    project_id,
+                    kind,
+                    prompt_context,
+                    text,
+                    template,
+                    previous,
+                ]
             ),
         )
 
@@ -220,7 +226,7 @@ def ask_claude(
         ).strip()
 
         if not answer:
-            raise AerAiError("Claude no devolvió una respuesta de texto.")
+            raise AerAiError("Gemini no devolvió una respuesta de texto.")
 
         parsed = None
 
@@ -231,7 +237,7 @@ def ask_claude(
                 return {
                     "ok": False,
                     "error": (
-                        "Claude devolvió un análisis incompleto. Pulsa "
+                        "Gemini devolvió un análisis incompleto. Pulsa "
                         "Analizar para reintentar."
                     ),
                 }
@@ -244,7 +250,7 @@ def ask_claude(
         result = {
             "ok": True,
             "tipo": kind,
-            "modelo": model_label(ctx.model),
+            "modelo": model_label(str(data.get("model") or ctx.model)),
             "texto": (
                 ""
                 if kind == "analisis"
@@ -255,10 +261,7 @@ def ask_claude(
             "uso": {
                 "entrada": tokens_in,
                 "salida": tokens_out,
-                "usd": round_half_up(
-                    (tokens_in * 1 + tokens_out * 5) / 1000000,
-                    5,
-                ),
+                "usd": usage.get("cost_usd"),
             },
         }
         ctx.cache.set(key, js_json(result), CACHE_SECONDS.get(kind, 900))
@@ -350,7 +353,7 @@ def analyze(
     raw_snapshot: Any,
     force: object,
 ) -> JsonObject:
-    """Analisis con Claude y su guardado (analizarProyectoClaudeAER)."""
+    """Analisis con Gemini y su guardado (analizarProyectoClaudeAER)."""
     result = ask_claude(
         ctx, "analisis", project_value, raw_snapshot, "", bool(force)
     )
@@ -385,7 +388,7 @@ def last_analysis(
     Ultimo analisis guardado (obtenerUltimoAnalisisProyectoAER).
 
     Si no hay fila, intenta recuperar una respuesta de la cache sin
-    llamar a Claude.
+    llamar a Gemini.
     """
     try:
         project_id = validate_project(ctx.reader, project_value)
@@ -438,7 +441,7 @@ def recover_cached_analysis(
         return None
 
     hit = ctx.cache.get(
-        cache_key("|".join([project_id, "analisis", context, ""]))
+        cache_key("|".join([ctx.model, project_id, "analisis", context, ""]))
     )
 
     if not isinstance(hit, str) or not hit:

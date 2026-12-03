@@ -1,6 +1,7 @@
-import { renderPlanning } from "./ixs_planning_view.js";
+import { renderPlanning } from "./ixs_planning_view.js?v=20261127-phase-plan";
 import { planningAzureSection } from "./ixs_planning_azure.js";
 import { createWorkItemActions } from "./ixs_work_item_actions.js";
+import {openOriginalPlan} from "./original_plan_dialog.js?v=20261127-phase-plan";
 
 export function createPlanningController(api) {
   let target, project, plan, azure, lifecycle;
@@ -16,6 +17,12 @@ export function createPlanningController(api) {
       return;
     renderPlanning(target, project, plan, azure, {
       ...lifecycle.actions,
+      originalPlan: trigger=>openOriginalPlan(project,trigger,saved=>{
+        if(!lifecycle.current(project))return;
+        project.planOriginal=saved;
+        paint();
+        target.querySelector("[data-original-plan]")?.focus();
+      }),
       azureSection: (state) => planningAzureSection(state, workItemActions),
     });
   }

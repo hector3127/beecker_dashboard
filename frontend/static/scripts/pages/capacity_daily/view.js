@@ -1,8 +1,11 @@
 // @ts-check
 // Capacidad del equipo: indicadores, matriz persona x proyecto y vista por persona.
+import { formatRole } from '#app/lib/format.js';
 import { el, svg } from '#app/lib/dom.js';
-import { date, fmt, fullDate, indicators, isWeekend, selectedPeople, selectedRows } from './model.js';
-import { renderResourceDetail } from './resource_detail.js';
+import { date, fmt, fullDate, indicators, isWeekend, selectedPeople, selectedRows, scopedData, MATRIX_COLUMNS, columnEntry } from './model.js?v=20261127-consistency';
+import { openColumnMenu } from '../eva3/column_menu.js';
+import { renderResourceDetail } from './resource_detail.js?v=20261127-consistency';
+import { renderMonthlySummary } from './summary.js?v=20261127-consistency';
 
 const paths = {
   bars: [['path', { d: 'M4 20V11m5 9V6m5 14V9m5 11V3', 'stroke-linecap': 'round' }]],
@@ -41,18 +44,48 @@ function matrix(data, st, paint) {
   st.page = Math.min(st.page, pages);
   const capacity = p => (p?.capacidadHoras ?? data.diasHabiles * data.jornada) * st.jornada / data.jornada;
   const total = new Map(data.personas.map((/** @type {any} */ p) => [p.nombre, p]));
-  const headings = ['Recurso', 'Rol', 'Banda', 'Delivery Manager', 'ID Proyecto', 'Proyecto', 'Inicio', 'Fin', 'Concepto', 'Facturable', 'Cargabilidad', 'Capacidad disponible', 'Total mes'];
-  const header = el('tr', {}, ...headings.map((text) => el('th', { text })),
+  st.columnFilters ??= new Map();
+  const columns = MATRIX_COLUMNS.map(column => [...column]);
+  if (data.roc) columns.splice(6, 0, ['categoria', 'Actividad ROC']);
+  const header = el('tr', {}, ...columns.map(([key, label, type = 'text']) => {
+    const active = st.columnFilters.has(key);
+    const sorted = st.columnSort?.key === key;
+    const trigger = el('button', {type: 'button', class: 'ci-column-trigger' + (active ? ' active' : ''),
+      'data-column': key, 'aria-label': `Filtrar y ordenar ${label}`, 'aria-haspopup': 'dialog', 'aria-expanded': 'false'},
+      el('span', {text: label}), el('span', {'aria-hidden': 'true', text: active ? '⏷' : '⌄'}));
+    const update = () => {
+      const scroll = trigger.closest('.ci-matrix').scrollLeft;
+      st.page = 1;
+      queueMicrotask(() => {
+        paint();
+        const matrix = document.querySelector('#ci-content .ci-matrix');
+        if (matrix) matrix.scrollLeft = scroll;
+        document.querySelector(`#ci-content [data-column="${key}"]`)?.focus({preventScroll: true});
+      });
+    };
+    trigger.addEventListener('click', () => openColumnMenu({
+      host: document.getElementById('ci-panel'), trigger, label, type,
+      entries: data.filas.map(r => columnEntry(r, key)), filter: st.columnFilters.get(key),
+      onApply: filter => {
+        if (filter.values || filter.condition || filter.color) st.columnFilters.set(key, filter);
+        else st.columnFilters.delete(key);
+        update();
+      },
+      onSort: direction => { st.columnSort = {key, direction}; update(); },
+    }));
+    return el('th', {scope: 'col', 'aria-sort': sorted ? st.columnSort.direction === 1 ? 'ascending' : 'descending' : 'none'}, trigger);
+  }), el('th', {scope: 'col', text: 'Total mes'}),
     ...data.dias.map((/** @type {string} */ d) => el('th', { class: 'ci-day-head' + (isWeekend(d) ? ' weekend' : ''), text: date(d) })));
   const body = el('tbody');
   for (const r of rows.slice((st.page - 1) * st.size, st.page * st.size)) {
     const over = total.get(r.nombre)?.total > capacity(total.get(r.nombre));
     body.append(el('tr', {},
       el('td', {}, personButton(r.nombre, st, paint)),
-      el('td', {}, pill(r.rol)), el('td', {}, pill(r.banda)),
+      el('td', {}, pill(formatRole(r.rol))), el('td', {}, pill(r.banda)),
       el('td', { text: r.dm || '-' }),
       el('td', { text: r.idProyecto || '—' }),
       el('td', { text: r.proyecto || (r.idProyecto ? '—' : 'Sin registros en el mes') }),
+      ...(data.roc ? [el('td',{text:r.categoria || '—'})] : []),
       el('td', { text: fullDate(r.inicio) }), el('td', { text: fullDate(r.fin) }),
       el('td', {}, r.concepto ? pill(r.concepto) : '—'),
       el('td', {}, r.concepto ? pill(r.facturable, r.facturable === 'Facturable' ? 'green' : 'grey') : '—'),
@@ -69,6 +102,9 @@ function matrix(data, st, paint) {
   if (st.page === 1) prev.setAttribute('disabled', '');
   if (st.page === pages) next.setAttribute('disabled', '');
   return [
+    ...(st.columnFilters.size || st.columnSort ? [el('div', {class: 'ci-column-status'},
+      el('span', {text: `${st.columnFilters.size} columnas filtradas · ${rows.length} filas`}),
+      button('Limpiar filtros de columnas', () => { st.columnFilters.clear(); st.columnSort = null; st.page = 1; paint(); }))] : []),
     el('div', { class: 'ci-matrix' }, el('table', { class: 'ci-table' }, el('thead', {}, header), body)),
     el('div', { class: 'ci-foot' },
       el('small', { class: 'ci-muted', text: `${rows.length} filas · Página ${st.page} de ${pages} · ${st.size} filas por página` }),
@@ -86,7 +122,7 @@ function people(data, st, paint) {
     const fill = el('i', { class: over ? 'over' : '' });
     fill.style.width = Math.min(100, limit ? (p.total / limit) * 100 : 0) + '%';
     grid.append(el('div', { class: 'ci-resource' }, personButton(p.nombre, st, paint),
-      el('div', { class: 'ci-muted', text: `${p.rol} · ${p.banda}` }),
+      el('div', { class: 'ci-muted', text: `${formatRole(p.rol)} · ${p.banda}` }),
       el('div', { class: 'ci-pills ci-resource-gap' }, pill(over ? 'Sobre jornada' : p.total ? 'Dentro de capacidad' : 'Sin registros', over ? 'red' : 'green')),
       el('div', { class: 'ci-muted ci-resource-gap' },
         `Registradas: ${fmt(p.total)} h · Base: ${fmt(limit)} h`, el('br'),
@@ -101,9 +137,10 @@ export function render(box, st, paint) {
   const data = st.data;
   if (!data) return;
   const ind = indicators(data, st.jornada);
+  const detailData = scopedData(data, st);
   const stats = [
-    ['Personas vigentes', ind.people, `${ind.withHours} con horas registradas`],
-    ['Capacidad base', fmt(ind.base) + ' h', 'Suma de capacidad por persona'],
+    [data.ui?.peopleLabel || 'Personas vigentes', ind.people, `${ind.withHours} con horas registradas`],
+    ['Capacidad base', fmt(ind.base) + ' h', data.ui?.baseNote || 'Suma de capacidad por persona'],
     ['Horas registradas', fmt(ind.registered) + ' h', `${fmt(ind.billable)} h facturables`],
     ['Saldo disponible', fmt(ind.balance) + ' h', ind.balance < 0 ? 'Se superó la capacidad' : 'Capacidad base − horas registradas'],
     ['Utilización', ind.utilization == null ? '—' : fmt(ind.utilization) + '%', `${ind.over} persona(s) sobre jornada`],
@@ -112,11 +149,11 @@ export function render(box, st, paint) {
     el('span', { class: 'ci-icon' }, icon()), el('div', {}, el('small', { text: s[0] }), el('strong', { text: String(s[1]) }), el('small', { class: 'ci-muted', text: s[2] }))))));
   box.append(el('div', { class: 'ci-card' },
     el('div', { class: 'ci-section-head' }, el('h3', { text: 'Horas del mes · ' + st.mes }),
-      el('div', { class: 'ci-pills' }, ...[['matrix', 'Matriz por proyecto'], ['people', 'Capacidad por recurso']]
+      el('div', { class: 'ci-pills' }, ...[...(!data.roc ? [['summary','Resumen mensual']] : []), ['matrix', data.roc ? 'Matriz por proyecto' : 'Matriz diaria'], ['people', 'Capacidad por recurso']]
         .map(([v, title]) => button(title, () => { st.view = v; st.page = 1; paint(); }, st.view === v)))),
-    ...(st.view === 'matrix' ? matrix(data, st, paint) : [people(data, st, paint)])));
+    ...(st.view === 'matrix' ? matrix(data, st, paint) : [st.view === 'summary' ? renderMonthlySummary(detailData,st,paint) : people(detailData, st, paint)])));
   if (st.detailResource) {
-    const section = renderResourceDetail(data, st.detailResource, () => {
+    const section = renderResourceDetail(detailData, st.detailResource, () => {
       const name = st.detailResource;
       st.detailResource = '';
       paint();
@@ -124,6 +161,6 @@ export function render(box, st, paint) {
     });
     box.lastElementChild?.replaceWith(section);
   }
-  box.append(el('div', { class: 'ci-info' }, el('b', { text: 'Cálculo:' }),
-    ' personas de Bandas/rol con rol Dev, QA, ROC, Arq, BA o SM y banda vigente en el mes (sin banda, Baja ni NA). Horas: todo Clockify de esas personas, facturable o no, de lunes a viernes sin festivos de México, excepto Comida. Capacidad base = suma de las horas disponibles por persona. Delivery Manager y nombre del proyecto salen del inventario Summary, con respaldo de MPB, Proyectos e Histórico.'));
+  box.append(el('details', { class: 'ci-info' }, el('summary', { text: 'Fuentes y cálculo' }),
+    data.ui?.notes || ' personas de Bandas/rol con rol Dev, QA, ROC, Arq, BA o SM y banda vigente en el mes (sin banda, Baja ni NA). Horas: todo Clockify de esas personas, facturable o no, de lunes a viernes sin festivos de México, excepto Comida. Capacidad base = suma de las horas disponibles por persona. Delivery Manager y nombre del proyecto salen del inventario Summary, con respaldo de MPB, Proyectos e Histórico.'));
 }

@@ -11,6 +11,43 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PAGE = "/ejecutiva/oportunidades/"
 
 
+def test_sorting_keeps_accounts_and_opportunity_panels_together(portal, datos):
+    """Ordena importes sin separar oportunidades de su cuenta."""
+    portal.goto(portal.base + PAGE)
+    expect(portal.locator("#opportunity-count")).to_have_text(
+        "2 de 2 oportunidades"
+    )
+    sort = portal.locator('[data-margin-sort="bookings"]')
+    sort.click()
+    expect(sort.locator("xpath=..")).to_have_attribute("aria-sort", "ascending")
+    expect(portal.locator(".account-group-row").first).to_contain_text("ACME")
+    sort.click()
+    expect(sort.locator("xpath=..")).to_have_attribute(
+        "aria-sort", "descending"
+    )
+    expect(portal.locator(".account-group-row").first).to_contain_text(
+        "Clinica Sur"
+    )
+
+
+def test_financial_view_switch_preserves_account_range_and_return(
+    portal, datos
+):
+    """Cambiar de vista conserva noviembre y el destino de regreso."""
+    portal.goto(
+        portal.base
+        + PAGE
+        + "?nombre=Clinica+Sur&periodo=rango&desde=2026-11-01"
+        "&hasta=2026-11-19&volver=%2Foperativa%2F"
+    )
+    target = portal.get_by_role(
+        "navigation", name="Vista financiera"
+    ).get_by_role("link", name="Proyectos", exact=True)
+    href = target.get_attribute("href")
+    assert "desde=2026-11-01" in href and "hasta=2026-11-19" in href
+    assert "nombre=Clinica+Sur" in href and "volver=%2Foperativa%2F" in href
+
+
 def test_the_page_uses_the_modular_frontend(portal, datos):
     portal.goto(portal.base + PAGE)
 
@@ -75,7 +112,7 @@ def test_account_filter_keeps_the_account_and_the_return_link(portal, datos):
         portal.get_by_role("link", name="← Regresar a Clinica Sur")
     ).to_be_visible()
     href = portal.get_by_role(
-        "link", name="Ver lista por proyecto"
+        "link", name="Proyectos", exact=True
     ).get_attribute("href")
     assert "nombre=Clinica+Sur" in href and "vista=proyectos" in href
 
@@ -128,7 +165,7 @@ def test_sold_cost_rate_column_is_removed(portal, datos):
     expect(
         portal.locator("th", has_text="Tarifa de costo vendida")
     ).to_have_count(0)
-    expect(portal.locator("th", has_text="Ingresos operados")).to_be_visible()
+    expect(portal.locator("th", has_text="Revenue operado")).to_be_visible()
     table = portal.locator("#margins-content table").first
     expect(table).not_to_contain_text("G · por validar")
     expect(table).not_to_contain_text("Por validar con Florencia")
@@ -376,6 +413,26 @@ def test_collapsed_account_totals_stay_global_during_search(portal, datos):
     assert before == after
 
 
+def test_account_exposes_cost_without_revenue_id(portal, datos):
+    def missing_revenue(route):
+        response = route.fetch()
+        payload = response.json()
+        account = payload["data"]["accounts"][0]
+        account.update(
+            revenue_partial=True,
+            revenue_unlinked_projects=["AER.NEM.003"],
+            actual_margin=47.56,
+            partial=True,
+        )
+        route.fulfill(response=response, json=payload)
+
+    portal.route("**/api/v1/screens/margenes/", missing_revenue)
+    portal.goto(portal.base + PAGE)
+    heading = portal.locator(".account-group-row").first
+    expect(heading).to_contain_text("Costo sin ID en revenue: AER.NEM.003")
+    expect(heading.locator("td").nth(7)).to_contain_text("47.56%*")
+
+
 @pytest.mark.parametrize("width", [1450, 900, 390])
 def test_method_cards_keep_the_current_rules_and_fold(portal, datos, width):
     from pathlib import Path
@@ -393,8 +450,7 @@ def test_method_cards_keep_the_current_rules_and_fold(portal, datos, width):
     expect(method.get_by_role("heading", name="Qué incluye")).to_be_visible()
     expect(method.locator(".method-scope")).to_contain_text("se excluyen")
     expect(method.locator(".method-margins")).to_contain_text(
-        "(ingresos contratados del periodo − costos) ÷ "
-        "ingresos contratados del periodo"
+        "(revenue del periodo − costos) ÷ revenue del periodo"
     )
     expect(method.locator(".method-deviation")).to_contain_text(
         "Margen real − margen vendido"

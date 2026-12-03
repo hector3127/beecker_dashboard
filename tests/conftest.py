@@ -17,6 +17,7 @@ def _stores_off_by_default(settings: "SettingsWrapper") -> None:
     settings.CLOCKIFY_STORE_ENABLED = False
     settings.SHEETS_STORE_ENABLED = False
     settings.AZURE_STORE_ENABLED = False
+    settings.PROJECT_CAPTURES_DATABASE_ENABLED = False
 
 
 @pytest.fixture(autouse=True)

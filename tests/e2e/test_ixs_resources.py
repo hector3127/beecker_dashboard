@@ -1,4 +1,4 @@
-"""Recursos IXS: diseño anterior, asignaciones, guardado y errores."""
+"""Controlador legado de asignaciones, retirado de la navegación."""
 
 import copy
 
@@ -80,11 +80,22 @@ def resources(portal, effort, monkeypatch):
     return data, result, records, saves, errors
 
 
+def mount_legacy_resources(portal):
+    # Prueba directa del controlador/API legado, sin navegación pública.
+    portal.evaluate("""() => {
+      ixsTabActual='recursos';
+      const owner=ixsProyectoActual;
+      beeIxsResources.mount(document.getElementById('ixs-tab-contenido'),owner,{
+        current: candidate => candidate===ixsProyectoActual,
+        active: () => ixsTabActual==='recursos'
+      });
+    }""")
+
+
 def open_resources(portal):
     portal.goto(portal.base + PAGE)
-    portal.locator(".ixs-nav").get_by_role(
-        "button", name="Recursos", exact=True
-    ).click()
+    expect(portal.locator(".ixs-head")).to_be_visible()
+    mount_legacy_resources(portal)
     expect(portal.locator("#ixs-tab-contenido h3")).to_have_text(
         "Recursos del proyecto AMK.008"
     )
@@ -173,9 +184,7 @@ def test_read_error_retries_when_returning(portal, resources, fixed_day):
     portal.locator(".ixs-nav").get_by_role(
         "button", name="Ejecutivo", exact=True
     ).click()
-    portal.locator(".ixs-nav").get_by_role(
-        "button", name="Recursos", exact=True
-    ).click()
+    mount_legacy_resources(portal)
     expect(
         portal.locator("#ixs-tab-contenido .ixs-resources-error")
     ).to_have_count(0)
@@ -282,15 +291,11 @@ def test_late_records_do_not_replace_new_resource_read(
 
     portal.route("**/screens/proyectos/AMK.008/registros/", hold_first)
     with portal.expect_request("**/screens/proyectos/AMK.008/registros/"):
-        portal.locator(".ixs-nav").get_by_role(
-            "button", name="Recursos", exact=True
-        ).click()
+        mount_legacy_resources(portal)
     portal.locator(".ixs-nav").get_by_role(
         "button", name="Ejecutivo", exact=True
     ).click()
-    portal.locator(".ixs-nav").get_by_role(
-        "button", name="Recursos", exact=True
-    ).click()
+    mount_legacy_resources(portal)
     row = portal.locator("tbody tr").filter(has_text="Ana Pérez")
     expect(row).to_contain_text("160 h")
     held[0].fulfill(

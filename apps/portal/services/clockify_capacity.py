@@ -34,6 +34,9 @@ def month_entries(
     rows = ClockifyTimeEntry.objects.filter(
         month=date.fromisoformat(month + "-01")
     ).exclude(project_id=FOOD_PROJECT_ID)
+    from apps.portal.services.capacity_cutoff import through_cutoff
+
+    rows = through_cutoff(rows, month)
     ids, names = set(), set()
     for user_id, user_name in rows.values_list(
         "user_id", "user_name"
@@ -66,6 +69,12 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
         roster = operations_roster(month)
     except DashboardError as error:
         return {"ok": False, "mes": month, "error": error.build_message()}
+    from apps.portal.services.capacity_cutoff import (
+        cutoff_for,
+        seconds_at_cutoff,
+    )
+
+    cutoff = cutoff_for(month)
     metadata = project_metadata()
     people = {
         p["id"]: {
@@ -90,12 +99,26 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
             "user_name",
             "entry_date",
             "duration_seconds",
+            "start",
             "billable",
         )
         .iterator()
     ):
         person_meta = roster_match(roster, row["user_id"], row["user_name"])
         if person_meta is None:
+            continue
+        if (
+            person_meta.get("capacity_start")
+            and row["entry_date"].isoformat() < person_meta["capacity_start"]
+        ):
+            continue
+        row["duration_seconds"] = seconds_at_cutoff(row, cutoff)
+        if (
+            person_meta.get("capacity_end")
+            and row["entry_date"].isoformat() > person_meta["capacity_end"]
+        ):
+            continue
+        if row["duration_seconds"] <= 0:
             continue
         person_id = person_meta["id"]
         person = people[person_id]

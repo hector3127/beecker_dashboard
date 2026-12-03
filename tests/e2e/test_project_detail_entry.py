@@ -16,6 +16,8 @@ def project_detail(portal, monkeypatch, datos):
     from apps.portal.api import project_detail as api
 
     def default_actions(service, operation, project, body):
+        if operation == "leer":
+            return {"ok": True, "acciones": {"filas": []}}
         if operation == "partes-leer":
             return {"ok": True, "filas": []}
         raise AssertionError("Unexpected Actions service access")
@@ -23,6 +25,9 @@ def project_detail(portal, monkeypatch, datos):
     # La navegación AER a Acciones/IA ahora lee pendientes por API. Como el
     # antiguo doble RPC, este fixture no consulta hojas ni proveedores reales.
     monkeypatch.setattr(actions_api, "execute", default_actions)
+    monkeypatch.setattr(
+        api.ixs_rpc, "list_raid", lambda *args: {"ok": True, "registros": []}
+    )
 
     executive = json.loads(
         Path("tests/ejecutivo/project_integrated_expected.json").read_text(

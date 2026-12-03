@@ -7,12 +7,12 @@ export const SUGGEST_KEYS = ["responsable", "iterationPath", "reporter", "escala
 
 /** @type {Record<string, {intro: string, noun: string}>} */
 export const COPY = {
-  Risk: { intro: "Describe una amenaza potencial; Claude reutiliza tu generador actual de riesgos.", noun: "riesgo" },
+  Risk: { intro: "Describe una amenaza potencial; Gemini reutiliza tu generador actual de riesgos.", noun: "riesgo" },
   Issue: { intro: "Describe un problema que ya está ocurriendo.", noun: "issue" },
   Opportunity: { intro: "Describe una posibilidad favorable para mejorar el proyecto.", noun: "beneficio potencial" },
 };
 
-/** Una acción del plan por línea, aun si Claude junta todas las viñetas. @param {any} text */
+/** Una acción del plan por línea, aun si Gemini junta todas las viñetas. @param {any} text */
 export function planLines(text) {
   const raw = String(text || "").replace(/\r/g, "");
   const lines = raw

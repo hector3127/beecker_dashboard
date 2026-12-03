@@ -1,5 +1,5 @@
 import { risksModel } from "./aer_risks_model.js";
-import { renderRisks, openRisk } from "./aer_risks_view.js";
+import { renderRisks, openRisk } from "./aer_risks_view.js?v=20261127-aer-refresh";
 
 const value = (id) => document.getElementById(id)?.value || "";
 export function createAerRisks(api) {

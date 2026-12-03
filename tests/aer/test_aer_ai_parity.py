@@ -17,8 +17,8 @@ from apps.aer.services.ai_functions import FUNCTIONS
 from apps.daily.services.ixs_drive import DriveItem
 from apps.daily.services.ixs_store import run_safely
 from apps.minutas.exceptions import DriveRequestError
-from core.integrations.claude_client import ClaudeClient
 from tests.aer.test_aer_parity import SheetsLikeRepository
+from tests.ai_fakes import RecordedAiClient, expected_with_gemini_metadata
 from tests.daily.fakes import MemoryCache
 
 HERE = Path(__file__).parent
@@ -125,7 +125,7 @@ def run():
         now=NOW,
         api_key=DATA["API_KEY"],
         model="claude-haiku-4-5-20251001",
-        build_client=lambda: ClaudeClient(
+        build_client=lambda: RecordedAiClient(
             DATA["API_KEY"], session=FakeClaudeSession(state)
         ),
         cache=MemoryCache(),
@@ -154,7 +154,9 @@ def run():
 
 @pytest.mark.parametrize("index", range(len(DATA["OPERATIONS"])))
 def test_operation_matches_original(run, index):
-    assert run[0][index] == EXPECTED["results"][index]
+    assert run[0][index] == expected_with_gemini_metadata(
+        EXPECTED["results"][index]
+    )
 
 
 def test_claude_requests_match_original(run):
@@ -173,4 +175,4 @@ def test_final_sheets_match_original(run):
             ]
             for number, row in enumerate(repository.sheets[name])
         ]
-        assert visible == rows, name
+        assert visible == expected_with_gemini_metadata(rows), name

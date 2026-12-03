@@ -4,6 +4,12 @@ from typing import Any
 
 from django.db import models
 
+from apps.datastore.services.shared_hours import (
+    OBSERVED_FIELDS,
+    SharedHoursManager,
+    reject_unversioned_edit,
+)
+
 """BKD.130.002 - Modelos de la base diaria
 Registros de horas de Clockify por mes y el control de cada corrida de
 sincronizacion. Ver docs/llenado-de-la-base.md.
@@ -169,6 +175,16 @@ class EvaMonthlyClose(models.Model):
         return super().save(*args, **kwargs)
 
 
+class EvidenceDocument(models.Model):
+    """Immutable, compressed source content shared by equal observations."""
+
+    digest = models.CharField(max_length=64, primary_key=True)
+    codec = models.CharField(max_length=24, default="json-zlib-v1")
+    content = models.BinaryField()
+    raw_bytes = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class EvaAzureSource(models.Model):
     """One observed Summary plus its Azure evidence in one extraction."""
 
@@ -176,7 +192,16 @@ class EvaAzureSource(models.Model):
     azure_id = models.CharField(max_length=80)
     name = models.CharField(max_length=255)
     payload = models.JSONField()
+    payload_document = models.ForeignKey(
+        EvidenceDocument, null=True, blank=True, on_delete=models.PROTECT
+    )
     metrics = models.JSONField(default=dict)
+
+    def resolved_payload(self) -> Any:
+        """Read original content in either inline or compact storage."""
+        from apps.datastore.services.evidence_store import source_payload
+
+        return source_payload(self)
 
     class Meta:
         """Provider identity is unique within an observed extraction."""
@@ -520,6 +545,27 @@ class ClockifyTimeEntry(models.Model):
     entry_date = models.DateField(null=True)
     month = models.DateField()
     duration_seconds = models.IntegerField()
+
+    objects = SharedHoursManager()
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Published ROC observations must not drift on direct general edits."""
+        from django.db import transaction
+
+        fields = kwargs.get("update_fields")
+        observed = OBSERVED_FIELDS.intersection(fields or OBSERVED_FIELDS)
+        with transaction.atomic():
+            if not self._state.adding and observed:
+                queryset = type(self).objects.filter(pk=self.pk)
+                previous = (
+                    queryset.select_for_update().values(*observed).first()
+                )
+                if previous and any(
+                    getattr(self, name) != value
+                    for name, value in previous.items()
+                ):
+                    reject_unversioned_edit(queryset)
+            super().save(*args, **kwargs)
 
     class Meta:
         """Indices de las consultas por proyecto, persona y mes."""

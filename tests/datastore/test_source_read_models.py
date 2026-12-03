@@ -114,6 +114,49 @@ def test_catalog_scoped_order_empty_and_failure():
     assert clockify_catalog.read_projects("w") == []
 
 
+def test_report_projects_respect_catalog_and_workspace(
+    settings,
+):
+    from apps.datastore.models import ClockifyTimeEntry
+
+    settings.CLOCKIFY_STORE_ENABLED = True
+    settings.CLOCKIFY_WORKSPACE_ID = "w"
+    client = Mock()
+    client.list_projects.return_value = [ClockifyProject("known", "Official")]
+    clockify_catalog.sync_catalog(client, "w")
+    clockify_catalog.sync_catalog(client, "other")
+    for i, (pid, name) in enumerate(
+        [
+            ("known", "Old name"),
+            ("new", "AEC.003"),
+            ("new", "AEC.003"),
+            ("ambiguous", "One"),
+            ("ambiguous", "Two"),
+            ("", "No ID"),
+        ]
+    ):
+        ClockifyTimeEntry.objects.create(
+            entry_id=str(i),
+            project_id=pid,
+            project_name=name,
+            month=date(2026, 11, 1),
+            duration_seconds=900,
+        )
+    assert [
+        (p.project_id, p.name) for p in clockify_catalog.read_projects("w")
+    ] == [
+        ("known", "Official"),
+        ("new", "AEC.003"),
+    ]
+    assert [p.project_id for p in clockify_catalog.read_projects("other")] == [
+        "known"
+    ]
+    settings.CLOCKIFY_STORE_ENABLED = False
+    assert [p.project_id for p in clockify_catalog.read_projects("w")] == [
+        "known"
+    ]
+
+
 def test_loader_uses_local_catalog_and_tasks_with_empty_cache(settings):
     settings.CLOCKIFY_STORE_ENABLED = True
     client = Mock()

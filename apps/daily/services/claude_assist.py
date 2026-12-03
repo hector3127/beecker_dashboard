@@ -1,4 +1,4 @@
-"""Configuracion de Claude y sugerencias de RAID (Risk, Issue, Opportunity)."""
+"""Configuracion de Gemini y sugerencias de RAID (Risk, Issue, Opportunity)."""
 
 import json
 from collections.abc import Callable
@@ -8,14 +8,14 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from core.exceptions import DashboardError
-from core.integrations.claude_client import ClaudeClient, text_blocks
+from core.integrations.ai_client import AiClient, text_blocks
 from core.utils.js_values import js_or, js_or_text, js_slice, js_str
 
-"""BKD.070.020 - Asistente de Claude
+"""BKD.070.020 - Asistente de Gemini
 Equivale a guardarApiKeyClaude(), obtenerConfigClaude(),
 guardarPromptPersonalizadoClaude(), generarSugerenciaRiesgoConClaude(),
 ixsRaidGuardarPrompt(), ixsRaidObtenerPrompt() e ixsRaidSugerirClaude().
-La API key vive en ANTHROPIC_API_KEY del .env; los prompts personalizados
+La API key vive en GEMINI_API_KEY del .env; los prompts personalizados
 se guardan en la cache del servidor sin expiracion.
 """
 
@@ -32,7 +32,7 @@ RAID_PROMPT_KEYS = {
     "Opportunity": "daily:claude:prompt_opportunity",
 }
 ENV_ONLY_MESSAGE = (
-    "La API key de Claude se configura en el archivo .env (ANTHROPIC_API_KEY)."
+    "La API key de Gemini se configura en el archivo .env (GEMINI_API_KEY)."
 )
 MAX_RISK_PROMPT = 2200
 MAX_RAID_PROMPT_BYTES = 8500
@@ -125,12 +125,12 @@ class PromptStore(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class ClaudeSettings:
-    """API key, modelo, prompts guardados y cliente de Claude."""
+    """API key, modelo, prompts guardados y cliente de Gemini."""
 
     api_key: str
     model: str
     store: PromptStore
-    build_client: Callable[[], ClaudeClient]
+    build_client: Callable[[], AiClient]
     now: datetime
 
 
@@ -205,7 +205,7 @@ def suggest_risk(settings: ClaudeSettings, description: object) -> JsonObject:
     Nunca crea nada en Azure: el usuario edita la sugerencia antes.
 
     Args:
-        settings: Configuracion de Claude.
+        settings: Configuracion de Gemini.
         description: Descripcion libre del riesgo.
 
     Returns:
@@ -233,7 +233,7 @@ def build_risk_suggestion(
     if not settings.api_key:
         return {
             "ok": False,
-            "error": "Configura tu API key de Claude primero.",
+            "error": "Configura tu API key de Gemini primero.",
             "sinApiKey": True,
         }
 
@@ -247,12 +247,12 @@ def build_risk_suggestion(
     status, body = ask_claude(settings, prompt, 1500)
 
     if status == 401:
-        return {"ok": False, "error": "API key de Claude inválida."}
+        return {"ok": False, "error": "API key de Gemini inválida."}
 
     if status >= 300:
         return {
             "ok": False,
-            "error": f"Claude respondió {status}: {js_slice(body, 0, 300)}",
+            "error": f"Gemini respondió {status}: {js_slice(body, 0, 300)}",
         }
 
     data = json.loads(body)
@@ -262,7 +262,7 @@ def build_risk_suggestion(
     if not text:
         return {
             "ok": False,
-            "error": "Claude no devolvió texto. Respuesta cruda del servidor: "
+            "error": "Gemini no devolvió texto. Respuesta cruda del servidor: "
             + js_slice(body, 0, 400),
         }
 
@@ -271,7 +271,7 @@ def build_risk_suggestion(
     if start == -1 or end == -1 or end < start:
         return {
             "ok": False,
-            "error": "Claude no devolvió un JSON reconocible. Respuesta "
+            "error": "Gemini no devolvió un JSON reconocible. Respuesta "
             f'recibida: "{js_slice(text, 0, 150)}..."',
         }
 
@@ -280,7 +280,7 @@ def build_risk_suggestion(
     except ValueError:
         return {
             "ok": False,
-            "error": "La respuesta de Claude llegó incompleta (probablemente "
+            "error": "La respuesta de Gemini llegó incompleta (probablemente "
             "se cortó por el límite de tokens). Intenta de nuevo.",
         }
 
@@ -404,7 +404,7 @@ def suggest_raid(
     Sugerencia para el formulario RAID (ixsRaidSugerirClaude).
 
     Args:
-        settings: Configuracion de Claude.
+        settings: Configuracion de Gemini.
         raid_type: Risk, Issue u Opportunity.
         description_value: Texto de entrada (minimo 12 caracteres).
 
@@ -432,7 +432,7 @@ def suggest_raid(
     if not settings.api_key:
         return {
             "ok": False,
-            "error": "Configura la API key de Claude en Configuración.",
+            "error": "Configura la API key de Gemini en Configuración.",
             "sinApiKey": True,
         }
 
@@ -452,7 +452,7 @@ def suggest_raid(
         if status >= 300:
             return {
                 "ok": False,
-                "error": f"Claude HTTP {status}: {js_slice(body, 0, 240)}",
+                "error": f"Gemini HTTP {status}: {js_slice(body, 0, 240)}",
             }
 
         data = json.loads(body)
@@ -462,7 +462,7 @@ def suggest_raid(
         if start < 0 or end <= start:
             return {
                 "ok": False,
-                "error": f"Claude no devolvió JSON para {raid_type_text}.",
+                "error": f"Gemini no devolvió JSON para {raid_type_text}.",
             }
 
         suggestion = json.loads(text[start : end + 1])

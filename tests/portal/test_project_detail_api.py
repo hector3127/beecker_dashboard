@@ -43,7 +43,10 @@ def test_same_payload(client, monkeypatch, suffix, source, args, payload):
     monkeypatch.setattr(api, source, load)
     response = client.get(BASE + suffix)
     assert response.status_code == 200
-    assert response.json() == {"data": payload, "meta": {}}
+    expected = dict(payload)
+    if source == "get_executive_dashboard":
+        expected.update(planOriginal=None, canEditOriginalPlan=True)
+    assert response.json() == {"data": expected, "meta": {}}
     load.assert_called_once_with(*args)
     assert client.post(BASE + suffix).status_code == 405
 

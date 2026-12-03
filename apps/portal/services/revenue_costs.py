@@ -1,9 +1,11 @@
-"""Costos por ID de DataRevenue usando Clockify y Bandas/rol del mes actual."""
+"""Costos DataRevenue: Clockify × CrossMargen 2026, o banda si no figura."""
 
 import calendar
 import hashlib
 import re
-from dataclasses import dataclass
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from datetime import date
 from functools import cached_property
 from typing import Any
@@ -13,13 +15,20 @@ from django.utils import timezone
 
 from apps.clockify.provider import build_clockify_loader
 from apps.gse.services.roster import find_band_column, read_roster_sheet
+from apps.portal.services import financial_results
 from apps.portal.services.executive_period import bounds, cache_suffix, current
 from apps.portal.services.financial_azure_dates import (
     azure_scopes,
     project_key,
     uses_sheet_dates,
 )
-from core.sheets.factory import build_sheet_repository
+from apps.portal.services.financial_sources import (
+    financial_loader,
+    local_read_scope,
+)
+from apps.portal.services.financial_sources import (
+    financial_reader as build_sheet_repository,
+)
 from core.sheets.project_year import mpb_previous_year_ids
 from core.sheets.protocols import SheetReader
 from core.time_entries.resource_rates import normalize_band, read_rate_by_band
@@ -27,12 +36,42 @@ from core.utils.dates import to_datetime
 from core.utils.source_refresh import force_sources
 from core.utils.text import normalize_name
 
-PERSON_COSTING_RATES = {
-    normalize_name("Alberto Carlos Rodriguez Veloz"): 25.01,
-    normalize_name("Brandon Daniel Sotelo Moreno"): 20.83,
-    normalize_name("Jose Patricio Ochoa Garza"): 27.51,
-    normalize_name("Rodolfo Hernandez Figueroa"): 27.51,
-}
+_prepared_costs: ContextVar[dict[str, Any] | None] = ContextVar(
+    "prepared_financial_costs", default=None
+)
+
+
+@contextmanager
+def prepared_cost_scope():
+    """Keep one preparation coherent even if the file cache culls entries."""
+    if _prepared_costs.get() is not None:
+        yield
+        return
+    costs = {}
+    inputs = None
+    if financial_results.enabled() and financial_results.draft() is None:
+        inputs = financial_results.identity()
+        costs = {
+            key(pid): value
+            for pid, value in financial_results.read_costs().items()
+        }
+    token = _prepared_costs.set(costs)
+    try:
+        with local_read_scope():
+            yield
+        if inputs is not None and financial_results.identity() != inputs:
+            raise ValueError(
+                "Las fuentes cambiaron durante la consulta financiera."
+            )
+    finally:
+        _prepared_costs.reset(token)
+
+
+def remember_prepared_cost(pid: str, result: Any) -> None:
+    """Worker contexts share this dictionary only during one preparation."""
+    prepared = _prepared_costs.get()
+    if prepared is not None:
+        prepared[key(pid)] = result
 
 
 @dataclass(frozen=True)
@@ -45,6 +84,12 @@ class CostContext:
     today: date
     rates: dict[str, float]
     bands: dict[str, tuple[Any, str]]
+    crossmargin: dict[str, dict[int, float | None]] = field(
+        default_factory=dict
+    )
+    monthly_bands: dict[tuple[str, int, int], tuple[Any, str]] = field(
+        default_factory=dict
+    )
 
     @cached_property
     def azure_ranges(self) -> list[dict[str, Any]]:
@@ -63,6 +108,7 @@ def prepare_cost_context(
         [
             "Bandas/rol",
             "Master rates",
+            "CrossMargen",
             "Banda salarial",
             "Proyectos",
             "Historico_Proyectos",
@@ -74,15 +120,30 @@ def prepare_cost_context(
     roster = read_roster_sheet(reader, "No se puede leer Bandas/rol")
     today = timezone.localdate()
     rates = read_rate_by_band(reader.read_values("Master rates"))
+    from apps.portal.services.crossmargin_rates import read_crossmargin_rates
+
+    crossmargin = read_crossmargin_rates(
+        reader.read_values("CrossMargen")
+        if reader.sheet_exists("CrossMargen")
+        else []
+    )
     bands = {}
+    monthly_bands = {}
+    first, last = bounds()
     for row in roster.data_rows:
         if row:
-            bands[normalize_name(row[0])] = resolve_person_band(
+            person = normalize_name(row[0])
+            bands[person] = resolve_person_band(
                 row,
                 roster.headers,
                 rates,
                 today,
             )
+            for year in range(first.year, last.year + 1):
+                for month in range(1, 13):
+                    monthly_bands[person, year, month] = resolve_person_band(
+                        row, roster.headers, rates, date(year, month, 1)
+                    )
     return CostContext(
         reader,
         ids,
@@ -90,6 +151,8 @@ def prepare_cost_context(
         today,
         rates,
         bands,
+        crossmargin,
+        monthly_bands,
     )
 
 
@@ -141,9 +204,9 @@ def key(pid: Any) -> Any:
     """Identifica el costo por proyecto y mes de la banda vigente."""
     return (
         (
-            "portal:revenue-cost:2026:aer-month-v3:"
+            "portal:revenue-cost:2026:aer-month-v7:"
             if pid.strip().upper().startswith("AER.")
-            else "portal:revenue-cost:2026:v13:"
+            else "portal:revenue-cost:2026:v17:"
         )
         + timezone.localdate().strftime("%Y-%m")
         + ":"
@@ -155,17 +218,27 @@ def key(pid: Any) -> Any:
 def cached_project_cost(pid: Any) -> Any:
     """Keep the last prepared per-project cut through temporary cache expiry."""
     cache_key = key(pid)
+    prepared = _prepared_costs.get()
+    if prepared is not None and cache_key in prepared:
+        return prepared[cache_key]
+    if financial_results.enabled():
+        result = financial_results.read_cost(pid)
+        remember_prepared_cost(pid, result)
+        return result
     saved = cache.get(cache_key)
     if saved:
         if not cache.get(cache_key + ":last-known"):
             cache.set(cache_key + ":last-known", saved, 604800)
+        remember_prepared_cost(pid, saved)
         return saved
     saved = cache.get(cache_key + ":last-known")
-    return {**saved, "stale": True} if saved else None
+    result = {**saved, "stale": True} if saved else None
+    remember_prepared_cost(pid, result)
+    return result
 
 
 def resolve_person_band(row: Any, headers: Any, rates: Any, today: Any) -> Any:
-    """Use the latest priced band at or before the current month."""
+    """Banda del mes indicado o la última anterior válida del mismo año."""
     from apps.gse.services.cells import norm
 
     normalized_headers = [norm(header) for header in headers]
@@ -180,6 +253,33 @@ def resolve_person_band(row: Any, headers: Any, rates: Any, today: Any) -> Any:
         ):
             return candidate, headers[column]
     return "", "Sin banda vigente historica"
+
+
+def resolve_entry_rate(
+    context: Any, name: str, day: date
+) -> tuple[Any, Any, Any, str]:
+    """Share the existing financial rate selection with project summaries."""
+    person_key = normalize_name(name)
+    if hasattr(context, "monthly_bands"):
+        band, band_month = context.monthly_bands.get(
+            (person_key, day.year, day.month),
+            ("", "Sin banda vigente historica"),
+        )
+    else:
+        band, band_month = context.bands.get(person_key, ("", ""))
+    from apps.portal.services.crossmargin_rates import crossmargin_rate
+
+    in_crossmargin, rate = crossmargin_rate(
+        getattr(context, "crossmargin", {}), name, day
+    )
+    if not in_crossmargin:
+        rate = context.rates.get(normalize_band(band)) if band else None
+    return (
+        band,
+        band_month,
+        rate,
+        "CrossMargen" if in_crossmargin else "Bandas/rol",
+    )
 
 
 def resolve_cost_scope(pid: Any, ids: Any, today: Any) -> Any:
@@ -214,6 +314,10 @@ def resolve_cost_scope(pid: Any, ids: Any, today: Any) -> Any:
             end = today
     else:
         start, end = date(2026, 1, 1), min(today, date(2026, 12, 31))
+    from apps.portal.services.financial_identity import cost_identity
+
+    if lookup.upper().startswith("ROC."):
+        lookup = cost_identity(lookup).upper()
     return lookup, start, end, month
 
 
@@ -253,18 +357,29 @@ def partition_aer_months(
 
 def calculate_project_cost(pid: Any, context: Any = None) -> Any:
     """Calcula horas por tarifa usando el cargador compartido de Clockify."""
-    existing = cache.get(key(pid))
+    durable = financial_results.enabled()
+    existing = cached_project_cost(pid) if durable else cache.get(key(pid))
+    if durable and financial_results.draft() is None:
+        if not existing:
+            raise ValueError("Costos pendientes de preparar para este periodo.")
+        return {
+            k: v
+            for k, v in existing.items()
+            if k not in {"entries", "entry_months", "entry_details"}
+        }
     if (
         not force_sources.get()
         and existing
         and existing.get("financial_grouping_version") == 3
+        and existing.get("entry_metadata_version") == 2
         and "sprints" in existing
         and all("people" in group for group in existing["sprints"])
     ):
+        remember_prepared_cost(pid, existing)
         return {
             k: v
             for k, v in existing.items()
-            if k not in {"entries", "entry_months"}
+            if k not in {"entries", "entry_months", "entry_details"}
         }
     reader = context.reader if context else build_sheet_repository()
     ids = context.ids if context else project_ids(reader)
@@ -274,7 +389,7 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
             "El ID no pertenece al inventario financiero del periodo"
         )
     context = context or prepare_cost_context(reader, ids)
-    today, rates, bands = context.today, context.rates, context.bands
+    today = context.today
     lookup, start, end, month = resolve_cost_scope(pid, ids, today)
     if current():
         selected_start, selected_end = bounds()
@@ -289,7 +404,14 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
             start, end = selected_start, selected_end
         start, end = max(start, selected_start), min(end, selected_end, today)
     sheet_dates = uses_sheet_dates(pid, reader)
-    loader = build_clockify_loader(reader)
+    loader = (
+        financial_loader(reader) if durable else build_clockify_loader(reader)
+    )
+    from apps.portal.services.project_task_scope import (
+        validate_legacy_financial_scope,
+    )
+
+    validate_legacy_financial_scope(pid, loader)
 
     def load_child(child: str) -> Any:
         if sheet_dates:
@@ -385,6 +507,10 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
     )
 
     base = variant(pid)[0].upper() if variant(pid) else pid
+    from apps.portal.services.roc_allocation import market_for_task, task_map
+
+    roc_tasks = task_map(reader, lookup)
+    entry_details = {}
     sprint_groups: dict[str, dict[str, Any]] = {}
     people: dict[str, dict[str, Any]] = {}
     amounts = {}
@@ -408,10 +534,10 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
             continue
         seen.add(entry.entry_id)
         person_key = normalize_name(entry.resource_name)
-        band, band_month = bands.get(person_key, ("", ""))
-        rate = PERSON_COSTING_RATES.get(person_key)
-        if rate is None:
-            rate = rates.get(normalize_band(band)) if band else None
+        day = entry.entry_date.date() if entry.entry_date else today
+        band, band_month, rate, rate_source = resolve_entry_rate(
+            context, entry.resource_name, day
+        )
         person = people.setdefault(
             person_key,
             {
@@ -422,6 +548,8 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
                 "hours": 0,
                 "cost": 0,
                 "missing": False,
+                "bands": set(),
+                "band_months": set(),
             },
         )
         person["hours"] += entry.duration_hours
@@ -462,11 +590,32 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
                 "hours": 0,
                 "cost": 0,
                 "missing": False,
+                "bands": set(),
+                "band_months": set(),
             },
         )
         group_person["hours"] += entry.duration_hours
+        for record in (person, group_person):
+            if band:
+                record["bands"].add(str(band))
+            if band_month:
+                record["band_months"].add(str(band_month))
         if entry.task_name:
             group["tasks"].add(entry.task_name)
+        entry_details[entry.entry_id] = {
+            "task": entry.task_name,
+            "tags": list(entry.tags),
+            "date": entry.entry_date.date().isoformat()
+            if entry.entry_date
+            else "",
+            "hours": entry.duration_hours,
+            "person": entry.resource_name,
+            "band": str(band),
+            "market": market_for_task(entry.task_name or "", roc_tasks),
+            "rate": rate,
+            "band_month": band_month,
+            "rate_source": rate_source,
+        }
         if rate is None or rate <= 0:
             person["missing"] = True
             missing_hours += entry.duration_hours
@@ -480,6 +629,17 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
         amounts[entry.entry_id] = amount
         if entry.entry_date is not None:
             entry_months[entry.entry_id] = entry.entry_date.strftime("%Y-%m")
+    # Cuando se combinan meses, la tarifa mostrada es el promedio ponderado;
+    # entry_details conserva la tarifa exacta aplicada a cada registro.
+    for person in people.values():
+        summarize_bands(person)
+        if person["hours"] and not person["missing"]:
+            person["rate"] = person["cost"] / person["hours"]
+    for group in sprint_groups.values():
+        for person in group["people"].values():
+            summarize_bands(person)
+            if person["hours"] and not person["missing"]:
+                person["rate"] = person["cost"] / person["hours"]
     result = {
         "id": pid,
         "clockify_id": lookup,
@@ -517,12 +677,31 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
         ),
         "entries": amounts,
         "entry_months": entry_months,
+        "entry_details": entry_details,
+        "entry_metadata_version": 2,
+        "rate_policy": "CrossMargen por mes; banda del mes trabajado",
     }
-    cache.set(key(pid), result, 86400)
-    cache.set(key(pid) + ":last-known", result, 604800)
+    remember_prepared_cost(pid, result)
+    if durable:
+        financial_results.record_cost(pid, result)
+    else:
+        cache.delete(key(pid) + ":error")
+        cache.set(key(pid), result, 86400)
+        cache.set(key(pid) + ":last-known", result, 604800)
     return {
-        k: v for k, v in result.items() if k not in {"entries", "entry_months"}
+        k: v
+        for k, v in result.items()
+        if k not in {"entries", "entry_months", "entry_details"}
     }
+
+
+def summarize_bands(person: dict[str, Any]) -> None:
+    """Conserva bandas y meses de origen sin atribuir una sola a todo el año."""
+    person["bands"] = sorted(person["bands"])
+    person["band_months"] = sorted(person["band_months"])
+    person["band"] = " / ".join(person["bands"])
+    if len(person["band_months"]) > 1:
+        person["band_month"] = "Varios meses"
 
 
 def future_project_month(pid: Any, today: Any = None) -> Any:
@@ -612,6 +791,12 @@ def empty_aer_projects() -> set[str]:
 
 
 def cost_summary(ids: Any = None, account: Any = None) -> Any:
+    """Reuse all period costs from one published preparation."""
+    with prepared_cost_scope():
+        return _cost_summary(ids, account)
+
+
+def _cost_summary(ids: Any = None, account: Any = None) -> Any:
     """Suma costos preparados sin duplicar registros entre proyectos."""
     ids = project_ids(build_sheet_repository(), account) if ids is None else ids
     entries = {}
@@ -634,7 +819,7 @@ def cost_summary(ids: Any = None, account: Any = None) -> Any:
                 }
             )
             continue
-        result = cached_project_cost(pid)
+        result = account_project_cost(pid, account)
         if result is None and re.fullmatch(r"AER\.[A-Z0-9]+\.\d{3}", pid, re.I):
             if verified_empty_aer is None:
                 verified_empty_aer = empty_aer_projects()
@@ -670,7 +855,7 @@ def cost_summary(ids: Any = None, account: Any = None) -> Any:
                     "cost": None,
                     "hours": None,
                     "complete": False,
-                    "error": cache.get(key(pid) + ":error"),
+                    "error": project_cost_error(pid),
                 }
             )
     return {
@@ -683,3 +868,22 @@ def cost_summary(ids: Any = None, account: Any = None) -> Any:
         "band_month": timezone.localdate().strftime("%Y-%m"),
         "deduplicated_entries": len(entries),
     }
+
+
+def account_project_cost(pid: str, account: str | None = None) -> Any:
+    """Recorta ROC al mismo mercado en resumen y detalle de cuenta."""
+    saved = cached_project_cost(pid)
+    if not account or not str(pid).upper().startswith("ROC."):
+        return saved
+    from apps.portal.services.roc_allocation import account_scope
+
+    return account_scope(saved, pid, account, build_sheet_repository())
+
+
+def project_cost_error(pid: str) -> Any:
+    """Read preparation errors from the same source generation as costs."""
+    return (
+        financial_results.cost_error(pid)
+        if financial_results.enabled()
+        else cache.get(key(pid) + ":error")
+    )

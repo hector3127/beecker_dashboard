@@ -42,10 +42,30 @@ def register(name: str, count: int, action: Action) -> None:
     """Registra una funcion; los errores regresan {"ok": False, "error"}."""
 
     def handler(*args: object) -> JsonObject:
-        return run_safely(lambda: action(build_store(), fill_args(args, count)))
+        return execute(name, args)
 
     handler.__name__ = name
     register_rpc(name)(handler)
+
+
+def execute(name: str, args: tuple[Any, ...]) -> JsonObject:
+    """Keep native actions while DB mode owns reads and source read-back."""
+    from apps.portal.services import operational_results
+
+    count, action = FUNCTIONS[name]
+    values = fill_args(args, count)
+    if operational_results.enabled():
+        from apps.portal.services.aer_project_results import READS, read
+        from apps.portal.services.aer_source_actions import execute as write
+
+        return run_safely(
+            lambda: (
+                read(READS[name], values)
+                if name in READS
+                else write(action, values)
+            )
+        )
+    return run_safely(lambda: action(build_store(), values))
 
 
 FUNCTIONS: dict[str, tuple[int, Action]] = {

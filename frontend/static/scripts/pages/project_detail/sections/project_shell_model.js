@@ -7,7 +7,19 @@ const escape = (v) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 export function stage(data, now = new Date()) {
+  if (data?.finalizacion?.closed) return { texto: "Finalizado", clase: "green" };
   if ((data || {}).cerrado) return { texto: "Cerrado", clase: "green" };
+  const publishedStage = data?.proyecto?.cierreAzure?.stage;
+  if (["Discovery", "Development", "Deployment", "Suspendido"].includes(publishedStage))
+    return {
+      texto: publishedStage,
+      clase: publishedStage === "Suspendido" ? "orange" : "",
+    };
+  const schedule = data?.proyecto?.calendarioActual;
+  if (schedule) return {
+    texto: schedule.current_stage || "Sin calendario Azure",
+    clase: "",
+  };
   const fases = phases(data || {});
   const susp = Array.isArray((data || {}).suspensiones)
     ? data.suspensiones
@@ -67,4 +79,10 @@ export function aerStatus(v) {
   if (/detenido|paus/.test(s)) return "warn";
   if (/en progreso|seguimiento|curso|por validar/.test(s)) return "info";
   return "info";
+}
+
+export function projectTab(family, tab) {
+  if (family === "aer" && tab === "minutas") return "ia";
+  if (family === "ixs" && tab === "recursos") return "esfuerzo";
+  return tab;
 }

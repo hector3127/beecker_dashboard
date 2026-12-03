@@ -30,9 +30,11 @@ def source():
 
 
 def test_format_uses_thousands_without_cents():
-    assert money_k(1897644.14) == "1.89M"
+    assert money_k(1897644.14) == "1,898 k"
+    assert money_k(1000000) == "1,000 k"
+    assert money_k(500000) == "500 k"
     assert money_k(None) == "Pendiente"
-    assert money_k(-2413.59) == "-2K"
+    assert money_k(-2413.59) == "-2 k"
 
 
 def test_ranking_weights_margin_by_invoice_volume():

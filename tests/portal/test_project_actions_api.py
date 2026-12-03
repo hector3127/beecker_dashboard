@@ -84,7 +84,11 @@ def test_exact_provider_arguments_and_response(
         assert response.json()["data"] == {"ok": True, "filas": []}
     else:
         regular.assert_called_once_with(
-            service, *api.OPERATIONS[operation], EXPECTED[operation]
+            service,
+            *api.OPERATIONS[operation],
+            ("a1", PROJECT)
+            if service == "ixs" and operation == "eliminar"
+            else EXPECTED[operation],
         )
         assert response.json()["data"]["ok"] is True
 
@@ -177,6 +181,8 @@ def test_actual_service_tables_exist_and_are_invoked(
         )
         expected = ("aer", args)
     else:
+        if operation == "eliminar":
+            args = ("a1", PROJECT)
         assert ixs in project_client.ixs_functions.SHEET_FUNCTIONS
         monkeypatch.setitem(
             project_client.ixs_functions.SHEET_FUNCTIONS,

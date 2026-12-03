@@ -49,6 +49,7 @@ CLIENT_COLUMNS: tuple[tuple[str, int, str], ...] = (
     ("DataRevenue", 1, "Cliente"),
     ("Backlog_Proyectos", 0, "Account Name"),
     ("CatalagoProyectos", 7, "Cliente"),
+    ("Clientes", 0, "Cliente"),
 )
 PERSON_COLUMNS: tuple[tuple[str, int, str, str], ...] = (
     ("Proyectos", 4, "Scrum_Master", "scrum_master"),

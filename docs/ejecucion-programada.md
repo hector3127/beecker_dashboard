@@ -1,5 +1,51 @@
 # Ejecución programada de la base diaria
 
+## Flujo vigente: lunes a viernes a las 23:00
+
+Desde el 01/12/2026, para actualizar todas las fuentes y ROC en una sola ejecución:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py sync_dashboard
+```
+
+El comando guarda primero las fuentes generales y después ROC. Sólo entonces prepara
+Finanzas, Operativa y Comercial. Conserva los errores de cada fuente, continúa con las
+independientes y termina con error ante fallos de ejecución. Los datos parciales siguen
+visibles como pendientes, nunca se sustituyen por ceros.
+
+La fecha de lectura usa el último día cubierto por la sincronización de Clockify y su
+fecha observada. No exige diciembre mientras sólo está cargado noviembre ni invalida
+las preparaciones por pasar de medianoche o por el fin de semana. Un corte manual en
+`OPERATIONS_CAPACITY_CUTOFF` sigue teniendo prioridad: dejarlo vacío para el flujo
+automático, sin una fecha fija en `.env`. Las fórmulas y cierres aprobados no cambian.
+
+La cotización persistida conserva la última fuente válida del mes del corte. No vence
+al cabo de una hora entre sincronizaciones, y nunca se sustituye por la de otro mes.
+Un error en tareas Clockify ya no impide intentar actualizar esa cotización.
+
+Vista previa de la tarea Windows (no instala nada):
+
+```powershell
+.\scripts\schedule_dashboard_nightly.ps1
+```
+
+Para registrarla, con la zona horaria del equipo configurada para Ciudad de México:
+
+```powershell
+.\scripts\schedule_dashboard_nightly.ps1 -Install
+```
+
+Esta tarea sólo registra `Beecker-Dashboard-Nocturno`, de lunes a viernes a las 23:00.
+No modifica las tareas antiguas ni activa cierres EVA/KPI. Antes de usarla, revisar las
+tareas de sincronización ya instaladas para evitar programaciones superpuestas.
+No se instaló ninguna tarea ni se cambió un servidor al preparar este ajuste.
+
+Los comandos individuales conservan su uso. `--sin-preparar` permite guardar fuentes
+sin reconstruir las vistas entre pasos; `sync_dashboard` lo usa internamente. Una
+ejecución manual de un periodo incompleto sigue mostrando el motivo del pendiente.
+
+## Referencia de tareas anteriores
+
 Cómo mantener al día la base (hojas de Sheets, Azure DevOps, horas de Clockify)
 y las cachés del portal sin intervención. Medido el 19/10/2026 con los datos
 reales.

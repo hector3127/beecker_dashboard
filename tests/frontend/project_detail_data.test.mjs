@@ -53,6 +53,18 @@ test("Clockify range GET keeps exact encoded ID and read timeout", async () => {
   assert.equal(calls[0][2].timeout, 90000);
 });
 
+test("cost breakdown uses its read-only resource and exact encoded project", async () => {
+  const calls = [], result = { ok: true, breakdown: { rows: [] } };
+  const data = context.createProjectData(async (...args) => {
+    calls.push(args);
+    return { data: result };
+  });
+  assert.equal(await data.consumedCostDetail("AMK.004 | CR"), result);
+  assert.equal(calls[0][0], "screens/proyectos/AMK.004%20%7C%20CR/costo-consumido/detalle/");
+  assert.equal(calls[0][1], undefined);
+  assert.equal(calls[0][2].timeout, 90000);
+});
+
 test("AER AI actions send exact payload and operation over POST", async () => {
   const calls = [],
     result = { ok: true },

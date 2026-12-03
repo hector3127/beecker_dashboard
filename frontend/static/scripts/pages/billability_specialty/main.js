@@ -1,3 +1,5 @@
+import { bindExclusiveRoc } from '#app/ui/role-picker.js';
+bindExclusiveRoc();
 // @ts-check
 import { bindPeriodPicker } from '#app/ui/period-picker.js';
 import { el } from '#app/lib/dom.js';
@@ -7,7 +9,7 @@ document.querySelectorAll('details.pf').forEach(picker => {
 });
 
 const data = JSON.parse(document.getElementById('specialty-chart-data')?.textContent || '[]');
-const number = new Intl.NumberFormat('es-MX', {maximumFractionDigits: 2});
+const number = new Intl.NumberFormat('es-MX', {maximumFractionDigits: 0});
 const colors = ['#3179c4', '#25a883', '#687384', '#302358', '#a99be1', '#e9a9c8'];
 
 function stackedChart(id, series, valuesFor) {

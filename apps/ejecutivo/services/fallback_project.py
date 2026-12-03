@@ -168,7 +168,7 @@ def missing_data(row: Mapping[str, Any]) -> list[str]:
     """Avisos de los datos que faltan para calcular fechas y avance."""
     notes = []
     source = row.get("_fuente")
-    if source:
+    if source and source != "Azure Summary":
         notes.append(
             f"El proyecto no está en la hoja Proyectos; se muestra con "
             f"datos de {source}."

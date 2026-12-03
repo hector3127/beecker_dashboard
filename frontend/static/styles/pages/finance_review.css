@@ -1,0 +1,26 @@
+.financial-period-form { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:20px 0; padding:16px; background:var(--card); border:1px solid var(--line-soft); border-radius:12px; }
+.financial-period-form label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:13px; }
+.financial-period-form input,.financial-period-form button { min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; }
+.financial-period-form button { background:var(--brand); color:#fff; cursor:pointer; }
+.finance-group-links { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.finance-group-links a { display:inline-flex; gap:8px; align-items:center; padding:12px 16px; border:1px solid var(--line-soft); border-radius:10px; background:var(--brand-soft); color:var(--brand); font-weight:600; }
+.finance-group-table { overflow:auto; margin-top:20px; background:var(--card); border:1px solid var(--line-soft); border-radius:12px; }
+.finance-group-page .financial-cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.finance-group-page .financial-card strong { font-variant-numeric:tabular-nums; }
+.finance-group-page .account-hero { justify-content:space-between; }
+.finance-group-table table { width:100%; border-collapse:collapse; font-size:14px; }
+.finance-group-table :is(th,td) { padding:16px; border-bottom:1px solid var(--line-soft); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.finance-group-table :is(th,td):first-child { text-align:left; }
+.finance-group-table :is(thead,tfoot) { background:var(--th-bg); }
+.finance-review { margin-top:12px; min-width:180px; }
+.finance-review > summary { color:var(--brand); cursor:pointer; padding:10px 0; }
+.finance-review-content form,.finance-review-content label { display:flex; flex-direction:column; gap:8px; }
+.finance-review-content form { gap:12px; }
+.finance-review-content :is(select,textarea,button) { min-height:44px; padding:10px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--card); font:inherit; box-sizing:border-box; max-width:100%; }
+.finance-review-content button { cursor:pointer; color:var(--brand); }
+.finance-review-content p { white-space:normal; overflow-wrap:anywhere; }
+.finance-review-content textarea { resize:vertical; }
+.finance-review-content :focus-visible,.financial-period-form :focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+@media(max-width:600px) { .financial-period-form label { flex:1 1 130px; } .financial-period-form button { width:100%; } .finance-review { min-width:0; } }
+@media(max-width:900px) { .finance-group-page .financial-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:450px) { .finance-group-page .financial-cards { grid-template-columns:1fr; } }

@@ -22,6 +22,7 @@ from apps.azure_devops.services.azure_client import (
     AzureDevOpsClient,
     JsonObject,
 )
+from apps.portal.services.service_results import service_store
 from core.utils.parallel import map_in_parallel
 
 """BKD.030.008 - Acceso con cache a Azure DevOps
@@ -94,7 +95,7 @@ def clear_raid_cache(project_name: str | None = None) -> None:
     Args:
         project_name: Team Project afectado; None invalida todos.
     """
-    raid_cache.clear_raid_cache(cache)
+    raid_cache.clear_raid_cache(service_store("azure_gateway", cache))
     if store_enabled():
         from apps.datastore.services.azure_panel_store import invalidate
 
@@ -115,6 +116,7 @@ class AzureDevOpsGateway:
             )
 
         self._personal_access_token = personal_access_token
+        self._store = service_store("azure_gateway", cache)
         token_fingerprint = hashlib.sha256(
             personal_access_token.encode("utf-8"),
         ).hexdigest()[:16]
@@ -133,13 +135,13 @@ class AzureDevOpsGateway:
             return stored
 
         cache_key = f"{self._cache_prefix}:projects"
-        cached_names = cache.get(cache_key)
+        cached_names = self._store.get(cache_key)
 
         if isinstance(cached_names, list):
             return cached_names
 
         project_names = self._build_client().list_project_names()
-        cache.set(cache_key, project_names, PROJECTS_CACHE_SECONDS)
+        self._store.set(cache_key, project_names, PROJECTS_CACHE_SECONDS)
 
         return project_names
 
@@ -159,13 +161,13 @@ class AzureDevOpsGateway:
             return stored
 
         cache_key = f"{self._cache_prefix}:work_items:{project_name}"
-        cached_items = cache.get(cache_key)
+        cached_items = self._store.get(cache_key)
 
         if isinstance(cached_items, list):
             return cached_items
 
         work_items = self._build_client().list_work_items(project_name)
-        cache.set(cache_key, work_items, WORK_ITEMS_CACHE_SECONDS)
+        self._store.set(cache_key, work_items, WORK_ITEMS_CACHE_SECONDS)
 
         return work_items
 
@@ -185,7 +187,7 @@ class AzureDevOpsGateway:
             return stored
 
         return raid_cache.read_raid(
-            cache,
+            self._store,
             self._cache_prefix,
             self._build_client,
             project_name,
@@ -212,13 +214,13 @@ class AzureDevOpsGateway:
             return stored
 
         cache_key = f"{self._cache_prefix}:iterations:{project_name}"
-        cached_iterations = cache.get(cache_key)
+        cached_iterations = self._store.get(cache_key)
 
         if isinstance(cached_iterations, list) and not force_refresh:
             return cached_iterations
 
         iterations = self._build_client().list_iterations(project_name)
-        cache.set(cache_key, iterations, ITERATIONS_CACHE_SECONDS)
+        self._store.set(cache_key, iterations, ITERATIONS_CACHE_SECONDS)
 
         return iterations
 

@@ -11,10 +11,11 @@
 <div id="kpis-notice"></div>
 <div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a><span class="portal-page-context">Operations</span></div>
 {% include "partials/hero.html" with title="KPIs de Delivery Managers" subtitle="Datos guardados por Delivery Manager · Seguimiento mensual" tone="operations" icon="target" eyebrow="Operations" %}
+{% include "partials/eva1_tabs.html" with active="kpis" %}
 <div id="kpis-content" aria-busy="true"
  data-facturabilidad="{% url 'portal:facturabilidad' %}" data-especialidad="{% url 'portal:facturabilidad_especialidad' %}"
  data-recurso="{% url 'portal:facturabilidad_recurso' %}" data-kpis="{% url 'portal:kpis_dm' %}" data-area="{% url 'portal:facturabilidad_area' %}"
  data-manager-url="{% url 'portal:delivery_manager' slug='slug-placeholder' %}"></div>
 <noscript><div class="err">Esta pantalla necesita JavaScript para mostrar los datos.</div></noscript>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/kpis_dm/main.js' %}?v=20261111-range"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/kpis_dm/main.js' %}?v=20261124-eva-tabs"></script>{% endblock %}

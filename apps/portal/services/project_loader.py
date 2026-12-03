@@ -42,7 +42,10 @@ def load_project_dashboard(project_id: str) -> ProjectDashboardLoad:
         Los datos, o vacios con el motivo si no se pudo leer.
     """
     key = f"{PROJECT_CACHE_PREFIX}{project_id}"
-    data = cache.get(key)
+    from apps.portal.services import operational_results
+
+    durable = operational_results.enabled()
+    data = None if durable else cache.get(key)
 
     if not isinstance(data, dict):
         try:
@@ -50,7 +53,11 @@ def load_project_dashboard(project_id: str) -> ProjectDashboardLoad:
         except DashboardError as error:
             return ProjectDashboardLoad(error=describe_error(error))
 
-        if data.get("proyecto") and not data.get("errorServidor"):
+        if (
+            not durable
+            and data.get("proyecto")
+            and not data.get("errorServidor")
+        ):
             cache.set(key, data, PROJECT_CACHE_SECONDS)
 
     if not data.get("proyecto"):

@@ -64,19 +64,39 @@ def future_delivery(reader: Any = None, today: Any = None) -> dict[str, Any]:
 
 def commercial_summary() -> dict[str, Any]:
     """Resume ventas ganadas y oportunidades del periodo en USD."""
+    from apps.portal.services import financial_results
+
+    if financial_results.enabled():
+        from apps.portal.services.commercial_prepared import read
+
+        prepared = read()
+        if prepared is None:
+            raise ValueError(
+                "El resumen comercial del periodo está pendiente de preparar."
+            )
+        return prepared
     start, end = bounds()
     key = f"portal:executive-commercial:v3:{timezone.localdate()}:{start}:{end}"
     saved: dict[str, Any] | None = cache.get(key)
     if saved is not None and not force_sources.get():
         return saved
+    result = _calculate_summary()
+    cache.set(key, result, 300)
+    return result
+
+
+def _calculate_summary(*, reader: Any = None) -> dict[str, Any]:
+    """The native two-pass commercial calculation, unchanged by storage."""
+    start, end = bounds()
     params = QueryDict(mutable=True)
     params.update({"desde": start.isoformat(), "hasta": end.isoformat()})
-    data = build_commercial_context(params)
+    kwargs = {"reader": reader} if reader is not None else {}
+    data = build_commercial_context(params, **kwargs)
     if data.get("error"):
         raise ValueError(data["error"])
     unique_params = params.copy()
     unique_params["unique_opportunities"] = "1"
-    unique_data = build_commercial_context(unique_params)
+    unique_data = build_commercial_context(unique_params, **kwargs)
     if unique_data.get("error"):
         raise ValueError(unique_data["error"])
     result = {
@@ -100,18 +120,25 @@ def commercial_summary() -> dict[str, Any]:
         "fx_error": data["fx_error"],
     }
     try:
-        result.update(future_delivery())
+        result.update(
+            future_delivery(reader) if reader is not None else future_delivery()
+        )
     except (DashboardError, ValueError) as error:
         result["delivery_note"] = (
             "No se pudo consultar el revenue futuro de Finanzas"
         )
         result["delivery_error"] = str(error)
-    cache.set(key, result, 300)
     return result
 
 
 def warm_commercial_summary() -> dict[str, Any]:
     """Incluye Comercial real en la precarga financiera del mismo periodo."""
+    from apps.portal.services import financial_results
+
+    if financial_results.enabled():
+        from apps.portal.services.commercial_prepared import prepare
+
+        return prepare(only_stale=not force_sources.get())
     from apps.portal.services.financial_cache import (
         cached_financial_snapshot,
         snapshot_key,

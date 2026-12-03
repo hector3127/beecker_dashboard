@@ -1,11 +1,12 @@
 import { renderShell, loading, invalidRefresh } from "./project_shell_view.js";
+import { projectTab } from "./project_shell_model.js";
 
 export function createProjectShell(api) {
   const requests = { aer: 0, ixs: 0 };
   const bind = (env) => {
     const actions = {
       select(tab) {
-        env.tab(env.family === "aer" && tab === "minutas" ? "ia" : tab);
+        env.tab(projectTab(env.family, tab));
         env.render();
         if (env.family === "aer") {
           if (env.tab() === "ia") {
@@ -59,6 +60,7 @@ export function createProjectShell(api) {
   return {
     bind,
     mount(target, env) {
+      env.tab(projectTab(env.family, env.tab()));
       renderShell(target, env, bind(env));
       env.dispatch();
     },

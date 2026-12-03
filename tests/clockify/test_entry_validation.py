@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 from apps.clockify.services import entry_validation as validation
 from core.exceptions import DashboardError
-from core.integrations.claude_client import ClaudeClient
 from core.time_entries.models import TimeEntry
+from tests.ai_fakes import RecordedAiClient
 from tests.fakes import InMemorySheetRepository
 
 NOW = datetime(2026, 10, 3, 12, 0)
@@ -166,7 +166,7 @@ def build_context(repo, session, api_key="sk-test"):
         writer=repo,
         api_key=api_key,
         model="claude-haiku-4-5-20251001",
-        build_client=lambda: ClaudeClient(api_key, session),
+        build_client=lambda: RecordedAiClient(api_key, session),
         now=NOW,
     )
 

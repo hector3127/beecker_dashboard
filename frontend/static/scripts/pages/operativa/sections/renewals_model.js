@@ -14,13 +14,10 @@ export function renewalView(view) {
     fte:scoped.length && scoped.every(p => p.fte !== null && p.fte !== undefined) ? scoped.reduce((sum,p) => sum+Number(p.fte),0) : null };
 }
 
-/** Horas compactas: miles desde 1000, coma y dos decimales truncados.
+/** Horas completas, con separador de miles y sin decimales.
  * @param {number | null | undefined} value
  */
 export function formatPortfolioHours(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
-  const number = Number(value);
-  const divisor = Math.abs(number) >= 1000 ? 1000 : 1;
-  const amount = Math.trunc(number / divisor * 100) / 100;
-  return `${amount.toLocaleString('es-ES', {minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})} h`;
+  return `${Number(value).toLocaleString('es-MX', {maximumFractionDigits:0})} h`;
 }

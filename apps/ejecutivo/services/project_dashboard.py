@@ -11,6 +11,7 @@ from apps.dashboard.services.project_status import categorize_project_status
 from apps.ejecutivo.services.additional_milestones import (
     read_additional_milestones,
 )
+from apps.ejecutivo.services.current_schedule import schedule_milestones
 from apps.ejecutivo.services.fallback_project import missing_data
 from apps.ejecutivo.services.history_stages import (
     GENERAL_WORK_ITEMS,
@@ -21,6 +22,7 @@ from apps.ejecutivo.services.history_stages import (
     milestones_from_stages,
     read_history_stages,
 )
+from apps.ejecutivo.services.project_completion import project_completion
 from apps.ejecutivo.services.project_detail import (
     calculate_elapsed_pct,
     find_project_row,
@@ -74,6 +76,8 @@ class ExecutiveSources:
     detail: JsonObject
     risk_rows: Sequence[SheetRow]
     pending_rows: Sequence[SheetRow]
+    azure_closure: JsonObject | None = None
+    current_schedule: JsonObject | None = None
     stage_work_items: Mapping[str, tuple[int, int]] = field(
         default_factory=dict,
     )
@@ -117,6 +121,14 @@ def build_executive_dashboard(
             f'No se encontro el proyecto "{project_id}" en la hoja Proyectos.',
         )
 
+    # Current status dates use Azure; preserve Sheets dates as historical data.
+    if sources.current_schedule is not None:
+        project = dict(project)
+        project["Fecha_Inicio"] = sources.current_schedule.get("start") or ""
+        project["Fecha_Fin_Estimada"] = (
+            sources.current_schedule.get("finish") or ""
+        )
+
     project_entries = [
         entry
         for entry in sources.portfolio_entries
@@ -138,7 +150,10 @@ def build_executive_dashboard(
     progress = calculate_progress(
         project,
         milestones,
-        phases,
+        phases
+        if sources.current_schedule is None
+        or sources.stage_work_items.get("general", (0, 0))[1]
+        else [],
         (executed_pct, raw_consumption_pct),
         now,
         sources.stage_work_items,
@@ -147,11 +162,50 @@ def build_executive_dashboard(
     status_project["Estado"] = current_history_status(
         project.get("Estado"), milestones, now
     )
+    if (
+        sources.current_schedule is not None
+        and categorize_project_status(project.get("Estado")) != CATEGORY_CLOSED
+    ):
+        status_project["Estado"] = (
+            sources.current_schedule.get("current_stage") or "Pendiente"
+        )
     general_status, status_color = calculate_general_status(
         status_project,
         raw_consumption_pct,
         progress,
     )
+    completion = (
+        project_completion(
+            read_history_block_rows(sources), project_id, now.date()
+        )
+        if MILESTONE_SERVICES.match(read_service(project, milestones))
+        else None
+    )
+    if sources.azure_closure is not None:
+        # La evidencia vigente de Azure prevalece sobre Completed/END de Sheets.
+        completion = (
+            {
+                "closed": True,
+                "date": sources.azure_closure.get("date"),
+                "source": "Azure Epics",
+                "evidence": "Todas las épicas del bloque cerradas",
+            }
+            if sources.azure_closure.get("closed")
+            else None
+        )
+        status_project["Estado"] = (
+            "Completed"
+            if completion
+            else sources.azure_closure.get("status") or "Pendiente"
+        )
+        general_status, status_color = calculate_general_status(
+            status_project,
+            raw_consumption_pct,
+            progress,
+        )
+    if completion:
+        general_status, status_color = "FINALIZADO", "gris"
+
     risks = [
         row
         for row in sources.risk_rows
@@ -162,22 +216,54 @@ def build_executive_dashboard(
     resource_rows: list[JsonObject] = detail.get("filas") or []
     totals: JsonObject = detail.get("totales") or {}
 
+    extra = build_extra_kpis(resource_rows, detail)
+    if (
+        sources.current_schedule is not None
+        or project.get("_fuente") == "Azure Summary"
+    ):
+        extra["costosDisponibles"] = to_number(
+            extra.get("costoEstimado")
+        ) > 0 and all(
+            to_number(r.get("costingRate")) > 0
+            for r in resource_rows
+            if to_number(r.get("horasReales"))
+            or to_number(r.get("horasEstimadas"))
+        )
     return {
+        **({"cerrado": True, "finalizacion": completion} if completion else {}),
         "proyecto": {
             "id": project_id,
             "nombre": project.get("Nombre") or project_id,
             "cliente": project.get("Cliente") or "",
             "sponsor": project.get("Sponsor") or "",
             "pm": project.get("Scrum_Master") or "",
-            "deliveryManager": milestones.get("deliveryManager") or "",
+            "deliveryManager": project.get("Delivery Manager")
+            if project.get("_fuente") == "Azure Summary"
+            else milestones.get("deliveryManager")
+            or project.get("Delivery Manager")
+            or "",
             "fechaCorte": safe_iso(now),
             "fechaInicio": safe_iso(project.get("Fecha_Inicio")),
             "fechaFinEstimada": safe_iso(project.get("Fecha_Fin_Estimada")),
             "estadoGeneral": general_status,
+            **(
+                {"cierreAzure": sources.azure_closure}
+                if sources.azure_closure is not None
+                else {}
+            ),
             "estadoColor": status_color,
-            "nivelRiesgoFecha": calculate_date_risk(
-                project.get("Fecha_Fin_Estimada"),
-                now,
+            "nivelRiesgoFecha": (
+                "No aplica"
+                if completion
+                else "Sin dato"
+                if sources.current_schedule is not None
+                and not sources.current_schedule.get("finish")
+                else calculate_date_risk(project.get("Fecha_Fin_Estimada"), now)
+            ),
+            **(
+                {"calendarioActual": sources.current_schedule}
+                if sources.current_schedule is not None
+                else {}
             ),
             **(
                 {"datosFaltantes": notes}
@@ -187,7 +273,11 @@ def build_executive_dashboard(
         },
         "avance": {
             "pct": progress.pct,
-            "fuente": progress_source(progress, phases),
+            "fuente": (
+                "Azure Iterations y work items"
+                if sources.current_schedule is not None
+                else progress_source(progress, phases)
+            ),
             "hitosCompletados": sum(
                 1
                 for phase in phases
@@ -202,6 +292,16 @@ def build_executive_dashboard(
             ),
             "pctTiempoTranscurrido": progress.elapsed_pct,
             "indiceRitmo": progress.pace_index,
+            **(
+                {
+                    "desglose": progress_breakdown(
+                        phases, sources.stage_work_items, now
+                    )
+                }
+                if sources.current_schedule is not None
+                and progress.uses_milestones
+                else {}
+            ),
         },
         "presupuesto": {
             "budget": budget,
@@ -213,7 +313,7 @@ def build_executive_dashboard(
             "consumoDisponible": len(project_entries) > 0,
             "registros": len(project_entries),
         },
-        "kpisExtra": build_extra_kpis(resource_rows, detail),
+        "kpisExtra": extra,
         "distribucionArea": detail.get("distribucionCategoria") or [],
         "filasRecursosTop": sorted(
             resource_rows,
@@ -232,6 +332,14 @@ def build_executive_dashboard(
                 and row.get("Estado") == OPEN_STATE
             ),
         },
+        **(
+            {
+                "hitosFuente": "Azure",
+                "hitosHistoricos": milestones.get("listaHistorica", []),
+            }
+            if sources.current_schedule is not None
+            else {}
+        ),
         "hitos": phases,
         "hitosAdicionales": read_additional_milestones(
             sources.project_values,
@@ -290,6 +398,19 @@ def load_milestones(
     ).to_json()
 
     if not MILESTONE_SERVICES.match(read_service(project, milestones)):
+        return milestones
+
+    if sources.current_schedule is not None:
+        milestones["listaHistorica"] = milestones["lista"]
+        milestones["lista"] = schedule_milestones(
+            sources.current_schedule,
+            sources.stage_work_items,
+            now,
+        )
+        milestones["servicio"] = project.get("Servicio") or project.get(
+            "Service"
+        )
+        milestones["deliveryManager"] = project.get("Delivery Manager") or ""
         return milestones
 
     if milestones["lista"]:
@@ -351,6 +472,18 @@ def build_history_block_rows(
         for row in values[1:]
         if any(cell not in ("", None) for cell in row[:HISTORY_BLOCK_WIDTH])
     ]
+
+
+def progress_breakdown(phases, work_items, now):
+    """Expone las entradas del cálculo, sin cambiar el avance resultante."""
+    closed, total = (work_items or {}).get(GENERAL_WORK_ITEMS, (0, 0))
+    return {
+        "pctFases": estimate_stage_progress(phases, now).pct,
+        "workItemsCerrados": closed,
+        "workItemsTotal": total,
+        "pctWorkItems": calculate_work_item_progress(closed, total),
+        "corte": safe_iso(now),
+    }
 
 
 def limit_by_work_items(

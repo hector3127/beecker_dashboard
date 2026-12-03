@@ -1,5 +1,6 @@
 // @ts-check
 // Ventana de detalle de la cuenta y los helpers para llenarla.
+import {formatDate} from '#app/lib/format.js';
 import { svg } from '#app/lib/dom.js';
 import { hours } from './kpis.js';
 
@@ -32,6 +33,7 @@ export { hours };
 export function createModal() {
   const modal = /** @type {HTMLDialogElement} */ (document.createElement('dialog'));
   modal.id = 'account-detail-modal';
+  modal.setAttribute('aria-labelledby','account-detail-title');
   const header = element('header', null, modal);
   element('h2', null, header).id = 'account-detail-title';
   const close = element('button', '×', header);
@@ -42,7 +44,7 @@ export function createModal() {
 
   /** Limpia la ventana, pone el titulo y la abre. @param {string} title */
   function start(title) {
-    modal.classList.remove('budget-layout');
+    modal.classList.remove('budget-layout','account-list-modal');
     /** @type {HTMLElement} */ (document.getElementById('account-detail-title')).textContent = title;
     const root = /** @type {HTMLElement} */ (document.getElementById('account-detail-content'));
     root.replaceChildren();
@@ -60,25 +62,36 @@ export function createModal() {
  * @param {any[][]} items
  * @param {number} stageIndex Columna por la que filtra el selector.
  */
-export function filteredTable(detail, title, headers, items, stageIndex) {
+export function filteredTable(detail, title, headers, items, stageIndex, options={}) {
   const root = detail.start(title);
+  detail.modal.classList.add('account-list-modal');
   const controls = element('div', null, root, 'detail-controls');
   const search = /** @type {HTMLInputElement} */ (element('input', null, controls));
   const stage = /** @type {HTMLSelectElement} */ (element('select', null, controls));
-  search.placeholder = 'Buscar cuenta o proyecto…';
+  search.type='search';
+  search.placeholder = 'Buscar cuenta, oportunidad o responsable…';
+  search.setAttribute('aria-label','Buscar en el detalle');
+  stage.setAttribute('aria-label','Filtrar por etapa');
   /** @type {HTMLOptionElement} */ (element('option', 'Todos los estados', stage)).value = '';
   [...new Set(items.map((row) => row[stageIndex]))].filter(Boolean).forEach((value) => element('option', value, stage));
-  const table = element('table', null, root);
-  const head = element('tr', null, table);
+  const scroll=element('div',null,root,'detail-table-scroll');
+  scroll.tabIndex=0;
+  scroll.setAttribute('role','region');
+  scroll.setAttribute('aria-label',title);
+  const table = element('table', null, scroll);
+  const head = element('tr', null, element('thead',null,table));
   const body = element('tbody', null, table);
   const pager = element('div', null, root, 'detail-pager');
   let page = 1;
   let sort = 0;
   let ascending = true;
   headers.forEach((label, index) => {
-    const th = element('th', `${label} ↕`, head);
-    th.style.cursor = 'pointer';
-    th.onclick = () => {
+    const th = element('th', null, head);
+    th.scope='col';
+    const button=element('button',label,th,'detail-sort');
+    button.type='button';
+    element('span',' ↕',button).setAttribute('aria-hidden','true');
+    button.onclick = () => {
       ascending = sort === index ? !ascending : true;
       sort = index;
       draw();
@@ -95,13 +108,21 @@ export function filteredTable(detail, title, headers, items, stageIndex) {
     body.replaceChildren();
     for (const row of filtered.slice((page - 1) * 8, page * 8)) {
       const tr = element('tr', null, body);
-      for (const value of row) element('td', value, tr);
+      row.forEach((value,index)=>{
+        const cell=element('td',null,tr);
+        if(index===stageIndex)element('span',value,cell,'detail-stage');
+        else cell.textContent=index===options.dateIndex?(formatDate(String(value)) || String(value || '—')):String(value ?? '—');
+      });
     }
+    [...head.cells].forEach((cell,index)=>cell.setAttribute('aria-sort',index===sort?(ascending?'ascending':'descending'):'none'));
+    if(!filtered.length) {const cell=element('td','Sin resultados para estos filtros.',element('tr',null,body),'detail-empty');cell.setAttribute('colspan',String(headers.length));}
     pager.replaceChildren();
     element('span', `${filtered.length} registros · página ${page} de ${pages}`, pager);
     const buttons = element('div', null, pager);
     const prev = /** @type {HTMLButtonElement} */ (element('button', '←', buttons));
     const next = /** @type {HTMLButtonElement} */ (element('button', '→', buttons));
+    prev.setAttribute('aria-label','Página anterior del detalle');
+    next.setAttribute('aria-label','Página siguiente del detalle');
     prev.disabled = page === 1;
     next.disabled = page === pages;
     prev.onclick = () => {

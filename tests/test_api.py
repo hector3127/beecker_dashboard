@@ -273,7 +273,7 @@ def test_account_rpcs_are_registered(monkeypatch):
 
 
 def test_claude_rpcs_are_registered(settings):
-    settings.ANTHROPIC_API_KEY = "sk-ant-secreta-9876"
+    settings.GEMINI_API_KEY = "gemini-secreta-9876"
 
     config = call_rpc("obtenerConfigClaude")
     saved = call_rpc("guardarApiKeyClaude", "otra")

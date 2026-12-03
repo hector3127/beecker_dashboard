@@ -248,16 +248,26 @@ def build_team_capacity(
             "rol": person["role"],
             "banda": person["band"],
             "clockifyId": person["clockify_id"],
+            **(
+                {"capacidadInicio": person["capacity_start"]}
+                if person.get("capacity_start")
+                else {}
+            ),
             "capacidadHoras": person["capacity_hours"]
             * workday
             / DEFAULT_WORKDAY,
+            **(
+                {"capacidadFin": person["capacity_end"]}
+                if person.get("capacity_end")
+                else {}
+            ),
         }
         for person in operations_roster(month, reader)
         if month >= "2026-11"
         or normalize_capacity_text(person["name"])
         != "diego ovadid acevedo cruz"
     ]
-    october_november_roles = {
+    october_roles = {
         **dict.fromkeys(
             (
                 "Adolfo Cesar Vidal Espino|Andres Zayas Jimenez|"
@@ -311,16 +321,21 @@ def build_team_capacity(
             "SM",
         ),
     }
-    if month in {"2026-10", "2026-11"}:
-        if month == "2026-11":
-            october_november_roles["hector israel heredia cruz"] = "Dev"
+    if month == "2026-10":
         team = [
-            {**person, "rol": october_november_roles[key]}
+            {**person, "rol": october_roles[key]}
             for person in team
             if (key := normalize_capacity_text(person["nombre"]))
-            in october_november_roles
-            and (month == "2026-11" or key != "heidy cabieles martinez")
+            in october_roles
+            and key != "heidy cabieles martinez"
         ]
+    from apps.portal.services.capacity_cutoff import (
+        cutoff_for,
+        seconds_at_cutoff,
+        through_cutoff,
+    )
+
+    cutoff = cutoff_for(month)
     by_id, by_name = match_person(team)
     from apps.gse.services.catalog import find_catalog_match, load_catalog
 
@@ -330,6 +345,7 @@ def build_team_capacity(
     entries = ClockifyTimeEntry.objects.filter(month=first).exclude(
         project_id=LUNCH_PROJECT_ID
     )
+    entries = through_cutoff(entries, month)
     if not include_nonworking_days:
         entries = entries.filter(entry_date__week_day__range=(2, 6)).exclude(
             entry_date__in=mexican_holidays(first.year)
@@ -348,12 +364,26 @@ def build_team_capacity(
         "entry_date",
         "task_name",
         "duration_seconds",
+        "start",
         "billable",
     ):
         person = by_id.get(entry["user_id"]) or by_name.get(
             normalize_capacity_text(entry["user_name"])
         )
         if person is None:
+            continue
+        if (
+            person.get("capacidadInicio")
+            and entry["entry_date"].isoformat() < person["capacidadInicio"]
+        ):
+            continue
+        entry["duration_seconds"] = seconds_at_cutoff(entry, cutoff)
+        if (
+            person.get("capacidadFin")
+            and entry["entry_date"].isoformat() > person["capacidadFin"]
+        ):
+            continue
+        if entry["duration_seconds"] <= 0:
             continue
         project = entry["project_name"]
         match = find_catalog_match(project, entry["task_name"], catalog)

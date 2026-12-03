@@ -74,6 +74,10 @@ DETAIL = {
 
 @pytest.fixture(autouse=True)
 def sources(monkeypatch, datos):
+    monkeypatch.setattr(
+        "apps.portal.services.project_financial_columns.enrich",
+        lambda projects, reader, account: None,
+    )
     summary = {
         "projects": PROJECTS,
         "cost": 11000,
@@ -111,6 +115,11 @@ def test_summary_and_rows_use_the_modular_page(portal):
     expect(rows.nth(1)).to_contain_text("14.2%*")
     expect(rows.nth(1)).to_contain_text("Costo parcial")
     expect(rows.nth(3)).to_contain_text("Futuro")
+
+    assert portal.locator("#cost-refresh, #cost-refresh-top").count() == 0
+    nav = portal.get_by_role("navigation", name="Vista financiera")
+    expect(nav.locator("[aria-current='page']")).to_have_text("Proyectos")
+    expect(nav.get_by_role("link", name="Oportunidades")).to_be_visible()
 
 
 def test_filter_and_unavailable_project_notice(portal):
@@ -202,7 +211,7 @@ def test_project_name_band_search_sort_and_csv(portal, monkeypatch):
     assert len(records) == 1
     assert records[0]["Project ID"] == "AER.001"
     assert records[0]["Proyecto"] == "Análisis Planta Norte"
-    assert records[0]["Costo (USD)"] == "8000"
+    assert records[0]["Costos (USD)"] == "8000"
     portal.select_option("#cost-band-filter", "")
     portal.locator('[data-cost-sort="cost"]').click()
     expect(portal.locator("#cost-audit-body > tr").first).to_contain_text(
@@ -265,17 +274,17 @@ def test_cost_reference_design_is_responsive(portal, width):
     portal.set_viewport_size({"width": width, "height": 1000})
     portal.goto(portal.base + PAGE)
     expect(portal.locator("#cost-total")).to_have_text("$11K")
-    expect(portal.locator(".cost-summary article")).to_have_count(4)
+    expect(portal.locator(".cost-summary article:visible")).to_have_count(4)
     expect(portal.locator(".cost-summary")).not_to_contain_text(
         "Caché de costos"
     )
     expect(portal.locator("#cost-progress")).to_have_attribute("value", "50")
-    expect(portal.locator(".cost-scroll thead th")).to_have_count(8)
+    expect(portal.locator(".cost-scroll thead th")).to_have_count(13)
     expect(portal.locator("#cost-consulted-percent")).to_have_text(
-        "50.0% del total"
+        "50% del total"
     )
     expect(portal.locator("#cost-pending-percent")).to_have_text(
-        "25.0% del total"
+        "25% del total"
     )
     assert portal.evaluate(
         "document.documentElement.scrollWidth <= window.innerWidth"

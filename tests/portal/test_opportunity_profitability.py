@@ -246,14 +246,14 @@ def test_shared_project_cost_is_not_duplicated_between_opportunities():
             ]
         )
     )["opportunities"]
-    assert all(r["cost"] == 100 and r["partial"] for r in rows)
+    assert all(r["cost"] is None and r["partial"] for r in rows)
     assert all("compartido" in r["projects"][0]["issues"][0] for r in rows)
-    assert all(r["projects"][0]["cost"] == 100 for r in rows)
+    assert all(r["projects"][0]["cost"] is None for r in rows)
     assert all(
-        r["allocation_pending"] and r["available_project_cost"] == 100
+        r["allocation_pending"] and r["available_project_cost"] == 0
         for r in rows
     )
-    assert all(r["projects"][0]["margin"] == 0 for r in rows)
+    assert all(r["projects"][0]["margin"] is None for r in rows)
     from apps.portal.services.opportunity_profitability import (
         opportunity_summary,
     )
@@ -468,9 +468,9 @@ def test_known_ids_keep_partial_margin_when_other_ids_are_missing_or_shared():
         )
     )
     row = next(o for o in result["opportunities"] if o["name"] == "OP")
-    assert row["cost"] == 140
-    assert row["actual_margin"] == 53.33
-    assert row["deviation_pp"] == -6.67
+    assert row["cost"] == 50
+    assert row["actual_margin"] is None
+    assert row["deviation_pp"] is None
     assert row["partial"] and row["allocation_pending"]
     cache.clear()
 
@@ -543,7 +543,7 @@ def test_old_zero_and_future_links_do_not_block_current_opportunity_costs():
         r for r in data["opportunities"] if r["name"] == "ARC-MX-AER-011"
     )
     assert (
-        future["cost"] == 19000
+        future["cost"] is None
         and future["partial"]
         and future["allocation_pending"]
     )
@@ -624,9 +624,9 @@ def test_aer_monthly_revenue_and_shared_cost_keep_margin_percent_scale():
         assert row["sold_margin"] == 126.5
         assert row["bookings"] == 2462.4
         assert row["revenue"] == row["invoiced"] == row["collected"] == 2462.4
-        assert row["cost"] == 3550.26
-        assert row["actual_margin"] == -44.18
-        assert row["deviation_pp"] == -170.68
+        assert row["cost"] is None
+        assert row["actual_margin"] is None
+        assert row["deviation_pp"] is None
         assert row["allocation_pending"] is True
         assert row["partial"] is True
     finally:
@@ -704,7 +704,7 @@ def test_account_totals_deduplicate_shared_entries_and_weight_sold_margin():
     account = result["accounts"][0]
     assert account["bookings"] == account["period_revenue"] == 400
     assert account["invoiced"] == account["collected"] == 400
-    assert sum(r["cost"] for r in result["opportunities"]) == 200
+    assert all(r["cost"] is None for r in result["opportunities"])
     assert account["cost"] == 100
     assert account["actual_margin"] == 75
     assert account["sold_margin"] == 55

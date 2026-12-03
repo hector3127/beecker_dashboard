@@ -4,10 +4,10 @@
 import { findAccountLogo, loadAccountLogos } from '#app/lib/account-logos.js';
 import { CRITERIA, numeric, rankAccounts } from '#app/lib/ranking.js';
 import { el } from '#app/lib/dom.js';
-import { formatCompact, plain } from '#app/lib/format.js';
+import { formatMoney, plain } from '#app/lib/format.js';
 
 const KINDS = /** @type {const} */ (['healthy', 'unhealthy']);
-const LABELS = { gross_profit: 'utilidad bruta', revenue: 'facturación', margin: 'margen bruto' };
+const LABELS = { gross_profit: 'utilidad bruta', revenue: 'revenue', margin: 'margen bruto' };
 let mounted=0;
 function avatar(name,url){
   const words=String(name).trim().split(/\s+/);
@@ -32,8 +32,8 @@ function rankRow(account, index, href, logos) {
     {},
     el('td', { text: index + 1 }),
     el('td', {}, el('a', { class: 'ranking-account', href: href(account) },avatar(account.name,findAccountLogo(logos,account.name)?.url),el('span',{text:account.name})), el('small', { text: `${account.projects ?? 0} proyectos${partial ? ' · Parcial*' : ''}` })),
-    el('td', { class: 'ranking-revenue', text: formatCompact(account.revenue) }),
-    el('td', { class: `ranking-margin ${numeric(account.gross_profit) && Number(account.gross_profit) < 0 ? 'ranking-negative' : 'ranking-positive'}` }, el('strong', { text: formatCompact(account.gross_profit) + partial })),
+    el('td', { class: 'ranking-revenue', text: formatMoney(account.revenue) }),
+    el('td', { class: `ranking-margin ${numeric(account.gross_profit) && Number(account.gross_profit) < 0 ? 'ranking-negative' : 'ranking-positive'}` }, el('strong', { text: formatMoney(account.gross_profit) + partial })),
     el('td', { class: `ranking-margin ${numeric(account.margin) && Number(account.margin) < 0 ? 'ranking-negative' : 'ranking-positive'}` }, el('b', { text: margin })),
   );
 }

@@ -21,6 +21,7 @@ from apps.portal.constants import (
     EVA2_CLOSED_CACHE_KEY,
 )
 from apps.portal.schemas import Eva1View, Eva2View, EvaCard, TimeCost
+from apps.portal.services import operational_results
 from apps.portal.services.eva1 import build_eva1_view
 from apps.portal.services.eva2 import build_eva2_view
 from apps.portal.services.time_cost import average
@@ -52,7 +53,11 @@ def load_eva1(enrich: bool = True) -> Eva1Load:
         La pantalla armada, o una vacia y el motivo si no se pudo leer.
     """
     try:
-        summary = load_aer_tym_summary(build_sheet_repository())
+        summary = load_aer_tym_summary(
+            operational_results.reader()
+            if operational_results.enabled()
+            else build_sheet_repository()
+        )
     except DashboardError as error:
         logger.warning("No se pudo cargar EVA 1: %s", error)
 
@@ -72,7 +77,7 @@ def load_eva1(enrich: bool = True) -> Eva1Load:
             continue
         ids = [row["idProyecto"] for row in missing]
         key = "portal:eva3:consumption:" + "|".join(ids)
-        result = cache.get(key)
+        result = None if operational_results.enabled() else cache.get(key)
         if result is None:
             result = get_aer_tym_consumption(ids)
             complete_ids = {
@@ -80,8 +85,10 @@ def load_eva1(enrich: bool = True) -> Eva1Load:
                 for item in result.get("items", [])
                 if isinstance(item.get("burn"), (int, float))
             }
-            if result.get("ok") and all(
-                str(pid).casefold() in complete_ids for pid in ids
+            if (
+                not operational_results.enabled()
+                and result.get("ok")
+                and all(str(pid).casefold() in complete_ids for pid in ids)
             ):
                 cache.set(key, result, 300)
         for row in missing:

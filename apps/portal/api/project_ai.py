@@ -30,6 +30,12 @@ class ProjectClientReadView(ProjectRead):
 
     def load(self, project_id: str) -> dict[str, Any]:
         """Conserva la envoltura de las funciones de hojas IXS."""
+        from apps.portal.services.operational_results import enabled
+
+        if enabled():
+            return ixs_rpc.execute_sheet(
+                "ixsClienteAccionesLeer", (project_id,)
+            )
         return run_safely(
             lambda: ixs_client.read_client_actions(
                 ixs_rpc.build_store_sheets(), project_id
@@ -228,6 +234,12 @@ class AiActionSave(AiWrite):
 
     def perform(self, project: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Mismo servicio de Cliente/Acciones con proyecto fijado por ruta."""
+        from apps.portal.services.operational_results import enabled
+
+        if enabled():
+            return ixs_rpc.execute_sheet(
+                "ixsGuardarAccion", ({**payload, "ID_Proyecto": project},)
+            )
         return ixs_client.save_record(
             ixs_rpc.build_store_sheets(),
             "accion",

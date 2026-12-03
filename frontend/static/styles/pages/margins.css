@@ -421,3 +421,116 @@ body{background:radial-gradient(ellipse at 50% 0,#f0edff,transparent 65%),#f8f7f
 
 /* El glosario se abre desde su encabezado, sin botón adicional +/−. */
 .margins-controls .margins-glossary>summary::after{content:none;display:none}
+
+.margin-sort-button{background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+
+/* Five metrics fill the available width, including pending costs. */
+.margins-page .opportunity-metrics {grid-template-columns:repeat(5,minmax(0,1fr));width:100%;}
+.margins-page .opportunity-metrics article {min-height:132px;gap:10px;padding:16px;box-shadow:none;}
+.margins-page .opportunity-metrics h2 {margin-bottom:10px;min-height:34px;}
+@media(max-width:1150px){.margins-page .opportunity-metrics {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:650px){.margins-page .opportunity-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}.margins-page .opportunity-metrics article:last-child {grid-column:1/-1;}}
+
+/* Glossary belongs to the same content grid as the filters and results. */
+.margins-page #margins > .margins-glossary {margin:18px 0 0;background:#fff;border:1px solid #e5ddf5;border-radius:12px;overflow:hidden;}
+.margins-page #margins > .margins-glossary > summary {min-height:54px;padding:12px 16px;gap:12px;}
+.margins-page #margins > .margins-glossary > summary::after {content:'⌄';font-size:20px;line-height:1;}
+.margins-page #margins > .margins-glossary[open] > summary::after {content:'⌃';}
+.margins-page .margins-glossary .glossary-summary-hint {display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:11px;}
+.margins-page .margins-glossary .glossary-subtitle {display:none;}
+.margins-page .margins-glossary .executive-glossary-grid {grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;gap:12px;align-items:start;}
+.margins-page .margins-glossary .glossary-definition-card {grid-column:auto;background:#fff;}
+.margins-page .margins-glossary .glossary-card-heading p {display:none;}
+.margins-page .margins-glossary footer {margin:0 14px 14px;border:1px solid #eee6fa;border-radius:10px;padding:12px;gap:12px;}
+.margins-page .margins-glossary footer a {display:inline-flex;align-items:center;gap:8px;font-size:12px;min-height:40px;}
+.margins-page .opportunity-page .margin-sort-button {background:transparent;border:0;box-shadow:none;padding:8px 0;border-radius:0;font:inherit;color:inherit;white-space:nowrap;}
+.margins-page .opportunity-page .margin-sort-button:hover {color:#5925df;background:transparent;}
+.margins-page .opportunity-page .margin-sort-button:focus-visible {outline:2px solid #7041d9;outline-offset:3px;}
+@media(max-width:1000px){.margins-page .margins-glossary .executive-glossary-grid {grid-template-columns:1fr;}}
+@media(max-width:650px){.margins-page .margins-glossary .glossary-summary-hint {display:none;}.margins-page #margins > .margins-glossary > summary {padding:12px;}.margins-page .margins-glossary footer {align-items:flex-start;}.margins-page .margins-glossary footer a {width:100%;white-space:normal;}}
+
+/* Column selection applies only to the financial overview, never nested details. */
+.margins-table-toolbar {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:10px;}
+.margins-page .margins-table-toolbar .opportunity-search-field {flex:1;max-width:520px;margin:0;}
+.margin-column-picker {position:relative;flex:none;font-size:12px;}
+.margins-page .margin-column-picker > summary {display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #dfd4f2;border-radius:8px;background:#fff;min-height:42px;box-sizing:border-box;list-style:none;font-weight:600;}
+.margin-column-picker > summary::-webkit-details-marker {display:none;}
+.margin-column-picker > summary svg {height:17px;width:17px;}
+.column-picker-count {display:inline-grid;place-items:center;background:#eee6fa;border-radius:5px;min-width:22px;height:22px;color:#6334a2;font-size:11px;}
+.margin-column-panel {position:absolute;right:0;top:calc(100% + 8px);width:270px;z-index:25;padding:16px;background:white;border:1px solid #e4d9f3;border-radius:11px;box-shadow:0 12px 30px #3f215523;color:#453453;}
+.margin-column-panel > strong {font-size:14px;}
+.margin-column-panel > p {font-size:11px;margin:5px 0 12px;color:#84718e;}
+.margin-column-panel label {display:flex;align-items:center;gap:10px;cursor:pointer;min-height:38px;font-size:12px;}
+.margins-page .margin-column-panel input {width:16px;height:16px;padding:0;accent-color:#7041c6;}
+.margins-page .margin-columns-reset {margin-top:12px;width:100%;font-size:12px;background:#f7f3fc;}
+.margins-page .opportunity-results {padding:18px;}
+.margins-page .opportunity-results > .scroll {border:1px solid #e8e1f1;border-radius:9px;max-height:70vh;}
+.margins-page .opportunity-results > .scroll > table {border-collapse:separate;border-spacing:0;}
+.margins-page .opportunity-results > .scroll > table.columns-reduced {min-width:780px;}
+.margins-page .opportunity-results > .scroll > table[data-visible-columns='2'],.margins-page .opportunity-results > .scroll > table[data-visible-columns='3'],.margins-page .opportunity-results > .scroll > table[data-visible-columns='4'] {min-width:580px;}
+.margins-page .opportunity-results > .scroll > table > thead > tr > th {position:sticky;top:0;z-index:4;border-radius:0;background:#f2edf9;padding:12px;font-size:11px;}
+.margins-page .opportunity-results > .scroll > table > tbody > .account-group-row > td {padding:13px 10px;vertical-align:middle;background:#fff;border-bottom:1px solid #eae4f2;font-variant-numeric:tabular-nums;}
+.margins-page .opportunity-results > .scroll > table > tbody:nth-of-type(4n+3) > .account-group-row > td {background:#fcfbfe;}
+.margins-page .account-group-row:hover > td {background:#f8f5fd!important;}
+.margins-page .account-group-toggle {gap:9px;min-width:200px;padding:0;}
+.margins-page .account-group-toggle strong {font-size:12px;line-height:1.5;}
+.margins-page .account-group-toggle .account-group-count {font-size:11px;}
+.margins-page .account-group-row > td.number {font-weight:600;font-size:12px;}
+.margins-page .account-group-row td small {font-size:10px;line-height:1.5;max-width:180px;overflow-wrap:anywhere;font-weight:400;}
+.margins-page .account-group-action {white-space:nowrap;min-height:36px;font-size:11px;}
+.margins-page .opportunity-results th[hidden],.margins-page .opportunity-results td[hidden] {display:none!important;}
+@media(max-width:650px){.margins-table-toolbar {align-items:stretch;flex-wrap:wrap;gap:10px;}.margins-page .margins-table-toolbar .opportunity-search-field {flex-basis:100%;max-width:none;}.margin-column-picker {margin-left:auto;}.margin-column-panel {width:260px;}.margins-page .opportunity-results {padding:12px;}}
+
+/* Compact, balanced table controls; the result count is screen-reader only. */
+.margins-page .margins-table-toolbar {padding:0 0 14px;margin:0;gap:20px;align-items:center;}
+.margins-page .margins-table-toolbar .opportunity-search-field {max-width:560px;}
+.margins-page .margins-table-toolbar .opportunity-search-field input {height:44px;border-radius:9px;border-color:#e5dfee;background:#faf9fc;font-size:12px;padding-left:40px;box-shadow:none;}
+.margins-page .margins-table-toolbar .opportunity-search-field > svg {top:13px;width:18px;height:18px;color:#8c77ab;}
+.margins-page .margin-column-picker > summary {height:44px;padding:0 13px;gap:9px;border-color:#e3d9f0;border-radius:9px;background:#fff;font-size:12px;color:#5e3b91;}
+.margins-page .margin-column-picker > summary:hover,.margins-page .margin-column-picker[open] > summary {background:#f5f0fc;border-color:#cbb4ec;}
+.margins-page .column-picker-count {height:20px;min-width:20px;padding:0 4px;background:#f0eaf8;font-size:10px;color:#7b5da1;}
+.column-picker-chevron {font-size:16px;color:#927bad;line-height:1;}
+.margin-column-picker[open] .column-picker-chevron {transform:rotate(180deg);}
+@media(max-width:650px){.margins-page .margins-table-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;}.margins-page .margins-table-toolbar .opportunity-search-field {width:100%;min-width:0;}.margins-page .margin-column-picker > summary {gap:5px;padding:0 9px;}.margins-page .column-picker-count {display:none;}}
+
+#opportunity-status:empty {display:none;}
+
+/* One consistent gap between financial sections. */
+.margins-page #margins {--financial-section-gap:16px;}
+.margins-page #margins > .margins-controls {margin-bottom:var(--financial-section-gap);}
+.margins-page #margins-content {display:grid;gap:var(--financial-section-gap);}
+.margins-page #margins-content > .opportunity-metrics,
+.margins-page #margins-content > .opportunity-results {margin:0;}
+.margins-page #margins > .margins-glossary {margin-top:var(--financial-section-gap);}
+.margins-page #opportunity-status:not(:empty) {margin:0 0 var(--financial-section-gap);}
+.margins-page #margins-content {min-width:0;grid-template-columns:minmax(0,1fr);}.margins-page #margins-content > * {min-width:0;}
+
+/* Financial colors convey an assessed state, never the metric category. */
+.margins-page .opportunity-metrics .metric-deviation {background:#faf8ff;border-color:#e8e0ff;}
+.margins-page .opportunity-metrics .metric-deviation .summary-symbol {background:#ece5fd;color:#6524d9;}
+.margins-page .opportunity-metrics .metric-state-good {background:#f0fbf6;border-color:#cfe9dd;}
+.margins-page .opportunity-metrics .metric-state-good .summary-symbol {background:#ddf4e9;color:#13835e;}
+.margins-page .opportunity-metrics .metric-state-good strong {color:#13835e;}
+.margins-page .opportunity-metrics .metric-state-bad {background:#fff3f6;border-color:#f4d0da;}
+.margins-page .opportunity-metrics .metric-state-bad .summary-symbol {background:#fce1e8;color:#c02b52;}
+.margins-page .opportunity-metrics .metric-state-bad strong {color:#c02b52;}
+.margins-page .opportunity-metrics .metric-state-caution {background:#fff9ee;border-color:#efdeb9;}
+.margins-page .opportunity-metrics .metric-state-caution .summary-symbol {background:#fcedcd;color:#996a18;}
+
+/* Financial summary uses the same icon-and-figure composition as Costs. */
+.margins-page .opportunity-metrics article {--metric-wash:#eee7fc;position:relative;isolation:isolate;align-items:flex-start;gap:16px;min-height:168px;padding:23px 20px;border-radius:15px;background:#fcfaff;border-color:#e3d8f6;}
+.margins-page .opportunity-metrics article::after {content:'';position:absolute;right:0;bottom:0;width:135px;height:42px;border-radius:100% 0 14px 0;background:var(--metric-wash);z-index:-1;opacity:.7;pointer-events:none;}
+.margins-page .opportunity-metrics .summary-symbol {width:52px;height:55px;border-radius:15px;background:#e8dcff;color:#7039dd;}
+.margins-page .opportunity-metrics .summary-symbol svg {width:29px;height:29px;}
+.margins-page .opportunity-metrics article > div {min-width:0;}
+.margins-page .opportunity-metrics h2 {font-size:12px;line-height:1.5;font-weight:600;margin:0 0 10px;min-height:36px;}
+.margins-page .opportunity-metrics strong {font-size:29px;font-weight:700;letter-spacing:-.035em;}
+.margins-page .opportunity-metrics small {font-size:10px;line-height:1.6;color:#8a75a5;margin-top:9px;}
+.margins-page .opportunity-metrics .metric-state-good {--metric-wash:#e5f5ed;background:#f4fcf8;border-color:#cfe7da;}
+.margins-page .opportunity-metrics .metric-state-good .summary-symbol {background:#ddf3e8;color:#16805e;}
+.margins-page .opportunity-metrics .metric-state-bad {--metric-wash:#fce7ee;background:#fff6f8;border-color:#f0cdd8;}
+.margins-page .opportunity-metrics .metric-state-bad .summary-symbol {background:#fbe0e8;color:#bf3054;}
+.margins-page .opportunity-metrics .metric-state-caution {--metric-wash:#fff1d6;background:#fffaf1;border-color:#f1ddaf;}
+.margins-page .opportunity-metrics .metric-state-caution .summary-symbol {background:#fff0d2;color:#aa741a;}
+@media(min-width:1151px) and (max-width:1450px){.margins-page .opportunity-metrics article {padding:18px 12px;gap:10px;}.margins-page .opportunity-metrics .summary-symbol {width:40px;height:44px;border-radius:12px;}.margins-page .opportunity-metrics .summary-symbol svg {width:25px;height:25px;}.margins-page .opportunity-metrics strong {font-size:26px;}}
+@media(max-width:650px){.margins-page .opportunity-metrics article {padding:16px 12px;gap:9px;min-height:166px;}.margins-page .opportunity-metrics .summary-symbol {width:32px;height:36px;border-radius:10px;}.margins-page .opportunity-metrics .summary-symbol svg {width:21px;height:21px;}.margins-page .opportunity-metrics h2 {font-size:11px;}.margins-page .opportunity-metrics strong {font-size:24px;}.margins-page .opportunity-metrics article::after {width:90px;height:26px;}}

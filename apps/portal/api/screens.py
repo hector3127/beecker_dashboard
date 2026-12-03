@@ -29,6 +29,7 @@ from apps.portal.services.executive_period import (
     bounds,
     parse,
 )
+from apps.portal.services.finance_review import presentation
 from apps.portal.services.margins_screen import load_margins
 
 """BKD.120.016 - Pantallas de la API v1
@@ -105,6 +106,17 @@ class OperativaBlockView(APIView):
                 or month[:4] == "0000"
             ):
                 raise ParseError("Mes no válido. Usa AAAA-MM.")
+            if request.query_params.get("equipo") == "ROC":
+                from apps.portal.services.roc_monthly_capacity import (
+                    monthly_summary,
+                )
+
+                return Response(
+                    {
+                        "data": {"roc_capacity": monthly_summary(month)},
+                        "meta": {"month": month},
+                    }
+                )
             return Response(
                 {
                     "data": {"capacity": _capacity(legacy_capacity(month))},
@@ -129,10 +141,15 @@ class OperativaBillingView(APIView):
         if not scope_for(request).unrestricted:
             # Es del equipo completo: no se puede recortar por cuenta.
             raise PermissionDenied("No tienes acceso a esta información.")
+        roc = request.query_params.get("equipo") == "ROC"
         summary = views.operations_summary_data(
-            request.query_params.get("actualizar") == "1"
+            request.query_params.get("actualizar") == "1",
+            team="ROC" if roc else "",
         )
-        return Response(billing_screen(summary))
+        result = billing_screen(summary)
+        if roc:
+            result["data"]["team"] = "ROC"
+        return Response(result)
 
 
 class MarginsScreenView(APIView):
@@ -156,7 +173,7 @@ class MarginsScreenView(APIView):
             raise NotFound("No existe esa cuenta.")
         with applied(period):
             result = load_margins(account, scope)
-        return Response(margins_screen(result, account))
+        return Response(margins_screen(presentation(request, result), account))
 
 
 class MarginsRefreshView(APIView):
@@ -184,13 +201,15 @@ class MarginsRefreshView(APIView):
         """Estado de la preparacion en curso."""
         from apps.portal.services.executive_refresh import refresh_status
 
-        return self._state(refresh_status())
+        with applied(requested_period(request)):
+            return self._state(refresh_status())
 
     def post(self, request: Request) -> Response:
         """Inicia la preparacion; responde de inmediato."""
         from apps.portal.services.executive_refresh import request_refresh
 
-        return self._state(request_refresh(force=True))
+        with applied(requested_period(request)):
+            return self._state(request_refresh(force=True))
 
 
 class ProjectCostView(APIView):
@@ -211,7 +230,19 @@ class ProjectCostView(APIView):
                 codes.get(response.status_code, "upstream"),
                 str(payload.get("error", "No se pudo consultar el detalle.")),
             )
-        return Response({"data": payload, "meta": {}})
+        if not request.query_params.get("oportunidad"):
+            from apps.portal.services.financial_sources import (
+                financial_reader as build_sheet_repository,
+            )
+            from apps.portal.services.project_financial_columns import enrich
+
+            with applied(requested_period(request)):
+                enrich(
+                    [payload],
+                    build_sheet_repository(),
+                    request.query_params.get("nombre", "").strip(),
+                )
+        return Response({"data": presentation(request, payload), "meta": {}})
 
 
 class CostSummaryView(APIView):
@@ -239,11 +270,34 @@ class CostSummaryView(APIView):
                 internal_id__in=[p["id"] for p in projects]
             ).values_list("internal_id", "name")
         )
+        services = dict(
+            Project.objects.filter(
+                internal_id__in=[p["id"] for p in projects]
+            ).values_list("internal_id", "service")
+        )
         payload["projects"] = [
-            {**p, "name": p.get("name") or names.get(p["id"], "")}
+            {
+                **p,
+                "name": p.get("name") or names.get(p["id"], ""),
+                "service": p.get("service") or services.get(p["id"], ""),
+            }
             for p in projects
         ]
-        return Response({"data": payload, "meta": {}})
+        account = request.query_params.get("nombre", "").strip()
+        with applied(requested_period(request)):
+            if account:
+                margins = load_margins(account, scope_for(request))
+                totals = margins.get("accounts", [])
+                payload["account_totals"] = (
+                    totals[0] if len(totals) == 1 else None
+                )
+            from apps.portal.services.financial_sources import (
+                financial_reader as build_sheet_repository,
+            )
+            from apps.portal.services.project_financial_columns import enrich
+
+            enrich(payload["projects"], build_sheet_repository(), account)
+        return Response({"data": presentation(request, payload), "meta": {}})
 
 
 MANAGER_STAGES = {"base", "inv", "horas"}
@@ -301,6 +355,9 @@ class ExecutiveScreenView(APIView):
             financial = cached_financial_snapshot()
             operations = cached_operations_snapshot()
             chosen = bounds()
+        financial = presentation(request, financial)
+        if isinstance(financial.get("costs"), dict):
+            financial["costs"]["can_review"] = financial["can_review"]
         figures = executive_data.company_figures(financial, operations, scope)
         accounts = executive_data.visible_accounts(financial, scope)
         meta = {

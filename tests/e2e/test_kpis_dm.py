@@ -54,11 +54,43 @@ def test_page_uses_the_modular_frontend_with_the_previous_layout(portal, query):
     assert portal.locator("select[name='history_year']").count() == 1
 
 
-def test_tabs_and_manager_links_lead_to_their_screens(portal):
+@pytest.mark.parametrize("width", [1450, 390])
+def test_tabs_and_manager_links_lead_to_their_screens(
+    portal, monkeypatch, width
+):
+    from apps.portal.services import eva_inventory_view
+    from apps.portal.services.eva2 import build_eva2_view
+
+    original = eva_inventory_view.load_inventory_eva
+
+    def inventory(cut):
+        data = original(cut)
+        return {
+            **data,
+            "eva": build_eva2_view(data["projected_rows"]),
+            "inventory_rows": [],
+            "extraction": None,
+        }
+
+    monkeypatch.setattr(eva_inventory_view, "load_inventory_eva", inventory)
+    portal.set_viewport_size({"width": width, "height": 1000})
     portal.goto(f"{portal.base}{PAGE}?periodo=anio&anio=2026")
 
-    tab = portal.get_by_role("link", name="Facturabilidad por recurso")
-    assert "periodo=anio" in tab.get_attribute("href")
+    tabs = portal.get_by_role("navigation", name="Vistas de EVA 1")
+    expect(tabs.get_by_role("link")).to_have_count(2)
+    tabs.get_by_role("link", name="EVA 1", exact=True).click()
+    expect(tabs.locator('[aria-current="page"]')).to_have_text("EVA 1")
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    tabs.get_by_role("link", name="KPIs de Delivery Managers").click()
+    expect(tabs.locator('[aria-current="page"]')).to_have_text(
+        "KPIs de Delivery Managers"
+    )
+    expect(portal.locator("#kpi-month-history")).to_be_visible()
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
     portal.locator(".two table").get_by_role("link", name="Ana").click()
     portal.wait_for_url(re.compile(r"/operativa/delivery-manager/ana/"))
 

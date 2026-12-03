@@ -1,6 +1,6 @@
 import { el } from "#app/lib/dom.js";
 import { icon } from "./ixs_icons.js";
-import { num, limit, dateText } from "./ixs_executive_model.js";
+import { num, limit, dateText, dateMs } from "./ixs_executive_model.js";
 import { h, div, empty, heading } from "./ixs_executive_view.js";
 import { activityRows, trendRows } from "./ixs_effort_model.js";
 
@@ -52,36 +52,42 @@ export function recordTable(records, mode = "preview") {
           "Tipo",
           "Alerta",
         ];
-  const td = (value) => h("td", "", value);
+  const td = (value, cls = "") => h("td", cls, value);
   const rows = records.map((x) =>
     h(
       "tr",
       "",
-      td(dateText(x.fecha)),
-      !activity ? [td(x.recurso ?? ""), td(x.actividad ?? "")] : null,
+      td(dateText(x.fecha), "record-date"),
+      !activity ? [td(x.recurso ?? "", "record-person"), td(x.actividad ?? "", "record-task")] : null,
       h(
         "td",
         "description",
         activity ? x.descripcion || "Sin descripción" : (x.descripcion ?? ""),
       ),
       full || activity ? [td(x.inicio || "—"), td(x.fin || "—")] : null,
-      td(activity ? b(num(x.duracion, 2) + " h") : num(x.duracion, 2) + " h"),
-      td(x.billable ? "Facturable" : "No facturable"),
-      td(x.fueraHorario === true ? "⚠ Fuera de horario" : "—"),
+      td(activity ? b(num(x.duracion, 2) + " h") : num(x.duracion, 2) + " h", "record-hours"),
+      td(mode === "preview" ? h("span", `effort-record-type ${x.billable ? "billable" : "internal"}`,
+        x.billable ? "Facturable" : "No facturable") : x.billable ? "Facturable" : "No facturable", "record-type"),
+      td(mode === "preview" && x.fueraHorario === true
+        ? h("span", "effort-record-alert", icon("warning"), "Fuera de horario")
+        : x.fueraHorario === true ? "⚠ Fuera de horario" : "—", "record-alert"),
     ),
   );
-  return div(
-    "ixs-table-scroll",
+  return el(
+    "div", {class:`ixs-table-scroll${mode === "preview" ? " effort-records-scroll" : ""}`,
+      tabindex:mode === "preview" ? "0" : null,
+      role:mode === "preview" ? "region" : null,
+      "aria-label":mode === "preview" ? "Registros del periodo; desplaza para ver todas las columnas" : null},
     h(
       "table",
-      `ixs-table${mode === "preview" ? " ixs-effort-records" : ""}`,
+      `ixs-table${mode === "preview" ? " ixs-effort-records" : ""}${!records.length ? " records-empty" : ""}`,
       h(
         "thead",
         "",
         h(
           "tr",
           "",
-          headers.map((x) => h("th", "", x)),
+          headers.map((x) => el("th", {scope:"col"}, x)),
         ),
       ),
       h(
@@ -107,7 +113,7 @@ export function recordTable(records, mode = "preview") {
   );
 }
 
-function trendChart(months) {
+function trendChart(months, project = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const svgNode = (tag, attrs = {}, text) => {
     const node = document.createElementNS(ns, tag);
@@ -118,7 +124,7 @@ function trendChart(months) {
   const maximum = Math.max(1,...months.map(row => Number(row.horas) || 0));
   const unit = 10 ** Math.floor(Math.log10(maximum / 5));
   const step = [1,2,5,10].find(value => value * unit >= maximum / 5) * unit;
-  const top = step * 5, width = Math.max(620,months.length * 74 + 60), height = 248;
+  const top = step * 5, width = Math.max(620,months.length * 74 + 60), height = 266;
   const plotHeight = 174, baseline = 208, slot = (width - 64) / months.length;
   const svg = svgNode('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':'Horas registradas por mes',class:'ixs-effort-trend-svg'});
   const defs = svgNode('defs');
@@ -137,11 +143,21 @@ function trendChart(months) {
     bar.append(svgNode('title',{},`${row.mes}: ${num(row.horas,2)} h`));
     svg.append(bar,svgNode('text',{x:x+barWidth/2,y:baseline-barHeight-8,'text-anchor':'middle',class:'value'},num(row.horas,2)+' h'),
       svgNode('text',{x:x+barWidth/2,y:232,'text-anchor':'middle',class:'axis'},row.mes));
+    const start=dateMs(`${row.mes}-01`), end=new Date(start);
+    end.setMonth(end.getMonth()+1,0);
+    const holds=(project.suspensiones || []).filter(hold=>dateMs(hold.fechaInicio)<=+end &&
+      dateMs(hold.fechaFin || project.proyecto?.fechaCorte)>=start);
+    if(holds.length) {
+      const marker=svgNode('circle',{cx:x+barWidth/2,cy:250,r:5,fill:'#db981e',class:'effort-hold-marker'});
+      marker.append(svgNode('title',{},holds.map(hold=>`Suspensión registrada: ${dateText(hold.fechaInicio)} → ${dateText(hold.fechaFin || project.proyecto?.fechaCorte)}`).join('\n')));
+      svg.append(marker);
+    }
   });
-  return div('ixs-effort-trend-scroll',svg);
+  return div('ixs-effort-trend',div('ixs-effort-trend-scroll',svg),
+    svg.querySelector('.effort-hold-marker') ? small('● Mes con suspensión registrada') : null);
 }
 
-export function renderClockify(target, state, filtered, actions) {
+export function renderClockify(target, state, filtered, actions, project = {}) {
   const regs = state.registros || [],
     content = (normal) =>
       state.cargando
@@ -162,9 +178,6 @@ export function renderClockify(target, state, filtered, actions) {
         div(
           "",
           h("h3", "", icon("list"), " Distribución por actividad"),
-          small(
-            "Despliega una actividad y abre las descripciones de cada recurso",
-          ),
         ),
         small("Total: " + num(total, 2) + " h"),
       ),
@@ -173,18 +186,17 @@ export function renderClockify(target, state, filtered, actions) {
           ? div(
               "ixs-effort-activity-list",
               rows.map((x, i) => {
-                const bar = h("i", "");
-                bar.style.width = limit((x.horas / max) * 100) + "%";
+                const bar = el("progress", {max:100,value:limit((x.horas / max) * 100), "aria-label":`Horas de ${x.nombre}`});
                 return h(
                   "details",
-                  "ixs-effort-activity",
+                  `ixs-effort-activity${x.nombre==="Sin task" ? " effort-unclassified" : ""}`,
                   h(
                     "summary",
                     "",
                     div(
                       "ixs-effort-task-top",
                       el("span", { class: "chev", "aria-hidden": "true" }, "▸"),
-                      h("span", "name", x.nombre),
+                      h("span", "name", x.nombre==="Sin task" ? "Sin actividad asignada" : x.nombre),
                       h("span", "hrs", num(x.horas, 2) + " h (" + num(total ? 100 * x.horas / total : 0, 1) + "%)"),
                     ),
                     h(
@@ -251,25 +263,22 @@ export function renderClockify(target, state, filtered, actions) {
       heading(
         "chart",
         "Tendencia de horas",
-        button(
-          "Ver horas fuera de las estimadas",
-          actions.excess,
-          "ixs-btn primary",
-        ),
       ),
       content(
         months.length
-          ? trendChart(months)
+          ? trendChart(months, project)
           : empty("Sin meses registrados."),
       ),
     );
+    const scroll=chart.querySelector('.ixs-effort-trend-scroll');
+    if(scroll) scroll.scrollLeft=scroll.scrollWidth;
   }
   if (logs)
     logs.replaceChildren(
       heading(
         "clock",
         "Detalle de registros (Clockify)",
-        small("Semana en curso por defecto"),
+        state.cargando || state.error ? null : h("span","effort-record-count",`${filtered.length} registros`),
       ),
       div(
         "ixs-effort-range",
@@ -283,6 +292,8 @@ export function renderClockify(target, state, filtered, actions) {
             recordTable(filtered.slice(0, 5)),
             div(
               "ixs-effort-more",
+              small(`Mostrando ${Math.min(5,filtered.length)} de ${filtered.length} registros`),
+              h("small","effort-scroll-hint","Desliza para ver todas las columnas"),
               button(
                 `Ver más (${filtered.length})`,
                 actions.records,

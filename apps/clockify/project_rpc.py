@@ -6,13 +6,17 @@ from typing import Any
 from django.conf import settings
 from django.utils import timezone
 
-from apps.clockify.exceptions import ClockifyConfigurationError
+from apps.clockify.exceptions import (
+    ClockifyConfigurationError,
+    ClockifyProjectError,
+)
 from apps.clockify.provider import build_clockify_loader
 from apps.clockify.services import connection_panel, diagnostics, project_views
 from apps.clockify.services.date_ranges import (
     ProjectDateRange,
     ProjectDateRangeResolver,
 )
+from apps.clockify.services.time_entry_loader import ClockifyTimeEntryLoader
 from apps.daily.services.ixs_functions import fill_args
 from apps.daily.services.ixs_store import run_safely
 from core.exceptions import DashboardError, describe_error
@@ -20,6 +24,7 @@ from core.rpc.registry import register_rpc
 from core.sheets import sheet_names
 from core.sheets.factory import build_sheet_repository
 from core.sheets.repository import GoogleSheetRepository
+from core.utils.dates import to_datetime
 
 """BKD.020.017 - RPC de proyecto Clockify
 Registra obtenerRangoClockifyProyecto, obtenerEtapasHistoricoAIProyecto,
@@ -101,11 +106,32 @@ def project_stages(
     )
 
 
-def hours_loader(repository: GoogleSheetRepository) -> Callable[[str], Any]:
+def hours_loader(
+    repository: GoogleSheetRepository,
+    *,
+    loader: ClockifyTimeEntryLoader | None = None,
+) -> Callable[[str], Any]:
     """Horas del proyecto; el error de configuracion queda en la respuesta."""
 
     def load(project_id: str) -> Any:
-        return build_clockify_loader(repository).load_project_hours(project_id)
+        from apps.ejecutivo.services.summary_project import summary_project_row
+
+        row = summary_project_row(project_id)
+        source = (
+            loader if loader is not None else build_clockify_loader(repository)
+        )
+        if row is not None:
+            start = to_datetime(row.get("Fecha_Inicio"))
+            finish = to_datetime(row.get("Fecha_Fin_Estimada"))
+            if start and finish:
+                return source.load_project_hours(
+                    project_id,
+                    ProjectDateRange(
+                        start.date(), finish.date(), "Azure Iterations"
+                    ),
+                )
+            raise ClockifyProjectError("Faltan fechas del bloque en Azure.")
+        return source.load_project_hours(project_id)
 
     return load
 
@@ -113,26 +139,37 @@ def hours_loader(repository: GoogleSheetRepository) -> Callable[[str], Any]:
 def project_entries(
     repository: GoogleSheetRepository,
     project: Any,
+    *,
+    loader: ClockifyTimeEntryLoader | None = None,
 ) -> JsonObject:
     """getRegistrosClockifyProyecto()."""
     return project_views.project_entries(
         build_sources(repository),
         project,
-        hours_loader(repository),
+        hours_loader(repository, loader=loader),
     )
 
 
 def tasks_summary(
-    repository: GoogleSheetRepository, project: Any
+    repository: GoogleSheetRepository,
+    project: Any,
+    *,
+    loader: ClockifyTimeEntryLoader | None = None,
+    load_tasks: Callable[[str], list[JsonObject]] | None = None,
 ) -> JsonObject:
     """obtenerResumenTasksTagsClockifyProyecto()."""
+
+    def project_tasks(clockify_id: str) -> list[JsonObject]:
+        source = (
+            loader if loader is not None else build_clockify_loader(repository)
+        )
+        return source.load_project_tasks(clockify_id)
+
     return project_views.tasks_summary(
         build_sources(repository),
         project,
-        hours_loader(repository),
-        lambda clockify_id: build_clockify_loader(
-            repository,
-        ).load_project_tasks(clockify_id),
+        hours_loader(repository, loader=loader),
+        load_tasks if load_tasks is not None else project_tasks,
     )
 
 
@@ -185,12 +222,26 @@ def register(name: str, count: int, action: Action) -> None:
     """Registra una funcion; los errores regresan {"ok": False, "error"}."""
 
     def handler(*args: object) -> JsonObject:
+        from apps.portal.services import operational_results
+
+        if operational_results.enabled() and name in PREPARED_READS:
+            from apps.portal.services.project_clockify_results import read
+
+            return read(PREPARED_READS[name], fill_args(args, count)[0])
         return run_safely(
             lambda: action(build_sheet_repository(), fill_args(args, count)),
         )
 
     handler.__name__ = name
     register_rpc(name)(handler)
+
+
+PREPARED_READS = {
+    "obtenerRangoClockifyProyecto": "range",
+    "obtenerEtapasHistoricoAIProyecto": "stages",
+    "getRegistrosClockifyProyecto": "entries",
+    "obtenerResumenTasksTagsClockifyProyecto": "tasks",
+}
 
 
 FUNCTIONS: dict[str, tuple[int, Action]] = {

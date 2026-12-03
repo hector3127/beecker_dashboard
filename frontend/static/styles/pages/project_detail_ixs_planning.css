@@ -44,3 +44,208 @@
 .progress-bar-fill.ixs-plan-saved-fill {
   background: var(--verde);
 }
+/* Planeación IXB/RaaS: jerarquía compartida con Ejecutivo. */
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view { display:grid; gap:18px; min-width:0; color:#21144d; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view > .ixs-card,
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-followup-grid > .ixs-card { padding:22px; border:1px solid #e5dcf5; border-radius:13px; background:#fff; box-shadow:none; min-width:0; height:auto; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-section-head h3 { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:700; letter-spacing:-.02em; margin:0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-section-head small { display:block; color:#746583; margin-top:6px; font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-btn { min-height:38px; padding:8px 12px; border-radius:8px; font-size:12px; white-space:normal; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-btn.primary { background:#6129ce; box-shadow:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi { position:relative; min-height:160px; padding:14px 15px; border:1px solid var(--kpi-border); border-bottom-width:2px; border-radius:14px; background:var(--kpi-background); box-shadow:0 2px 3px #55339d10; align-items:stretch; overflow:visible; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi::before { display:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-label { display:flex; align-items:center; gap:7px; padding-right:30px; min-height:40px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-label strong { font-size:12px; min-height:0; margin:0; line-height:1.4; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi .ixs-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; color:var(--kpi-accent); background:var(--kpi-icon-background); flex:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi>b { margin:14px 0 9px; font-size:29px; line-height:1; font-variant-numeric:tabular-nums; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi.red>b { color:#be2451; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi small { color:#746583; min-height:30px; margin:0; font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-progress { width:100%; height:4px; margin-top:12px; border:0; border-radius:10px; overflow:hidden; accent-color:var(--kpi-accent); background:#eee8f7; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-progress::-webkit-progress-bar { background:#eee8f7; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-progress::-webkit-progress-value { background:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-progress::-moz-progress-bar { background:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info { position:absolute; top:8px; right:8px; z-index:2; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info summary { display:grid; place-items:center; box-sizing:border-box; list-style:none; width:30px; height:30px; padding:0; color:#6b4aa3; background:#ffffffb3; border:1px solid #d9cbed; cursor:pointer; border-radius:50%; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info summary > svg { display:block; width:18px; height:18px; flex:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info:is(:hover,[open]) summary { background:#ede5fb; border-color:#b49adf; color:#5626b5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info summary:focus-visible { outline:2px solid #7440d7; outline-offset:3px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info summary::-webkit-details-marker { display:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info p { display:none; position:absolute; right:0; top:100%; width:220px; background:#fff; border:1px solid #dfd3ed; border-radius:8px; padding:14px; box-shadow:0 8px 25px #2c155f24; font-size:12px; line-height:1.6; color:#4b395f; font-weight:400; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info[open] { z-index:10; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info[open] p { display:block; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-scroll { width:100%; overflow-x:auto; border:1px solid #eee7f6; border-radius:10px; scrollbar-gutter:stable; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart { display:block; width:100%; min-width:850px; height:auto; overflow:visible; font-family:inherit; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart text { fill:#665775; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart .plan-group-title { fill:#28164f; font-size:14px; font-weight:700; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart .plan-phase-title { fill:#432d64; font-size:14px; font-weight:600; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart .plan-range { font-size:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart .plan-month { text-anchor:middle; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-grid-line { stroke:#eee8f6; stroke-width:1; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-bar.plan { fill:#c8c0d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-bar.execution { fill:#7541d5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-base { fill:#ffebaa; fill-opacity:.8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-stripe { stroke:#bc810b; stroke-width:1.4; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-today-line { stroke:#aa92d1; stroke-dasharray:4 5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart .plan-today-text { font-size:11px; fill:#8b72ad; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-finish-line { stroke:#bd2b5e; stroke-width:1.5; stroke-dasharray:6 4; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view button.plan-marker { position:static; transform:none; display:grid; place-items:center; width:28px; height:30px; min-height:0; border:1px solid #c8b0ed; color:#5b26bd; background:#f6f0ff; border-radius:7px; font-size:18px; padding:0; cursor:pointer; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px; font-size:12px; color:#685878; padding:16px 0 4px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend span { display:flex; align-items:center; gap:7px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend span::before { content:""; width:19px; height:8px; border-radius:3px; background:#c8c0d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend .plan-legend-current::before { background:#7541d5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend .plan-legend-hold::before { background:repeating-linear-gradient(135deg,#ffebaa,#ffebaa 3px,#bc810b 4px,#ffebaa 5px); }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend .plan-legend-finish::before { width:1px; height:13px; background:#bd2b5e; border-radius:0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-date-detail { border-top:1px solid #eee7f6; margin-top:16px; padding-top:12px; font-size:12px; color:#6d5d7f; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view summary { cursor:pointer; min-height:28px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-date-group h4 { margin:20px 0 8px; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-followup-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-attention { display:block; overflow:visible; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-alert-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-alert { margin:0; padding:14px; border-radius:9px; background:#fffbf2; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-alert.red { background:#fff7f9; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-alert>b { display:block; line-height:1.5; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-alert small { display:block; font-size:12px; line-height:1.5; color:#756180; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-wi { display:block; padding:12px 0 0; font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-absence-note { display:flex; gap:8px; align-items:center; margin-top:16px; color:#756180; font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-work-summary { display:grid; grid-template-columns:120px minmax(0,1fr); gap:20px; align-items:center; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-work-total { display:flex; flex-direction:column; gap:8px; padding:20px 12px; border-radius:9px; background:#f7f3fc; text-align:center; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-work-total b { font-size:32px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-work-total small { color:#756180; font-size:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-summary-row { display:flex; justify-content:space-between; gap:16px; padding:10px 0; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-event-list { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-event-row { display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 0; border-bottom:1px solid #eee7f6; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-event-row small { display:block; font-size:12px; color:#756180; margin-top:5px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-event-icon { color:#7440d7; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-vac-weeks { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:20px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-vac-week { padding:12px; background:#fbf9fe; border:1px solid #e9e0f5; border-radius:9px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-vac-week span { font-size:24px; margin:6px 0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-vac-week small { font-size:12px; color:#756180; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view :is(button,summary,a,[tabindex]):focus-visible { outline:2px solid #7440d7; outline-offset:3px; }
+@media(max-width:1100px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:24px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-followup-grid { grid-template-columns:1fr; }
+}
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view > .ixs-card,
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-followup-grid > .ixs-card { padding:16px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-section-head { flex-direction:column; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi { padding:14px; min-height:150px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info summary { width:44px; height:44px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-kpi-label { padding-right:42px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-info p { position:fixed; inset:auto 16px 16px; width:auto; z-index:20; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-event-list { grid-template-columns:1fr; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-alert-grid { grid-template-columns:1fr; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-vac-weeks { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-work-summary { grid-template-columns:90px minmax(0,1fr); gap:14px; }
+}
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-baseline-finish-line { stroke:#6a6079; stroke-width:1.5; stroke-dasharray:3 4; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-legend .plan-legend-baseline-finish::before { width:1px; height:13px; background:#6a6079; border-radius:0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-hint { display:none; }
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-hint { display:block; font-size:12px; color:#746583; margin:0 0 12px; }
+}
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-alert.neutral { background:#fbf9fe; border-color:#e9e0f5; }
+/* Una fila por fase: color para seguimiento y contorno para plan original. */
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified { min-width:1000px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-lane { fill:#fff; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-lane.alternate { fill:#faf8fd; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-axis-label { fill:#8b7b99; font-size:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-phase-title { font-size:15px; font-weight:650; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-label-divider { stroke:#e9e2f0; stroke-width:1; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-phase-bar.plan { fill:#f3f0f8; stroke:#b5a6c7; stroke-width:1.3; stroke-dasharray:4 3; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-phase-bar.execution.discovery { fill:#8750dc; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-phase-bar.execution.development { fill:#3f72d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-chart-unified .plan-phase-bar.execution.deployment { fill:#159881; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dot { fill:#8750dc; background:#8750dc; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dot.development { fill:#3f72d8; background:#3f72d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dot.deployment { fill:#159881; background:#159881; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dot.other { fill:#8c809c; background:#8c809c; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-footer { display:flex; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; padding-top:14px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend { padding:0; gap:10px 18px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-original::before { background:#f3f0f8; border:1px dashed #a897bd; height:11px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-phase.discovery::before { background:#8750dc; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-phase.development::before { background:#3f72d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-phase.deployment::before { background:#159881; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-timeline-deadlines { display:flex; gap:10px 18px; flex-wrap:wrap; font-size:12px; color:#756383; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-current-deadline { color:#a3315b; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-detail { border:1px solid #e7def2; border-radius:10px; padding:16px; margin-bottom:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-detail h4 { display:flex; align-items:center; gap:8px; margin:0 0 14px; font-size:14px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-detail .plan-phase-dot { width:9px; height:9px; border-radius:50%; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-detail.development .plan-phase-dot { background:#3f72d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-detail.deployment .plan-phase-dot { background:#159881; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dates { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dates small { display:block; font-size:12px; color:#7b6a8b; margin-bottom:5px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dates b { font-size:13px; font-weight:500; line-height:1.6; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-holds { padding:10px 12px; border-radius:7px; color:#8a5c11; background:#fff7e3; font-size:12px; margin-top:14px; line-height:1.6; }
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-phase-dates { grid-template-columns:1fr; gap:12px; }
+}
+/* Historial legible: fechas cercanas y secciones identificadas por color. */
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure { padding:0; margin-top:18px; border:1px solid #e7def2; border-radius:12px; background:#fcfbff; overflow:hidden; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure > summary { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:14px; align-items:center; padding:15px 17px; min-height:52px; box-sizing:border-box; list-style:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure > summary::-webkit-details-marker { display:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure[open] > summary { border-bottom:1px solid #e7def2; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-heading { display:flex; align-items:center; gap:10px; color:#47266d; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-heading .ixs-svg { color:#8255c7; width:18px; height:18px; flex:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-summary { display:flex; gap:8px; flex-wrap:wrap; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-summary > span { border:1px solid #e5dbf2; background:#f3eefb; color:#6a4b8c; padding:5px 8px; border-radius:6px; font-size:12px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-summary > span.hold-count { background:#fff4d7; border-color:#f4e1af; color:#8c671e; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-toggle { color:#8b78a5; display:grid; place-items:center; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure[open] .plan-history-toggle { transform:rotate(90deg); }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:18px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel { min-width:0; background:#fff; border:1px solid #e9e1f2; border-radius:10px; overflow:hidden; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel:only-child { grid-column:1/-1; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; background:#f8f5fc; border-bottom:1px solid #eee7f5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel.holds .plan-history-panel-head { background:#fff9eb; border-color:#f3e8cc; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel-head h4 { display:flex; gap:8px; align-items:center; margin:0; font-size:13px; color:#5d4476; line-height:1.4; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-panel.holds h4 { color:#8b661d; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-count { display:grid; place-items:center; min-width:24px; height:24px; background:#fff; border:1px solid #e9e0f0; border-radius:7px; color:#6c5286; font-size:12px; font-weight:600; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-item { padding:14px 16px; border-bottom:1px solid #f0eaf6; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-item:last-child { border:0; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-item-title { display:flex; align-items:center; gap:8px; margin-bottom:11px; font-size:13px; color:#412957; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-dot { width:8px; height:8px; flex:none; border-radius:50%; background:#9686a7; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-dot.holds { background:#d1a147; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-dot.discovery { background:#8750dc; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-dot.development { background:#3f72d8; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-dot.deployment { background:#159881; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-period { display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:12px; align-items:center; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-period small { display:block; color:#8b799a; font-size:12px; margin:0 0 4px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-period time { display:block; color:#5d4771; font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-arrow { color:#b6a8c5; display:grid; place-items:center; }
+@media(max-width:900px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-grid { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure > summary { grid-template-columns:minmax(0,1fr) auto; padding:14px; gap:10px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-summary { grid-column:1/-1; grid-row:2; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-toggle { grid-row:1; grid-column:2; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-grid { padding:10px; gap:12px; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-item { padding:13px; }
+}
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-history-disclosure:has(>summary:focus-visible) { outline:2px solid #7440d7; outline-offset:3px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-marker-stem { stroke:#a68ac7; stroke-width:1.2; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view button.plan-marker { background:#fff; font-size:17px; box-shadow:0 1px 4px #4122671a; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view button.plan-marker.demo { background:#faf2ff; border-color:#d8b9eb; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view button.plan-marker.qa { background:#f0faf6; border-color:#b8dbc9; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-event::before { display:none; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-legend-event i { font-style:normal; font-size:14px; }
+/* Extremos reales de cada suspensión, sin duplicarlos al cruzar fases. */
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-timeline-gantt { position:relative; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-boundary { display:block; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:7px; background:transparent; cursor:help; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-boundary svg { width:44px; height:44px; overflow:visible; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-boundary line { stroke:#b77a08; stroke-width:1.5; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-boundary path { fill:#d99a22; stroke:#92620c; stroke-width:1; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-boundary:is(:hover,:focus-visible) { background:#eec26426; outline:2px solid #b77a08; outline-offset:-2px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-info { position:absolute; top:10px; right:16px; z-index:5; width:min(340px,calc(100% - 32px)); padding:14px 16px; border:1px solid #e5c378; border-radius:10px; background:#fffaf0; color:#704b0a; box-shadow:0 6px 20px #60410b1a; pointer-events:none; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-info:not([hidden]) { display:grid; gap:5px; }
+.project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-unified-legend .plan-legend-boundary::before { display:none; }
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .plan-hold-info { position:fixed; inset:auto 16px 16px; width:auto; z-index:20; }
+}
+@media(max-width:520px) {
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpis { grid-template-columns:1fr; }
+ .project-detail-page #view-container[data-project-section="Planeación"] .ixs-plan-view .ixs-plan-kpi { min-height:140px; }
+}

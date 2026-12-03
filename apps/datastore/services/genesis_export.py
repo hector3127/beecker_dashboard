@@ -62,14 +62,41 @@ GROUPS: Mapping[str, tuple[str, ...]] = {
     ),
     "hojas": ("datastore.SheetSnapshot",),
     "acuerdos": ("portal.ExecutiveAgreement",),
+    "revision_financiera": (
+        "portal.FinancialAccountGroup",
+        "portal.FinancialAccountMember",
+        "portal.FinancialReview",
+    ),
+    "capturas": (
+        "portal.CaptureCollection",
+        "portal.ProjectCapture",
+        "portal.AiArtifact",
+        "portal.CaptureChange",
+    ),
 }
 
 EXCLUDED = {
+    "portal.ServiceResult": "IA: transferencia de resultados pendiente",
+    "datastore.EvidenceDocument": "almacenamiento: exporta payload resuelto",
     "datastore.SyncRun": "operativa: bitácora de corridas",
     "datastore.SyncLock": "operativa: candados de proceso",
     "datastore.DataRevision": "operativa: generación de caché",
     "portal.AccountLogo": "binaria: los logos viajan por otro camino",
     "access.Capability": "permisos: pendiente de definir con Genesis",
+    "portal.RocTimeEntrySnapshot": "ROC: transferencia propia pendiente",
+    "portal.RocClockifyImport": "ROC: transferencia específica pendiente",
+    "portal.RocClockifyEntry": "ROC: transferencia específica pendiente",
+    "portal.RocMonthlyCapacity": "ROC: transferencia específica pendiente",
+    "portal.RocMonthlyHours": "derivada: preparar desde las fuentes importadas",
+    "portal.FinancialPreparation": "derivada: preparar finanzas tras importar",
+    "portal.FinancialProjectCost": "derivada: evidencia del corte financiero",
+    "portal.OperationalPreparation": "derivada: preparar informes operativos",
+    "portal.DashboardRefresh": "operativa: estado transitorio de refrescos",
+    "portal.CommercialRateSnapshot": "fuente: sincronizar cotización vigente",
+    "portal.RocMonthlyBudget": "ROC: transferencia específica pendiente",
+    "portal.ProjectOriginalPlan": "planes: transferencia específica pendiente",
+    "datastore.FacturabilityClose": "cierres: transferencia pendiente",
+    "datastore.FacturabilityCorrection": "cierres: transferencia pendiente",
 }
 
 UNSUPPORTED_FIELDS = ("BinaryField", "FileField", "ImageField")
@@ -125,6 +152,11 @@ def resolve_models(
 def _columns(model: type[models.Model]) -> list[dict[str, Any]]:
     columns: list[dict[str, Any]] = []
     for field in model._meta.concrete_fields:
+        if (
+            model._meta.label == "datastore.EvaAzureSource"
+            and field.name == "payload_document"
+        ):
+            continue
         column: dict[str, Any] = {
             "name": field.attname,
             "type": field.get_internal_type(),
@@ -157,6 +189,9 @@ def _line(model: type[models.Model], row: models.Model) -> bytes:
         field.attname: field.value_from_object(row)
         for field in model._meta.concrete_fields
     }
+    if model._meta.label == "datastore.EvaAzureSource":
+        values.pop("payload_document_id", None)
+        values["payload"] = row.resolved_payload()
     text = json.dumps(values, cls=_Encoder, sort_keys=True, ensure_ascii=False)
     return text.encode("utf-8") + b"\n"
 
@@ -167,9 +202,10 @@ def _write_table(model: type[models.Model], folder: Path) -> ExportedTable:
     digest = hashlib.sha256()
     rows = 0
     with path.open("wb") as handle:
-        for row in model._default_manager.order_by("pk").iterator(
-            chunk_size=CHUNK
-        ):
+        queryset = model._default_manager.order_by("pk")
+        if model._meta.label == "datastore.EvaAzureSource":
+            queryset = queryset.select_related("payload_document")
+        for row in queryset.iterator(chunk_size=CHUNK):
             line = _line(model, row)
             handle.write(line)
             digest.update(line)

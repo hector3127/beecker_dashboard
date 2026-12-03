@@ -1,10 +1,13 @@
 import {
   renderExecutive,
+  renderInvestmentAlert,
   renderRaid,
   renderTasks,
+  renderRegisteredFollowup,
   timelineSwitcher,
   resourceTable,
-} from "./ixs_executive_view.js";
+} from "./ixs_executive_view.js?v=20261201-finance-review";
+import {openConsumedCost} from "./consumed_cost_dialog.js?v=20261201-cost-layout";
 
 export { resourceTable };
 
@@ -19,6 +22,18 @@ export function mountIxsExecutive(target, data, api, lifecycle) {
     target.isConnected && lifecycle.current(data) && lifecycle.active();
   const risks = target.querySelector("#ixs-risks-content");
   const tasks = target.querySelector("#ixs-tasks-content");
+  const followup = target.querySelector("#ixs-followup-records");
+  renderInvestmentAlert(target,data,null);
+  target.querySelector("#ixs-cost-audit").addEventListener("click",event=>{
+    openConsumedCost(data.proyecto.id,event.currentTarget,
+      projectId=>api.consumedCostDetail(projectId),current);
+  });
+  Promise.allSettled([api.raidRegistry(data.proyecto.id, false), api.actions(data.proyecto.id,"ixs")])
+    .then(([registry, actions])=>{
+      if(current()) renderRegisteredFollowup(followup,
+        registry.status==="fulfilled" ? registry.value : null,
+        actions.status==="fulfilled" ? actions.value : null);
+    });
   api
     .raid(data.proyecto.id)
     .then((result) => {
@@ -31,7 +46,10 @@ export function mountIxsExecutive(target, data, api, lifecycle) {
   api
     .tasks(data.proyecto.id)
     .then((result) => {
-      if (current()) renderTasks(tasks, result);
+      if (current()) {
+        renderTasks(tasks, result, true);
+        renderInvestmentAlert(target,data,result);
+      }
     })
     .catch((error) => {
       if (current())

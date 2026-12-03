@@ -24,7 +24,7 @@ export function marginIcon(kind) {
 
 /** @param {number | null | undefined} value @param {string} [unit] */
 const oneDecimal = (value, unit = '%') =>
-  value === null || value === undefined ? 'Pendiente' : `${value.toFixed(1)}${unit}`;
+  value === null || value === undefined ? 'Pendiente' : `${value.toFixed(0)}${unit}`;
 
 /** @param {string} symbol @param {string} className @param {Node[]} body */
 const metric = (symbol, className, body) =>
@@ -50,13 +50,13 @@ export function renderMethod(excluded) {
     el('summary', {},
       el('span', { class: 'summary-symbol', 'aria-hidden': 'true' }, marginIcon('coins')),
       el('span', { class: 'method-heading' },
-        el('strong', { text: 'Ingresos contratados, operación y cobranza' }),
-        el('span', { class: 'method-subtitle', text: 'Información sobre el cálculo y alcance de los ingresos contratados, operación y cobranza en esta vista.' }))),
+        el('strong', { text: 'Bookings, operación y cobranza' }),
+        el('span', { class: 'method-subtitle', text: 'Información sobre el cálculo y alcance de los bookings, operación y cobranza en esta vista.' }))),
     el('div', { class: 'opportunity-method-content method-info-grid' },
       card('Qué representa', 'bars', 'method-represents',
-        paragraph('Ingresos contratados: suma de la columna H de DataRevenue para la oportunidad, únicamente dentro del rango seleccionado en Resumen ejecutivo, según Fecha Revenue Ajustado (columna G).')),
+        paragraph('Bookings: suma de la columna H de DataRevenue para la oportunidad, únicamente dentro del rango seleccionado en Business Overview, según Fecha Revenue Ajustado (columna G).')),
       card('Qué incluye', 'list', 'method-includes', bullets([
-        'Ingresos contratados: Confirmed, Invoiced y Collected, incluyendo Factoring.',
+        'Bookings: Confirmed, Invoiced y Collected, incluyendo Factoring.',
         'Facturado: Invoiced y Collected, incluyendo Factoring.',
         'Cobrado: Collected y Collected Factoring.',
         'Todos estos importes usan la fecha G de DataRevenue dentro del rango elegido.',
@@ -64,21 +64,22 @@ export function renderMethod(excluded) {
       card('Alcance', 'scope', 'method-scope',
         paragraph('Servicios excluidos de esta vista:'),
         el('div', { class: 'method-service-tags', 'aria-label': 'Servicios excluidos de esta comparativa' },
-          ...['Licencias', 'SaaS', 'Servicios especializados'].map(text => el('span', { text }))),
-        paragraph(`Solo en esta comparativa se excluyen ${(excluded || 'Licencias, SaaS y servicios especializados').toLowerCase()}. Las demás vistas conservan su alcance.`)),
+          ...['Licencias', 'SaaS', 'Especializados sin excepción', 'Viáticos'].map(text => el('span', { text }))),
+        paragraph(`Solo en esta comparativa se excluyen ${(excluded || 'Licencias, SaaS, servicios especializados sin excepción operativa y viáticos').toLowerCase()}. Las demás vistas conservan su alcance.`),
+        paragraph('AER.NEM.003: RPA Cells. GPO.006 y derivados: SaaS. GPO.007: RPA Bots.')),
       card('Margen vendido y real', 'sigma', 'method-margins',
         paragraph('Vendido: columna I de DataRevenue.'),
-        paragraph('Real: (ingresos contratados del periodo − costos) ÷ ingresos contratados del periodo, en %.'),
+        paragraph('Real: (revenue del periodo − costos) ÷ revenue del periodo, en %.'),
         paragraph('Se conserva la base G/H, incluyendo Confirmed. No se usa Cobrado como denominador.')),
       card('Desviación', 'percent', 'method-deviation',
         paragraph('Margen real − margen vendido, en puntos porcentuales (pp).')),
       card('Notas importantes', 'info', 'method-notes', bullets([
-        'Ingresos operados usa provisionalmente Fecha Revenue Ajustado (G) como fecha del servicio, dentro del rango y hasta hoy. Esta equivalencia está por validar con Florencia.',
+        'Revenue operado usa provisionalmente Fecha Revenue Ajustado (G) como fecha del servicio, dentro del rango y hasta hoy. Esta equivalencia está por validar con Florencia.',
         'Los estados de facturación y cobranza no acreditan por sí solos la fecha de factura o transferencia bancaria.',
         'Costos: horas de Clockify × tarifa interna de banda, incluidas horas no facturables y sin task. * Costos parciales: el margen puede variar.',
-        'Los IDs compartidos muestran una referencia con su costo disponible total, marcada con *. No es una asignación exclusiva ni se suma entre oportunidades; estas referencias se excluyen de los promedios de margen real y desviación.',
-        'En los totales de cuenta, los costos se cuentan una sola vez por registro de horas. El margen vendido de la cuenta se pondera por ingresos de las oportunidades con dato disponible.',
-        'Cifras monetarias en dólares estadounidenses: K = miles · M = millones · B = mil millones.',
+        'Los IDs compartidos sin asignación exclusiva permanecen pendientes por oportunidad; el costo único se conserva a nivel cuenta. Al consultar una cuenta, las tarjetas muestran sus totales, incluyendo inversión .000.',
+        'En los totales de cuenta, los costos se cuentan una sola vez por registro de horas. El margen vendido de la cuenta se pondera por revenue de las oportunidades con dato disponible.',
+        'Cifras monetarias en dólares estadounidenses: k = miles · sin decimales.',
       ])),
     ),
   );
@@ -86,6 +87,8 @@ export function renderMethod(excluded) {
 
 /** @param {any} summary */
 export function renderSummary(summary) {
+  const isAccount = summary.basis === 'account_total';
+  const shown = (value,unit='%') => isAccount ? (value == null ? 'Pendiente' : value.toFixed(0)+unit+(summary.partial?'*':'')) : oneDecimal(value,unit);
   const deviation = summary.deviation;
   const tone = deviation < 0 ? 'bad' : deviation > 0 ? 'good' : '';
   const verdict = deviation < 0 ? 'Por debajo del margen' : deviation > 0 ? 'Por encima del margen' : 'Comparativa disponible';
@@ -95,27 +98,27 @@ export function renderSummary(summary) {
     metric('list', '', [
       heading('Oportunidades', 'con costos completos'),
       el('strong', { text: `${summary.complete} de ${summary.total}` }),
-      el('small', { text: `${summary.complete_pct.toFixed(1)}% del total` }),
+      el('small', { text: `${summary.complete_pct.toFixed(0)}% del total` }),
     ]),
-    metric('percent', 'metric-green', [
-      heading('Margen vendido', 'promedio'),
-      el('strong', { text: oneDecimal(summary.sold) }),
-      el('small', { text: `${summary.sold_count} oportunidades con margen` }),
+    metric('percent', '', [
+      heading('Margen vendido', isAccount ? 'de la cuenta' : 'promedio'),
+      el('strong', { text: shown(summary.sold) }),
+      el('small', { text: isAccount ? 'Ponderado por revenue de la cuenta' : `${summary.sold_count} oportunidades con margen` }),
     ]),
     metric('bars', '', [
-      heading('Margen real', 'promedio'),
-      el('strong', { text: oneDecimal(summary.actual) }),
-      el('small', { text: `${summary.actual_count} con costos disponibles · incluye parciales` }),
+      heading('Margen real', isAccount ? 'de la cuenta' : 'promedio'),
+      el('strong', { text: shown(summary.actual) }),
+      el('small', { text: isAccount ? 'Revenue y costo único · incluye inversión' : `${summary.actual_count} con costos disponibles · incluye parciales` }),
     ]),
-    metric('warning', 'metric-deviation', [
-      heading('Desviación promedio'),
-      el('strong', { class: tone, text: oneDecimal(deviation, ' pp') }),
-      el('small', { text: `${verdict} · ${summary.deviation_count} oportunidades` }),
+    metric(tone==='good'?'bars':tone==='bad'?'warning':'percent', `metric-deviation ${tone ? 'metric-state-'+tone : ''}`,  [
+      heading(isAccount ? 'Desviación de la cuenta' : 'Desviación promedio'),
+      el('strong', { class: tone, text: shown(deviation, ' pp') }),
+      el('small', { text: isAccount ? `${verdict} · total de la cuenta` : `${verdict} · ${summary.deviation_count} oportunidades` }),
     ]),
-    metric('clock', 'metric-pending', [
+    metric('clock', `metric-pending ${summary.pending>0?'metric-state-caution':''}`,  [
       heading('Pendientes de costo'),
       el('strong', { text: summary.pending }),
-      el('small', { text: `${summary.pending_pct.toFixed(1)}% del total` }),
+      el('small', { text: `${summary.pending_pct.toFixed(0)}% del total` }),
     ]),
   );
   return [metrics];

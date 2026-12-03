@@ -33,7 +33,12 @@ from tests.e2e.test_ixs_executive import ixs as ixs
 from tests.e2e.test_ixs_planning_transport import planning as planning
 from tests.e2e.test_ixs_raid import raid as raid
 from tests.e2e.test_ixs_raid_create import alta as alta
-from tests.e2e.test_ixs_resources import resources as resources
+from tests.e2e.test_ixs_resources import (
+    mount_legacy_resources,
+)
+from tests.e2e.test_ixs_resources import (
+    resources as resources,
+)
 from tests.e2e.test_project_detail_entry import project_detail as project_detail
 
 pytestmark = [
@@ -56,7 +61,6 @@ CASES = {
     "ixs/Ejecutivo": "ixs",
     "ixs/Planeación": "planning",
     "ixs/Esfuerzo": "effort",
-    "ixs/Recursos": "resources",
     "ixs/Gestión RAID": "raid",
     "ixs/Acciones": "actions_board",
     "ixs/Cliente": "client_actions",
@@ -191,9 +195,8 @@ def test_mobile_resource_table_keeps_names_visible_while_scrolling(
 ):
     portal.set_viewport_size({"width": 390, "height": 900})
     portal.goto(portal.base + "/proyectos/AMK.008/")
-    portal.locator(".ixs-nav").get_by_role(
-        "button", name="Recursos", exact=True
-    ).click()
+    expect(portal.locator(".ixs-head")).to_be_visible()
+    mount_legacy_resources(portal)
     wrapper = portal.locator(".pd-table-scroll").first
     expect(wrapper).to_be_visible()
     cell = wrapper.locator("tbody tr").first.locator("td").first
@@ -209,7 +212,6 @@ def test_mobile_resource_table_keeps_names_visible_while_scrolling(
     "case",
     [
         "ixs/Planeación",
-        "ixs/Recursos",
         "ixs/Gestión RAID",
         "ixs/Acciones",
         "ixs/Cliente",
@@ -244,7 +246,6 @@ def test_section_editor_fits_and_remains_usable(
         "aer/✦ IA": "aerIAAbrirConfigMinutas()",
     }
     buttons = {
-        "ixs/Recursos": "+ Agregar recurso",
         "ixs/Gestión RAID": "+ Riesgo",
         "ixs/Cliente": "＋ Agregar contacto",
         "aer/Cliente": "＋ Agregar contacto",

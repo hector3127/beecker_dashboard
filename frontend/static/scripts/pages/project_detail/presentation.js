@@ -31,7 +31,7 @@ export function fitEvaluationChart(chart) {
 
 /** @param {HTMLTableElement} table */
 export function enhanceProjectTable(table) {
-  if (!table.isConnected) return;
+  if (!table.isConnected || table.dataset.projectTableLayout === 'custom') return;
   let wrapper = table.parentElement;
   if (!wrapper) return;
   if (!wrapper.classList.contains('pd-table-scroll')) {

@@ -22,12 +22,14 @@ from apps.portal.api.billability_area import (
 )
 from apps.portal.api.capacity_daily import (
     CapacityDailyView,
+    RocCapacityDailyView,
 )
 from apps.portal.api.eva import (
     Eva3ClosedBurnView,
     Eva3ClosedView,
     Eva3ConsumptionView,
 )
+from apps.portal.api.finance_review import FinanceReviewView
 from apps.portal.api.operations import (
     CapacityScreenView,
     Eva3ScreenView,
@@ -39,6 +41,7 @@ from apps.portal.api.operations import (
     FacturabilitySpecialtyView,
     InvestmentScreenView,
 )
+from apps.portal.api.profitability import ProfitabilityPortfolioView
 from apps.portal.api.project_actions import (
     ProjectActionsReadView,
     ProjectActionsWriteView,
@@ -80,6 +83,8 @@ from apps.portal.api.project_detail import (
     ProjectClockifyRangeView,
     ProjectCommunicationSaveView,
     ProjectCommunicationsView,
+    ProjectConsumedCostDetailView,
+    ProjectConsumedCostView,
     ProjectExecutiveView,
     ProjectFiltersView,
     ProjectManualRiskSaveView,
@@ -106,6 +111,12 @@ from apps.portal.api.project_detail import (
     WorkItemCommentView,
     WorkItemProgressView,
 )
+from apps.portal.api.project_financial_budget import ProjectFinancialBudgetView
+from apps.portal.api.project_original_plan import (
+    ProjectOriginalPlanView,
+    ProjectOriginalPlanWriteView,
+)
+from apps.portal.api.resource_billable_hours import ResourceBillableRecordsView
 from apps.portal.api.screens import (
     CostSummaryView,
     Eva4ScreenView,
@@ -129,6 +140,21 @@ Se publican bajo FRONTEND_API_BASE (por defecto /api/v1/).
 app_name = "api_v1"
 
 urlpatterns = [
+    path(
+        "profitability/portfolio/",
+        ProfitabilityPortfolioView.as_view(),
+        name="profitability_portfolio",
+    ),
+    path(
+        "screens/facturabilidad/recurso/registros/",
+        ResourceBillableRecordsView.as_view(),
+        name="resource_billable_records",
+    ),
+    path(
+        "screens/capacidad/roc/",
+        RocCapacityDailyView.as_view(),
+        name="capacidad_roc_diaria",
+    ),
     *[
         path(
             "screens/proyectos/<str:project_id>/ia-aer/" + operation + "/",
@@ -349,6 +375,14 @@ urlpatterns = [
         ProjectClockifyRangeView.as_view(),
     ),
     path(
+        "screens/proyectos/<str:project_id>/costo-consumido/",
+        ProjectConsumedCostView.as_view(),
+    ),
+    path(
+        "screens/proyectos/<str:project_id>/costo-consumido/detalle/",
+        ProjectConsumedCostDetailView.as_view(),
+    ),
+    path(
         "screens/proyectos/<str:project_id>/riesgos-manuales/",
         ProjectManualRiskSaveView.as_view(),
     ),
@@ -461,8 +495,23 @@ urlpatterns = [
         MarginsRefreshView.as_view(),
         name="margenes_actualizar",
     ),
+    path(
+        "screens/proyectos/<str:project_id>/plan-original/",
+        ProjectOriginalPlanView.as_view(),
+    ),
+    path(
+        "screens/proyectos/<str:project_id>/presupuesto-financiero/",
+        ProjectFinancialBudgetView.as_view(),
+    ),
+    path(
+        "screens/proyectos/<str:project_id>/plan-original/guardar/",
+        ProjectOriginalPlanWriteView.as_view(),
+    ),
     path("costs/project/", ProjectCostView.as_view(), name="project_cost"),
     path("costs/summary/", CostSummaryView.as_view(), name="cost_summary"),
+    path(
+        "finance/reviews/", FinanceReviewView.as_view(), name="finance_reviews"
+    ),
     path("screens/operativa/", OperativaView.as_view(), name="operativa"),
     path(
         "screens/operativa/datos/",

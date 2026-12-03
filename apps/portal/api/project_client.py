@@ -74,16 +74,12 @@ def run_operation(
 ) -> JsonObject:
     """Ejecuta la misma funcion que antes llamaba el RPC."""
     if service == "aer":
-        count, action = aer_rpc.FUNCTIONS[aer_name]
+        return aer_rpc.execute(aer_name, args)
+    from apps.portal.services.operational_results import enabled
 
-        return run_safely(
-            lambda: action(
-                aer_rpc.build_store(), ixs_functions.fill_args(args, count)
-            )
-        )
-
+    if enabled():
+        return ixs_rpc.execute_sheet(ixs_name, args)
     action_ixs = ixs_functions.SHEET_FUNCTIONS[ixs_name]
-
     return run_safely(
         lambda: ixs_functions.call_action(
             action_ixs, ixs_rpc.build_store_sheets(), args

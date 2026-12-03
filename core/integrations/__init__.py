@@ -1,1 +1,1 @@
-"""Integraciones con servicios externos (Claude)."""
+"""Integraciones de IA del dashboard con Gemini y Genesis."""

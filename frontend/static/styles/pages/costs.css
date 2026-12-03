@@ -238,3 +238,9 @@ body.costs-page main.page { max-width: none; padding: 0; }
 .costs-page .cost-scroll{max-height:72vh;max-height:72dvh;overscroll-behavior-x:contain}
 .costs-page .cost-scroll>table>thead>tr>th{position:sticky;top:0;z-index:10;background:#f1eafa;box-shadow:0 1px 0 #e3d7f8}
 @media print{.costs-page .cost-scroll{max-height:none;overflow:visible}.costs-page .cost-scroll>table>thead>tr>th{position:static}}
+
+/* Conserva los colores actuales del margen sin estilos en línea. */
+.cost-number[data-tone]{font-weight:700}
+.cost-number[data-tone="#d83259"]{color:#d83259}
+.cost-number[data-tone="#168b67"]{color:#168b67}
+.cost-number[data-tone="#8a80a6"]{color:#8a80a6}

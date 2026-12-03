@@ -1,13 +1,16 @@
 // @ts-check
 import { el } from '#app/lib/dom.js';
+import { loadingValue } from './loading.js';
 import { formatNumber } from '#app/lib/format.js';
-import { renewalView, formatPortfolioHours } from './renewals_model.js?v=20261118-compact-hours';
+import { renewalView, formatPortfolioHours } from './renewals_model.js?v=20261120-integer-hours';
 
 /** @param {HTMLElement} root @param {any} view */
 export function renderHealth(root, view) {
   const data = renewalView(view);
   const pending = view.loading || view.consumption_pending || view.portfolio_unavailable;
   const percent = pending || data.advance === null ? '—' : `${formatNumber(data.advance,1)}%`;
+  const delivery = /^(raas|ixb)$/i.test(view.filters.service || '');
+  root.classList.toggle('ops-health-delivery', delivery);
   const table = el('table', {class:'ops-renewals-table'},
     el('thead', {}, el('tr', {}, ...['Proyecto','Fin','Avance','ETC'].map(text => el('th', {scope:'col',text})))),
     el('tbody', {}, ...data.renewals.map(p => {
@@ -36,14 +39,14 @@ export function renderHealth(root, view) {
     el('header', {class:'ops-health-header'}, el('h2', {id:'ops-health-title',text:'Avance del portafolio'})),
     el('div', {class:'ops-renewal-layout'},
       el('div', {class:'ops-portfolio-advance'},
-        el('b', {text:percent}),
+        el('b', {}, pending ? loadingValue() : percent),
         el('progress', {max:100,value:pending ? 0 : Math.max(0,Math.min(100,data.advance||0)), 'aria-label':`Avance del portafolio: ${percent}`})),
-      el('section', {class:'ops-renewal-list'},
+      ...(delivery ? [] : [el('section', {class:'ops-renewal-list'},
         el('div', {class:'ops-renewal-heading'}, el('h3', {text:'Próximos a renovar'}),
-          pending ? null : el('span', {class:'ops-renewal-count',text:data.renewals.length, 'aria-label':`${data.renewals.length} proyectos próximos a renovar`})),
+          pending ? loadingValue() : el('span', {class:'ops-renewal-count',text:data.renewals.length, 'aria-label':`${data.renewals.length} proyectos próximos a renovar`})),
         pending ? el('p', {class:'ops-muted',text:'Preparando proyectos…'}) : data.renewals.length
           ? el('div', {class:'ops-renewals-scroll'}, table)
-          : el('p', {class:'ops-muted ops-renewals-empty',text:'Sin proyectos AER o T&M por vencer en los próximos 30 días.'}))
+          : el('p', {class:'ops-muted ops-renewals-empty',text:'Sin proyectos AER o T&M por vencer en los próximos 30 días.'}))])
     )
   );
 }

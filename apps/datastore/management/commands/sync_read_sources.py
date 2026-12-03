@@ -47,6 +47,12 @@ class Command(BaseCommand):
             action="store_true",
             help="Incluye tareas Clockify (una petición por proyecto).",
         )
+        parser.add_argument(
+            "--tasks-conocidos",
+            dest="known_tasks",
+            action="store_true",
+            help="Incluye tareas de proyectos conocidos por el dashboard.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         """Retiene el corte anterior de cada proyecto que falla."""
@@ -68,7 +74,11 @@ class Command(BaseCommand):
                     "Clockify: descargando catálogo de proyectos…"
                 )
                 self.stdout.flush()
-                count = clockify_catalog.sync_catalog(client, workspace)
+                count = clockify_catalog.sync_catalog(
+                    client,
+                    workspace,
+                    invalidate_tasks=not options["known_tasks"],
+                )
                 self.stdout.write(f"Clockify: {count} proyectos guardados.")
                 if options["tasks"]:
                     clockify_projects = ClockifyProjectRecord.objects.filter(
@@ -87,6 +97,17 @@ class Command(BaseCommand):
                                 f"Tasks {project.external_id}: "
                                 f"{type(error).__name__}"
                             )
+                elif options["known_tasks"]:
+                    from apps.datastore.services.project_tasks_sync import (
+                        sync_tasks,
+                    )
+
+                    result = sync_tasks()
+                    errors.extend(result["errors"])
+                    self.stdout.write(
+                        f"Clockify: {result['saved']} catálogos de tareas, "
+                        f"{result['tasks']} tareas."
+                    )
             if options["fuente"] in ("azure", "todas"):
                 if (
                     not settings.AZURE_DEVOPS_ORGANIZATION

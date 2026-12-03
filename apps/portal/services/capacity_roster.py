@@ -25,7 +25,14 @@ from core.utils.text import get_flexible_value
 
 def operations_roster(month: str, reader=None) -> list[dict[str, Any]]:
     """Solo roles operativos vigentes en la banda del mes, con o sin horas."""
-    reader = reader if reader is not None else build_sheet_repository()
+    if reader is None:
+        from apps.portal.services import operational_results
+
+        reader = (
+            operational_results.reader()
+            if operational_results.enabled()
+            else build_sheet_repository()
+        )
     sheet = read_roster_sheet(reader, "Bandas/rol requiere Nombre y ROL.")
     band_col = find_band_column(sheet.headers, int(month[5:7]), month[:4])
     if band_col < 0:
@@ -85,6 +92,10 @@ def operations_roster(month: str, reader=None) -> list[dict[str, Any]]:
             if match
             else 0.0
         )
+        if match and match.get("capacidadInicio"):
+            person["capacity_start"] = match["capacidadInicio"]
+        if match and match.get("capacidadFin"):
+            person["capacity_end"] = match["capacidadFin"]
     for key, person in eligible.items():
         role = roles.get(norm(person["rol"]))
         if historical and person["capacidad_horas"] > 0:
@@ -99,6 +110,11 @@ def operations_roster(month: str, reader=None) -> list[dict[str, Any]]:
                     "band": "GSE" if historical else "BAJA",
                     "capacity_hours": person.get(
                         "capacidad_horas", person_month_hours(month)
+                    ),
+                    **(
+                        {"capacity_end": person["capacidadFin"]}
+                        if person.get("capacidadFin")
+                        else {}
                     ),
                 }
             )
@@ -160,7 +176,13 @@ def project_metadata() -> dict[str, dict[str, set[str]]]:
                 value["managers"].add(fields["delivery_manager"])
             if fields.get("project_name"):
                 value["names"].add(fields["project_name"])
-    reader = build_sheet_repository()
+    from apps.portal.services import operational_results
+
+    reader = (
+        operational_results.reader()
+        if operational_results.enabled()
+        else build_sheet_repository()
+    )
     try:
         if reader.sheet_exists("MPB"):
             values = reader.read_values("MPB")

@@ -3671,3 +3671,9 @@
     grid-template-columns: 1fr;
   }
 }
+/* Paleta común de tarjetas, tomada de Gestión RAID. */
+.ixs-shell .project-kpi-tile { --kpi-background:#f5f0ff; --kpi-border:#ece3ff; --kpi-icon-background:#ebe1ff; --kpi-accent:#6236dc; }
+.ixs-shell .project-kpi-tile[data-tone="red"] { --kpi-background:#fff2f5; --kpi-border:#ffdbe4; --kpi-icon-background:#ffe3ea; --kpi-accent:#de395e; }
+.ixs-shell .project-kpi-tile[data-tone="orange"] { --kpi-background:#fff8ea; --kpi-border:#ffe9c3; --kpi-icon-background:#fff0d4; --kpi-accent:#d39112; }
+.ixs-shell .project-kpi-tile[data-tone="green"] { --kpi-background:#eefaf4; --kpi-border:#d8f2e4; --kpi-icon-background:#def5e8; --kpi-accent:#15966a; }
+.ixs-shell .project-info-letter { display:block; font:700 17px/1 Arial,sans-serif; color:inherit; }

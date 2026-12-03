@@ -202,7 +202,7 @@ def attach_history(
         projected = metric_rows(
             rows,
             items,
-            source.payload["summary"].get("iteration_tree", {}),
+            source.resolved_payload()["summary"].get("iteration_tree", {}),
             cut,
         )
         metrics = {

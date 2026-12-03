@@ -8,6 +8,7 @@ from django.utils.dateparse import parse_datetime
 from apps.datastore.models import EvaExtraction
 from apps.portal.services import eva_inventory_view
 from apps.portal.services.eva_cut import select_view
+from apps.portal.services.operations_live import eva_insights
 from apps.portal.services.summary_dm_totals import dm_totals
 
 SAVED_CUTS_LIMIT = 60
@@ -60,6 +61,7 @@ def build_eva1_screen(cut: date, manager: str, service: str) -> dict[str, Any]:
     )
     return {
         "eva": selected,
+        "eva_insights": eva_insights(projects),
         "eva_card_metrics": card_metrics(projects),
         "eva_cost_pending": sum(
             p.progress_pending

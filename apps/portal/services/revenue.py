@@ -5,13 +5,16 @@ from typing import Any
 
 from django.core.cache import cache
 
+from apps.portal.services import financial_results
 from apps.portal.services.executive_period import (
     bounds,
     cache_suffix,
     contains,
     current,
 )
-from core.sheets.factory import build_sheet_repository
+from apps.portal.services.financial_sources import (
+    financial_reader as build_sheet_repository,
+)
 from core.utils.dates import to_datetime
 from core.utils.source_refresh import force_sources
 
@@ -32,8 +35,10 @@ REVENUE_STATUSES = frozenset(
 
 def load_revenue() -> dict[str, Any]:
     """Suma ingresos y la proporcion cobrada del ejercicio 2026."""
-    cached: dict[str, Any] | None = cache.get(
-        "portal:revenue:DataRevenue:H:2026:v5" + cache_suffix()
+    cached: dict[str, Any] | None = (
+        financial_results.read_snapshot().get("revenue")
+        if financial_results.enabled()
+        else cache.get("portal:revenue:DataRevenue:H:2026:v5" + cache_suffix())
     )
     if cached is not None and not force_sources.get():
         return cached
@@ -77,6 +82,7 @@ def load_revenue() -> dict[str, Any]:
         raise ValueError("DataRevenue no contiene importes numericos en H")
     result = {
         "total": str(total.quantize(Decimal("0.01"))),
+        "revenue": str(total.quantize(Decimal("0.01"))),
         "records": count,
         "booking_revenue": str(total.quantize(Decimal("0.01"))),
         "invoice_validation": (
@@ -93,7 +99,8 @@ def load_revenue() -> dict[str, Any]:
             f"{bounds()[1]:%d/%m/%Y} · H (USD Global Adj)"
         ),
     }
-    cache.set(
-        "portal:revenue:DataRevenue:H:2026:v5" + cache_suffix(), result, 300
-    )
+    if not financial_results.enabled():
+        cache.set(
+            "portal:revenue:DataRevenue:H:2026:v5" + cache_suffix(), result, 300
+        )
     return result

@@ -210,7 +210,7 @@ def test_azure_data_keeps_summary_and_local_filters(
     portal.on("request", lambda request: requests.append(request.url))
     open_planning(portal)
     expect(portal.locator("#ixs-plan-attention")).to_contain_text(
-        "1 trabajos vencidos"
+        "1 trabajo vencido"
     )
     expect(portal.locator("#ixs-azure-table tbody tr")).to_have_count(2)
     before = len(requests)

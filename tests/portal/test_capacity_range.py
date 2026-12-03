@@ -180,3 +180,43 @@ def test_monthly_chart_uses_same_percentage_as_executive(source, monkeypatch):
         == result["facturability_billable_hours"]
     )
     assert month.global_percent == result["facturability"]
+
+
+def test_current_month_facturability_uses_elapsed_business_days(source):
+    source.return_value.update(
+        resumen={"base": 160, "registradas": 100, "facturables": 80},
+        personas=[{"capacidadHoras": 160}],
+        daily_registered={"2026-11-18": 100},
+        daily_billable={"2026-11-18": 80},
+        daily_fixed_billable={"2026-11-18": 40},
+    )
+    # 18/11: doce días hábiles transcurridos, excluido el festivo del 16.
+    result = service.installed_month_facturability("2026-11")
+    assert result.capacity == 96
+    assert result.fixed_hours + result.variable_hours == 80
+    assert result.global_percent == 83.33
+    assert result.fixed_percent == 41.67
+    assert result.variable_percent == 71.43
+    assert "18/11/2026" in result.notice
+
+
+def test_cutoff_and_midmonth_start_do_not_uniformly_prorate_new_hire(
+    source, monkeypatch, settings
+):
+    settings.OPERATIONS_CAPACITY_CUTOFF = "2026-11-20T23:00:00-06:00"
+    monkeypatch.setattr(
+        service.timezone, "localdate", lambda: date(2026, 11, 23)
+    )
+    source.return_value.update(
+        resumen={"base": 240, "registradas": 108, "facturables": 108},
+        personas=[
+            {"capacidadHoras": 160},
+            {"capacidadHoras": 80, "capacidadInicio": "2026-11-16"},
+        ],
+        daily_registered={"2026-11-20": 100, "2026-11-23": 8},
+        daily_billable={"2026-11-20": 100, "2026-11-23": 8},
+    )
+    result = service.installed_month_facturability("2026-11")
+    assert result.capacity == 144  # 112 del vigente + 32 de Ulises.
+    assert result.fixed_hours + result.variable_hours == 100
+    assert result.global_percent == 69.44

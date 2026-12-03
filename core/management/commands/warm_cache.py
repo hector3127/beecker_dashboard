@@ -163,6 +163,15 @@ def warm_portal(base_only: bool = False) -> object:
 
     factory = RequestFactory()
     failures = []
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        results = operational_results.prepare_known_periods()
+        failures.extend(
+            result.get("error") or "Operativa parcial"
+            for result in results
+            if not result.get("ok")
+        )
     blocks = (
         ("",) if base_only else ("", "eva4", "eva3", "inversion", "capacidad")
     )
@@ -300,6 +309,7 @@ def warm_delivery_managers() -> object:
 
     from apps.access.scope import AccessScope
     from apps.portal import views
+    from apps.portal.services import operational_results
 
     snapshot = views._operativa_snapshot(
         trust(RequestFactory().get("/operativa/"))
@@ -313,11 +323,15 @@ def warm_delivery_managers() -> object:
         logger.info("Preparando detalle y consumo mensual: %s", manager.name)
         for stage in ("base", "inv", "horas"):
             try:
-                views.dm_state(manager.slug, stage, everything)
+                result = views.dm_state(manager.slug, stage, everything)
             except Exception as error:  # noqa: BLE001
                 failures.append(f"{manager.name}: {stage} ({error})")
                 continue
-            saved = cache.get(views._dm_key(manager.slug, stage, everything))
+            saved = (
+                result[{"base": 0, "inv": 1, "horas": 2}[stage]]
+                if operational_results.enabled()
+                else cache.get(views._dm_key(manager.slug, stage, everything))
+            )
             if saved is None:
                 failures.append(manager.name + ": " + stage)
             elif stage == "horas" and not saved.get("complete"):

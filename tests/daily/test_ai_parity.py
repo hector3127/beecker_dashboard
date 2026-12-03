@@ -21,7 +21,7 @@ from apps.daily.services.ixs_drive import (
 )
 from apps.daily.services.ixs_store import IxsStore, run_safely
 from apps.minutas.exceptions import DriveRequestError
-from core.integrations.claude_client import ClaudeClient
+from tests.ai_fakes import RecordedAiClient, expected_with_gemini_metadata
 from tests.daily.fakes import MemoryCache
 from tests.fakes import InMemorySheetRepository
 
@@ -136,7 +136,7 @@ def run():
         api_key=DATA["API_KEY"],
         model="claude-haiku-4-5-20251001",
         store=MemoryCache(),
-        build_client=lambda: ClaudeClient(
+        build_client=lambda: RecordedAiClient(
             DATA["API_KEY"],
             session=FakeClaudeSession(state),
         ),
@@ -240,9 +240,9 @@ def test_operation_matches_original(run, index):
         assert "[WI-101]" in result["texto"]
         assert result["evidencias"]
         return
-    assert run[0][index] == EXPECTED["results"][index], DATA["OPERATIONS"][
-        index
-    ]
+    assert run[0][index] == expected_with_gemini_metadata(
+        EXPECTED["results"][index]
+    ), DATA["OPERATIONS"][index]
 
 
 def test_claude_payloads_match_original(run):

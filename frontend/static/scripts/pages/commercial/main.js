@@ -3,7 +3,7 @@ import './charts.js?v=20261101-commercial-final';
 // Comercial: las cifras y tablas llegan en la plantilla; aqui solo el
 // comportamiento (filas extra, desplegables, año de referencia y el detalle).
 import { el } from '#app/lib/dom.js';
-import { formatCompact } from '#app/lib/format.js';
+import { formatMoney } from '#app/lib/format.js';
 import { watchLoadingMessages } from '#app/ui/portal-loading.js';
 
 watchLoadingMessages();
@@ -90,7 +90,7 @@ if (modal && source) {
           el('td', { text: text(row.fechaCierre) }),
           el('td', { text: text(row.servicio) }),
           el('td', { text: number(row.horas) }),
-          el('td', { text: formatCompact(row.usd) }),
+          el('td', { text: formatMoney(row.usd) }),
           el('td', { text: (row.probabilidad === null || row.probabilidad === undefined ? 'Pendiente' : `${number(row.probabilidad)}%`) + (row.probabilidadFicticia ? ' (ficticia)' : '') }),
           el(
             'td',

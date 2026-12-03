@@ -1,8 +1,10 @@
 // @ts-check
 // Facturabilidad global por mes: cifra del mes, distancia a la meta y barras
 // que se pueden elegir. Elegir un mes no pide datos: usa los ya cargados.
-import { percentText } from '#app/lib/charts.js';
 import { el, svg } from '#app/lib/dom.js';
+import { formatNumber } from '#app/lib/format.js';
+
+const percentText = value => value == null ? '—' : `${formatNumber(value, 1)}%`;
 
 /**
  * @typedef {object} BillingMonth
@@ -19,17 +21,18 @@ let chartSequence=0;
 const number = (/** @type {number | null} */ value, digits = 2) =>
   value === null || !Number.isFinite(value)
     ? '—'
-    : `${value.toLocaleString('es-MX', { maximumFractionDigits: digits })}%`;
+    : `${formatNumber(value, digits)}%`;
 
 /**
  * Lo que se muestra para un mes: cifras, diferencia con la meta y etiqueta.
  * @param {BillingMonth} month
  * @param {{target: number, latestMonth: string | null, monthClosed: boolean}} context
  */
-export function describeMonth(month, { target, latestMonth, monthClosed }) {
+export function describeMonth(month, { target, latestMonth, monthClosed, currentMonthDaily = true, cutoff = null }) {
   const percent = month.global_percent;
   const gap = percent === null ? null : Math.round((percent - target) * 100) / 100;
   const latest = month.month === latestMonth;
+  const fixedCut = latest && cutoff ? `${cutoff.slice(8,10)}/${cutoff.slice(5,7)}/${cutoff.slice(0,4)} ${cutoff.slice(11,16)}` : null;
   return {
     value: number(percent),
     fixed: `AER ${number(month.fixed_percent, 0)}`,
@@ -38,8 +41,8 @@ export function describeMonth(month, { target, latestMonth, monthClosed }) {
     gapText:
       gap === null
         ? 'Sin datos para comparar con la meta'
-        : `${gap >= 0 ? '↑' : '↓'} ${Math.abs(gap).toLocaleString('es-MX', { maximumFractionDigits: 1 })} puntos ${gap >= 0 ? 'arriba' : 'abajo'} de la meta`,
-    label: `${month.month_label} · ${latest ? (monthClosed ? 'último mes cerrado' : 'mes en curso · parcial') : 'mes seleccionado'}`,
+        : `${gap >= 0 ? '↑' : '↓'} ${formatNumber(Math.abs(gap), 1)} puntos ${gap >= 0 ? 'arriba' : 'abajo'} de la meta`,
+    label: fixedCut ? `${month.month_label} · corte ${fixedCut}` : `${month.month_label} · ${latest ? (monthClosed ? 'último mes cerrado' : (currentMonthDaily ? 'al día · mes en curso' : 'mes en curso · parcial')) : 'mes seleccionado'}`,
   };
 }
 
@@ -58,7 +61,7 @@ export function createBillingChart(data, options = {}) {
       svg('stop',{offset:'0%','stop-color':'#eee6ff','stop-opacity':'.65'}),svg('stop',{offset:'100%','stop-color':'#f5efff','stop-opacity':'.7'}))
   );
   const months = data.months;
-  const context = {target:data.target,latestMonth:data.month,monthClosed:data.month_closed};
+  const context = {target:data.target,latestMonth:data.month,monthClosed:data.month_closed,currentMonthDaily:data.team!=='ROC',cutoff:data.team==='ROC'?null:data.cutoff};
   const value=el('div',{class:'billing-value','aria-live':'polite'});
   const gap=el('div',{class:'billing-gap'});
   const fixed=el('span',{class:'billing-chip',title:'Trabajo fijo: horas AER ÷ capacidad'});
@@ -109,11 +112,11 @@ export function createBillingChart(data, options = {}) {
   else{value.textContent='—';gap.textContent='Sin datos para comparar con la meta';gap.classList.add('is-none');fixed.textContent='AER —';variable.textContent='PRJ —';}
   return el('div',{class:'billing'},
     el('div',{class:'billing-main'},
-      el('div',{class:'billing-title'},'Facturabilidad global',el('span',{class:'billing-info',title:'Horas facturables ÷ capacidad del equipo × 100. Fuente: Capacidad instalada, misma plantilla y registros que el Resumen ejecutivo.',text:'ⓘ'})),
-      value,gap,el('div',{class:'ops-muted',text:`Meta: ${Math.round(data.target)}% de la capacidad`}),
-      el('div',{class:'billing-chips'},fixed,variable),label),
+      el('div',{class:'billing-title'},data.team==='ROC' ? 'Facturabilidad global ROC' : 'Facturabilidad global',el('span',{class:'billing-info',title:data.team==='ROC' ? 'ROC: horas Billable ÷ capacidad mensual confirmada × 100. Misma base que Capacidad ROC.' : 'Horas facturables ÷ capacidad del equipo × 100. Mes en curso: capacidad de los días hábiles transcurridos. Meses anteriores: capacidad mensual completa. Fuente: Capacidad instalada.',text:'ⓘ'})),
+      value,el('div',{class:'billing-chips'},fixed,variable),label,
+      el('ul',{class:'billing-target-notes'},el('li',{},gap),el('li',{text:`Meta: ${Math.round(data.target)}% de la capacidad` }))),
     el('div',{class:'billing-chart'},
-      el('div',{class:'billing-chart-header'},el('div',{class:'billing-chart-title',text:'Facturabilidad global por mes'}),
+      el('div',{class:'billing-chart-header'},el('div',{class:'billing-chart-title',text:data.team==='ROC' ? 'Facturabilidad ROC por mes' : 'Facturabilidad global por mes'}),
         el('div',{class:'billing-legend'},el('span',{class:'billing-legend-series',text:'Facturabilidad'}),el('span',{class:'billing-legend-target',text:`Meta (${data.target}%)`}))
       ),
       bars.length?el('div',{class:'billing-plot-scroll',tabindex:0,role:'region','aria-label':'Gráfica mensual; desplaza para ver todos los meses'},svg('svg',{viewBox:'0 0 720 246',width:'100%',class:'billing-svg',role:'group','aria-label':'Selecciona un mes para ver su facturabilidad'},definitions,...axes,...bars)):el('p',{class:'ops-muted',text:'Sin meses que mostrar.'}),

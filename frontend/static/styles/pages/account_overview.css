@@ -1,0 +1,321 @@
+#account { --account-subtle:#65598a; --account-border:#e8e0f7; max-width:1440px; padding:20px 24px; }
+#account .account-hero { height:auto; min-height:86px; margin-bottom:16px; padding:18px 20px; background:var(--card); border-color:var(--account-border); overflow:visible; }
+#account .account-hero h1 { font-size:26px; line-height:1.3; letter-spacing:-.03em; }
+#account .account-cut { margin-left:auto; display:flex; gap:8px; align-items:center; color:var(--account-subtle); font-size:12px; }
+#account .account-cut b { font-weight:500; }
+#account .account-period { margin-bottom:20px; border:1px solid var(--account-border); border-radius:12px; background:var(--card); }
+#account .account-period > summary { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; padding:12px 18px; font-size:13px; color:var(--ink); cursor:pointer; list-style:none; }
+#account .account-period > summary::-webkit-details-marker { display:none; }
+#account .account-period > summary::after { content:'+'; color:var(--brand); font-size:20px; }
+#account .account-period[open] > summary::after { content:'−'; }
+#account .account-period > summary span:nth-child(2) { margin-left:auto; color:var(--account-subtle); font-variant-numeric:tabular-nums; }
+#account .account-period .financial-period-form { margin:0; padding-top:0; border:0; background:transparent; }
+#account-content { display:grid; gap:20px; }
+#account .account-card,#account .financial-card { border-radius:14px; border:1px solid var(--account-border); box-shadow:none; background:var(--card); }
+#account .account-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0; }
+#account .account-kpis .account-metric { position:relative; padding:18px; min-height:145px; background:var(--card); }
+#account .account-metric > header,#account .account-finance-metric > header { display:flex; gap:10px; align-items:center; padding-right:30px; min-height:36px; }
+#account .account-metric header > b,#account .account-finance-metric header > b { font-size:13px; line-height:1.4; font-weight:600; color:var(--ink); }
+#account .account-metric-icon { width:34px; height:34px; flex-shrink:0; display:grid; place-items:center; border-radius:10px; background:var(--brand-soft); color:var(--brand); }
+#account .account-metric-icon svg { width:20px; height:20px; }
+#account .account-metric > strong,#account .account-finance-metric > strong { display:block; margin:20px 0 0; font-size:30px; line-height:1.2; letter-spacing:-.035em; color:var(--ink-strong); font-variant-numeric:tabular-nums; }
+#account .account-metric[data-tone='unknown'] > strong { color:var(--account-subtle); font-size:25px; }
+#account .account-metric[data-tone='good'] { background:#f0fbf7; border-color:#cceddf; }
+#account .account-metric[data-tone='good'] > strong { color:#087855; }
+#account .account-metric[data-tone='bad'],#account .account-finance-metric[data-tone='bad'] { background:#fff3f6; border-color:#ffd5df; }
+#account .account-metric[data-tone='bad'] > strong,#account .account-finance-metric[data-tone='bad'] > strong { color:#bd2350; }
+#account .account-finance-metric[data-tone='warning'] { background:#fff9ed; border-color:#f3dfae; }
+#account .account-metric-link { display:inline-flex; align-items:center; min-height:44px; margin-top:5px; padding:0; border:0; background:transparent; color:var(--brand); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+#account progress { display:block; width:100%; height:7px; border:0; border-radius:20px; background:#ede7f8; accent-color:var(--brand); overflow:hidden; }
+#account progress::-webkit-progress-bar { background:#ede7f8; border-radius:20px; }
+#account progress::-webkit-progress-value { background:var(--brand); border-radius:20px; }
+#account .consumption-kpi progress { margin-top:18px; }
+#account [data-tone='good'] progress { accent-color:#12a47c; }
+#account [data-tone='good'] progress::-webkit-progress-value { background:#12a47c; }
+#account [data-tone='bad'] progress { accent-color:#d53563; }
+#account [data-tone='bad'] progress::-webkit-progress-value { background:#d53563; }
+#account .account-info { position:relative; font-weight:400; flex-shrink:0; }
+#account .account-metric header > .account-info,#account .account-finance-metric header > .account-info { position:absolute; top:10px; right:10px; }
+#account .account-info > summary { display:flex; justify-content:center; align-items:center; width:36px; height:36px; color:var(--brand); border-radius:50%; list-style:none; cursor:pointer; font:600 16px Georgia,serif; }
+#account .account-info > summary::before { content:''; position:absolute; width:26px; height:26px; border:1px solid #daccfa; border-radius:50%; }
+#account .account-info > summary::-webkit-details-marker { display:none; }
+#account .account-info > summary:hover { background:var(--brand-soft); }
+#account .account-info-tip { position:absolute; top:calc(100% + 5px); right:0; z-index:30; box-sizing:border-box; width:300px; max-width:calc(100vw - 40px); padding:16px; border:1px solid #ded1f4; border-radius:12px; background:var(--card); box-shadow:0 10px 30px #30165b20; color:var(--ink); text-align:left; }
+#account .account-info-tip > b { font-size:13px; font-weight:700; }
+#account .account-info-tip > p { margin:7px 0 0; font-size:12px; line-height:1.65; color:var(--account-subtle); white-space:normal; }
+#account .account-attention { padding:16px 18px; border:1px solid #f2d9a9; border-radius:14px; background:#fffdf7; }
+#account .account-attention > header { display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+#account .account-attention h2 { margin:0; font-size:14px; }
+#account #account-alert-count { padding:3px 8px; color:#92600f; background:#ffedc7; border-radius:6px; font-size:12px; font-weight:700; }
+#account .account-attention[data-tone='good'],#account .account-attention[data-tone='unknown'] { padding:12px 18px; border-color:var(--account-border); background:var(--card); }
+#account .account-attention[data-tone='good'] > header,#account .account-attention[data-tone='unknown'] > header { margin:0; }
+#account .account-attention[data-tone='good'] #account-alert-count { background:#e4f5ee; color:#087855; }
+#account .account-attention[data-tone='unknown'] #account-alert-count { background:var(--brand-soft); color:var(--account-subtle); }
+#account .account-alert { display:flex; align-items:center; gap:12px; padding:12px; margin:8px 0 0; border:1px solid #f1dfb9; border-radius:9px; color:var(--ink); background:#fff9ee; font-size:12px; }
+#account .account-alert::before { content:none; }
+#account .account-alert > svg { width:20px; height:20px; flex-shrink:0; color:#aa7412; }
+#account .account-alert > span { flex:1; min-width:0; }
+#account .account-alert b { font-weight:600; }
+#account .account-alert > strong { margin-left:auto; font-size:12px; font-weight:500; color:#966615; }
+#account .account-alert[data-tone='bad'] { border-color:#ffdae2; background:#fff3f6; }
+#account .account-alert[data-tone='bad'] > svg,#account .account-alert[data-tone='bad'] > strong { color:#bd2350; }
+#account .account-alert-id { display:block; margin-top:3px; font-size:11px; color:var(--account-subtle); }
+#account .account-section-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+#account .account-section-heading h2 { font-size:15px; margin:0; }
+#account .account-unit { display:inline-flex; align-items:center; padding:4px 8px; border-radius:5px; background:var(--brand-soft); color:var(--brand); font-size:11px; font-weight:600; }
+#account .account-section-heading .financial-more { margin-left:auto; min-height:44px; display:inline-flex; align-items:center; font-size:12px; float:none; }
+#account .financial-preview { margin:0; }
+#account .financial-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+#account .account-finance-metric { position:relative; padding:18px; min-height:150px; overflow:visible; }
+#account .financial-icon { position:static; display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:10px; background:var(--brand-soft); color:var(--brand); }
+#account .financial-icon svg { width:20px; height:20px; }
+#account .investment-comparison { display:flex; align-items:center; gap:7px; min-height:44px; margin-top:8px; padding:0; font-size:11px; color:var(--account-subtle); }
+#account .investment-comparison input { width:16px; height:16px; accent-color:var(--brand); }
+#account .account-grid { display:grid; grid-template-columns:1.35fr 1fr 1fr; align-items:stretch; gap:14px; margin:0; }
+#account .account-grid > .account-card { min-height:0; max-height:none; }
+#account .account-chart-card { padding:18px; }
+#account .account-chart-card > header { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+#account .account-chart-card h2 { font-size:14px; margin:0; flex:1; }
+#account .account-more { float:none; display:inline-flex; align-items:center; min-height:44px; font-size:12px; padding:0 4px; margin:0; white-space:nowrap; }
+#account .model-row { grid-template-columns:65px minmax(0,1fr) 24px; font-size:12px; margin:20px 0; }
+#account .account-service-chart { display:grid; gap:18px; height:auto; padding:0; margin:0; border:0; }
+#account .account-service-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:7px 12px; font-size:12px; }
+#account .account-service-row > b { font-size:12px; font-weight:600; }
+#account .account-service-row > span { font-size:11px; color:var(--account-subtle); }
+#account .account-service-row > strong { font-size:11px; min-width:35px; text-align:right; color:var(--brand); }
+#account .account-service-row[data-tone='bad'] > strong { color:#bd2350; }
+#account .state-chart { margin:0; gap:10px; }
+#account .state-chart > svg { width:108px; }
+#account .account-ring-total { fill:var(--ink-strong); font-size:23px; font-weight:700; }
+#account .state-chart p { font-size:12px; gap:7px; margin:14px 0; }
+#account .state-chart .account-state-dot { width:8px; height:8px; flex-shrink:0; }
+#account .account-secondary { display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; }
+#account .account-secondary > .account-card { flex:1 1 320px; padding:18px; min-height:0; }
+#account .account-secondary .account-opportunities:has(.account-muted) { display:flex; align-items:center; gap:16px; }
+#account .account-secondary .account-opportunities:has(.account-muted) h2 { margin:0; flex:1; display:flex; align-items:center; gap:12px; }
+#account .account-secondary .account-opportunities:has(.account-muted) p { margin:0; color:var(--account-subtle); font-size:12px; }
+#account .account-empty-inline { display:flex; align-items:center; gap:8px; margin:0; padding:8px 0; color:var(--account-subtle); font-size:12px; }
+#account .account-nps-item { display:flex; align-items:center; gap:16px; justify-content:space-between; padding:10px 0; border-top:1px solid var(--account-border); font-size:12px; }
+#account .account-nps-item strong { white-space:nowrap; }
+#account .account-scroll { border:1px solid var(--account-border); border-radius:10px; }
+#account .account-scroll table { min-width:950px; }
+#account .account-scroll th { background:#f7f4fd; font-size:11px; text-transform:none; letter-spacing:0; color:#635085; padding:14px 12px; }
+#account .account-scroll td { padding:15px 12px; font-size:12px; line-height:1.5; }
+#account .account-scroll td:nth-child(n+6) { text-align:right; font-variant-numeric:tabular-nums; }
+#account .account-scroll th:nth-child(n+6) { text-align:right; }
+#account .account-scroll tr[data-project]:hover { background:#faf8fe; }
+#account .account-scroll td:first-child a:first-child { font-weight:600; }
+#account .account-scroll td small { font-size:11px; margin-top:3px; }
+#account .account-toolbar input,#account .account-toolbar select { min-height:44px; padding:10px 12px; font-size:12px; }
+#account .account-table-pages button { min-width:44px; min-height:44px; }
+#account :is(button,a,summary,input,select):focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+@media(max-width:1100px) { #account .account-grid { grid-template-columns:1fr 1fr; } #account .account-grid > section:first-child { grid-column:1/-1; } #account .account-service-chart { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; } #account .account-kpis,#account .financial-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { #account { padding:12px; } #account .account-hero { gap:12px; flex-wrap:wrap; padding:14px; } #account .account-hero h1 { font-size:22px; } #account .account-cut { width:100%; justify-content:flex-end; } #account .account-grid { grid-template-columns:1fr; } #account .account-grid > section:first-child { grid-column:auto; } #account .account-service-chart { grid-template-columns:1fr; } #account .account-period > summary { flex-wrap:wrap; gap:8px; } #account .account-kpis .account-metric,#account .account-finance-metric { padding:14px; min-height:150px; } #account .account-metric > header,#account .account-finance-metric > header { padding-right:15px; align-items:flex-start; flex-wrap:wrap; gap:8px; } #account .account-metric header > b,#account .account-finance-metric header > b { flex-basis:100%; font-size:12px; } #account .account-metric > strong,#account .account-finance-metric > strong { font-size:26px; margin-top:14px; } #account .account-metric[data-tone='unknown'] > strong { font-size:21px; } #account .account-info-tip { position:fixed; inset:auto 16px 16px; width:auto; max-width:none; max-height:45dvh; overflow:auto; } #account .account-alert { flex-wrap:wrap; } #account .account-alert > strong { flex-basis:100%; padding-left:32px; } #account .account-section-heading { flex-wrap:wrap; gap:8px; } #account .account-section-heading .financial-more { font-size:11px; } #account .investment-comparison { font-size:10px; align-items:center; } #account .account-secondary .account-opportunities:has(.account-muted) { flex-wrap:wrap; } #account .state-chart { justify-content:flex-start; } }
+@media(prefers-reduced-motion:reduce) { #account * { scroll-behavior:auto; transition:none; animation:none; } }
+
+/* Keep the account overview concise even for a large portfolio. */
+#account .account-attention {padding:14px 16px;}
+#account #account-live-alerts {max-height:205px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;}
+#account .account-alert {margin:0;padding:10px;align-items:flex-start;flex-wrap:wrap;gap:6px 10px;}
+#account .account-alert > span {flex-basis:calc(100% - 32px);}
+#account .account-alert > strong {padding-left:30px;margin:0;font-size:11px;}
+#account .account-secondary {display:grid;grid-template-columns:1fr 1fr;align-items:start;}
+#account .account-secondary > .account-card {height:auto;}
+#account .account-opportunities .account-state {padding:10px 0;gap:12px;}
+#account .account-opportunities .account-state > span:first-child {overflow-wrap:anywhere;}
+#account .account-secondary .account-chart-card {padding:18px;}
+@media(max-width:700px){#account #account-live-alerts {grid-template-columns:1fr;max-height:220px;}#account .account-secondary {grid-template-columns:1fr;}}
+
+/* Financial date range lives inside the account header. */
+#account .account-hero {display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+#account .account-header-period {margin-left:auto;min-width:0;}
+#account .account-header-period-title {display:block;margin-bottom:5px;font-size:11px;color:var(--account-subtle);}
+#account .account-header-period .financial-period-form {display:flex;align-items:end;gap:8px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;}
+#account .account-header-period label {display:grid;gap:4px;font-size:10px;color:var(--account-subtle);}
+#account .account-header-period input[type='date'] {width:138px;box-sizing:border-box;min-height:36px;padding:6px 8px;font-size:11px;border:1px solid var(--account-border);border-radius:7px;background:#fff;color:var(--ink);}
+#account .account-header-period button {min-height:36px;padding:7px 12px;font-size:11px;border-radius:7px;white-space:nowrap;}
+@media(max-width:850px){#account .account-header-period {flex-basis:100%;margin-left:0;padding-top:12px;border-top:1px solid var(--account-border);}#account .account-header-period .financial-period-form {flex-wrap:wrap;}}
+@media(max-width:420px){#account .account-header-period label {flex:1;min-width:0;}#account .account-header-period input[type='date'] {width:100%;}#account .account-header-period button {width:100%;}}
+
+/* Account cards: one visual rhythm for the operational and financial view. */
+#account {--account-border:#e6e2f0;--account-subtle:#726781;}
+#account-content {gap:24px;}
+#account .account-kpis,#account .financial-cards {gap:12px;}
+#account .account-kpis .account-metric,#account .account-finance-metric {box-sizing:border-box;min-height:164px;padding:20px;border-radius:12px;display:flex;flex-direction:column;gap:0;}
+#account .account-metric > header,#account .account-finance-metric > header {min-height:30px;gap:10px;padding-right:24px;}
+#account .account-metric header > b,#account .account-finance-metric header > b {font-size:13px;font-weight:600;color:#51456b;}
+#account .account-metric-icon,#account .financial-icon {width:32px;height:32px;border-radius:9px;background:#f0eaff;}
+#account .account-metric > strong,#account .account-finance-metric > strong {margin-top:18px;font-size:34px;font-weight:700;line-height:1.2;letter-spacing:-.04em;}
+#account .account-metric > .account-metric-link {align-self:flex-start;min-height:32px;margin:8px 0 -4px;font-size:12px;}
+#account .account-kpis .account-metric {border-top:3px solid #d6c7f4;}
+#account .account-kpis .consumption-kpi {border-top-color:#a9c7f5;}
+#account .account-kpis .account-metric:nth-child(3) {border-top-color:#a6ddcb;}
+#account .consumption-kpi progress {height:5px;margin-top:14px;}
+#account .financial-preview {padding:20px;background:#fff;border:1px solid var(--account-border);border-radius:14px;}
+#account .account-section-heading {margin:0 0 16px;min-height:28px;}
+#account .account-section-heading h2 {font-size:17px;letter-spacing:-.02em;}
+#account .account-section-heading .financial-more {min-height:32px;font-size:12px;font-weight:600;}
+#account .account-finance-metric {background:#faf9fd;border-color:#eeeaf5;min-height:160px;}
+#account .account-finance-metric[data-tone='warning'] {background:#fff9ed;border-color:#f1dcae;}
+#account .account-finance-metric[data-tone='bad'] {background:#fff3f6;border-color:#ffd5df;}
+#account .investment-comparison {margin-top:10px;min-height:28px;line-height:1.4;font-size:11px;}
+#account .account-grid {grid-template-columns:1.2fr 1fr 1fr;gap:14px;align-items:stretch;}
+#account .account-chart-card {padding:20px;}
+#account .account-chart-card > header {padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #efebf6;min-height:28px;gap:10px;}
+#account .account-chart-card h2,#account .account-opportunities h2 {font-size:15px;line-height:1.4;font-weight:650;letter-spacing:-.015em;}
+#account .account-more {font-size:12px;font-weight:600;min-height:30px;padding:0;}
+#account .model-row {margin:19px 0;grid-template-columns:52px minmax(0,1fr) 25px;gap:12px;font-size:12px;}
+#account progress {height:6px;accent-color:#8054d9;}
+#account progress::-webkit-progress-value {background:#8054d9;}
+#account .account-service-chart {gap:18px;}
+#account .account-service-row > b {font-size:13px;color:#352650;}
+#account .account-service-row > span {font-size:11px;color:#726781;}
+#account .state-chart {align-items:center;gap:16px;min-height:170px;}
+#account .state-chart > svg {width:112px;flex:none;}
+#account .state-chart > div {flex:1;min-width:0;}
+#account .state-chart p {display:flex;align-items:center;font-size:12px;gap:7px;margin:16px 0;}
+#account .state-chart p b {margin-left:auto;font-size:11px;white-space:nowrap;}
+#account .account-secondary {gap:14px;align-items:stretch;}
+#account .account-secondary > .account-card {padding:20px;}
+#account .account-opportunities h2 {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #efebf6;padding-bottom:14px;margin:0 0 10px;}
+#account .account-nps-item,#account .account-opportunities .account-state {padding:12px 0;border-bottom:1px solid #efebf6;font-size:12px;min-height:22px;}
+#account .account-nps-item:last-child,#account .account-opportunities .account-state:last-child {border-bottom:0;}
+#account .account-nps-item strong {font-size:12px;font-weight:600;padding:4px 8px;border-radius:5px;background:#edf8f3;color:#087855;}
+#account .account-opportunities .account-state > span:last-child {font-size:10px;line-height:1.4;padding:4px 7px;max-width:45%;white-space:normal;text-align:right;}
+#account .account-project-panel {padding:20px;}
+#account #account-project-table {font-size:17px;letter-spacing:-.02em;margin:0 0 18px;}
+#account .account-toolbar {gap:12px;margin-bottom:16px;}
+#account .account-toolbar input,#account .account-toolbar select {background:#fff;border-color:#e2dced;border-radius:8px;font-size:13px;}
+#account .account-scroll {border:1px solid #e9e4f1;border-radius:10px;}
+#account .account-scroll table {border-collapse:collapse;}
+#account .account-scroll th {background:#f5f2fa;font-size:11px;font-weight:650;color:#655677;padding:14px 12px;border:0;border-bottom:1px solid #e6dfef;}
+#account .account-scroll td {padding:15px 12px;font-size:12px;line-height:1.5;border:0;border-bottom:1px solid #eeeaf4;color:#493b62;}
+#account .account-scroll tr[data-project]:nth-child(even) {background:#fcfbfe;}
+#account .account-scroll tr[data-project]:hover {background:#f6f2fc;}
+#account .account-scroll td:first-child a:first-child {font-weight:600;color:#4f259c;}
+#account .account-scroll td small a {color:#87769d;font-size:11px;}
+#account .account-scroll .account-badge {padding:4px 8px;font-size:10px;line-height:1.4;white-space:normal;}
+#account .account-table-pages {padding-top:14px;font-size:12px;color:#81738f;}
+#account #executive-agreements.executive-agreements {padding:20px!important;border-radius:14px;background:#fff;box-shadow:none;border-color:var(--account-border);}
+#account #executive-agreements .agreements-title h3 {font-size:17px;}
+#account #executive-agreements .agreements-title .note {display:none;}
+#account #executive-agreements .agreements-title-icon {height:38px;width:38px;border-radius:10px;background:#f0eaff;}
+#account #executive-agreements .agreements-title-icon svg {width:22px;height:22px;}
+#account #executive-agreements .agreements-heading {gap:12px;margin-bottom:16px;}
+@media(max-width:1100px){#account .account-grid {grid-template-columns:1fr 1fr;}#account .account-grid > section:first-child {grid-column:1/-1;}}
+@media(max-width:650px){#account-content {gap:16px;}#account .account-kpis .account-metric,#account .account-finance-metric {padding:14px;min-height:158px;}#account .account-metric > strong,#account .account-finance-metric > strong {font-size:28px;margin-top:12px;}#account .financial-preview,#account .account-chart-card,#account .account-secondary > .account-card,#account .account-project-panel {padding:16px;}#account .account-grid {grid-template-columns:1fr;}#account .financial-cards {gap:10px;}#account .account-metric header > b,#account .account-finance-metric header > b {font-size:12px;}#account .account-section-heading h2 {font-size:16px;}#account .account-scroll td {padding:13px 10px;}}
+
+/* Distinct visual forms for effort, service mix and project state. */
+#account .account-grid {grid-template-columns:1.3fr 1fr 1fr;gap:16px;}
+#account .account-grid > .account-chart-card {padding:22px;background:#fff;border-color:#e5deee;}
+#account .account-chart-card > header {margin-bottom:18px;padding-bottom:15px;}
+#account .account-chart-card h2 {font-size:16px;font-weight:650;}
+#account .account-service-chart {gap:10px;}
+#account .account-service-row {grid-template-columns:1fr auto;gap:12px;padding:14px;border:1px solid #eee8f5;border-radius:10px;background:#fcfbfe;}
+#account .account-service-row .service-name {font-size:13px;color:#402c60;}
+#account .account-service-row .service-consumption {font-size:13px;font-weight:700;background:#eee7f9;padding:4px 7px;border-radius:5px;color:#6b429f;}
+#account .account-service-row[data-tone='bad'] {border-color:#f0cfd9;background:#fffbfc;}
+#account .account-service-row[data-tone='bad'] .service-consumption {background:#fbe6ec;color:#b42f53;}
+#account .service-hours-pair {display:grid;grid-template-columns:1fr 1fr;gap:20px;grid-column:1/-1;}
+#account .service-hours-pair > span {display:grid;gap:4px;}
+#account .service-hours-pair > span:last-child {text-align:right;}
+#account .service-hours-pair small {font-size:10px;line-height:1.4;color:#8b7b9c;}
+#account .service-hours-pair b {font-size:15px;line-height:1.2;font-weight:600;color:#372448;font-variant-numeric:tabular-nums;}
+#account .account-service-row > progress {grid-column:1/-1;height:5px;margin:0;}
+#account .service-distribution {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+#account .service-distribution .service-tile {display:grid;grid-template-columns:1fr auto;gap:14px 8px;margin:0;padding:16px;border:1px solid #e9e2f2;border-radius:11px;background:#faf8fe;align-items:center;}
+#account .service-tile .service-tile-name {font-size:12px;font-weight:600;color:#6b5486;}
+#account .service-tile > b {font-size:28px;line-height:1;font-weight:650;color:#382254;grid-column:1;grid-row:2;font-variant-numeric:tabular-nums;}
+#account .service-tile > progress {grid-column:1/-1;grid-row:3;height:4px;margin:0;}
+#account .service-tile .service-share {grid-column:2;grid-row:2;font-size:11px;color:#9988aa;text-align:right;}
+#account .state-chart {flex-direction:column;align-items:stretch;gap:22px;min-height:0;}
+#account .state-chart > svg {width:190px;height:190px;margin:2px auto 0;}
+#account .account-ring-total {font-size:24px;fill:#35214f;}
+#account .account-ring-label {font-size:8px;fill:#8d7c9f;font-weight:400;}
+#account .state-chart > div {width:100%;}
+#account .state-chart p {display:grid;grid-template-columns:8px 1fr auto 36px;gap:9px;margin:0;padding:12px 0;border-bottom:1px solid #f0ebf6;font-size:12px;}
+#account .state-chart p:last-child {border-bottom:0;}
+#account .state-chart p b {font-size:15px;margin:0;color:#49335f;font-weight:650;}
+#account .state-chart .state-share {font-size:11px;color:#9989aa;text-align:right;}
+#account .account-grid .account-card {box-shadow:0 3px 12px #40215304;}
+@media(max-width:1100px){#account .account-grid {grid-template-columns:1fr 1fr;}#account .account-service-chart {grid-template-columns:repeat(2,minmax(0,1fr));}#account .account-grid > section:first-child {grid-column:1/-1;}}
+@media(max-width:650px){#account .account-grid {grid-template-columns:1fr;}#account .account-grid > .account-chart-card {padding:18px;}#account .account-service-chart {grid-template-columns:1fr;}#account .state-chart > svg {width:175px;height:175px;}#account .service-tile > b {font-size:26px;}}
+/* Balance effort against the two compact distribution panels. */
+@media(min-width:1101px){
+ #account .account-grid {grid-template-columns:1.05fr 1fr;align-items:stretch;}
+ #account .account-grid > section:first-child {grid-row:span 2;}
+ #account .account-grid > section:nth-child(2) .service-distribution {grid-template-columns:repeat(3,minmax(0,1fr));}
+ #account .account-grid > section:nth-child(3) .state-chart {flex-direction:row;align-items:center;gap:24px;}
+ #account .account-grid > section:nth-child(3) .state-chart > svg {width:165px;height:165px;margin:0;}
+ #account .account-grid > section:nth-child(3) .state-chart > div {flex:1;}
+ #account .account-service-chart {gap:12px;}
+}
+
+/* Date-range control presented as one integrated header tool. */
+#account .account-header-period {padding:14px 16px;background:#f8f5fd;border:1px solid #e7def3;border-radius:12px;}
+#account .account-period-caption {display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+#account .account-period-symbol {display:grid;place-items:center;width:25px;height:25px;border-radius:6px;background:#eae0f9;color:#7041b3;}
+#account .account-period-symbol svg {height:16px;width:16px;}
+#account .account-header-period-title {margin:0;color:#5f467a;font-size:12px;font-weight:600;letter-spacing:-.01em;}
+#account .account-header-period .financial-period-form {gap:0;padding:0;align-items:stretch;border-radius:8px;}
+#account .account-header-period label {gap:4px;background:#fff;padding:9px 12px 7px;border:1px solid #e5dcef;color:#8c789f;font-size:10px;font-weight:500;}
+#account .account-header-period label:first-of-type {border-radius:8px 0 0 8px;}
+#account .account-header-period label:last-of-type {border-radius:0 8px 8px 0;border-left:0;}
+#account .account-header-period input[type='date'] {border:0;border-radius:0;height:24px;min-height:24px;width:134px;padding:0;color:#38244f;background:transparent;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;}
+#account .account-header-period input[type='date']::-webkit-calendar-picker-indicator {opacity:.55;cursor:pointer;}
+#account .account-header-period button {align-self:stretch;min-height:54px;margin-left:10px;border-radius:8px;border:1px solid #5d2bc0;background:#6530cb;color:#fff;box-shadow:0 2px 4px #6430be14;padding:10px 14px;font-size:12px;font-weight:600;}
+#account .account-header-period button:hover {background:#5123ab;}
+#account .account-header-period label:focus-within {position:relative;z-index:1;outline:2px solid #a688d8;outline-offset:-1px;}
+#account .account-header-period input:focus-visible {outline:0;}
+@media(max-width:850px){#account .account-header-period {padding:14px;flex-basis:100%;}.account-header-period .financial-period-form {width:100%;}#account .account-header-period label {flex:1;}#account .account-header-period input[type='date'] {width:100%;}}
+@media(max-width:420px){#account .account-header-period .financial-period-form {display:grid;grid-template-columns:1fr 1fr;gap:0;}#account .account-header-period label {min-width:0;padding:9px 10px;}#account .account-header-period button {grid-column:1/-1;margin:10px 0 0;min-height:40px;width:100%;}#account .account-header-period input[type='date'] {font-size:11px;}}
+
+/* Account list dialogs: clear hierarchy, accessible sorting and stable table. */
+#account #account-detail-modal.account-list-modal {width:min(1180px,calc(100vw - 48px));padding:0;border:1px solid #e3d9ef;border-radius:16px;max-height:88dvh;box-shadow:0 24px 80px #24123838;overflow:hidden;}
+#account #account-detail-modal::backdrop {background:#25153c70;backdrop-filter:blur(3px);}
+#account #account-detail-modal.account-list-modal > header {padding:22px 24px;border-bottom:1px solid #ece5f5;align-items:center;gap:16px;background:#fff;}
+#account #account-detail-modal.account-list-modal header h2 {font-size:21px;line-height:1.3;letter-spacing:-.025em;margin:0;color:#302044;}
+#account #account-detail-modal.account-list-modal #account-detail-close {width:40px;height:40px!important;border-radius:9px;background:#faf8fe;flex:none;}
+#account .account-list-modal #account-detail-content {padding:18px 24px 12px;overflow:auto;max-height:calc(88dvh - 88px);box-sizing:border-box;}
+#account .account-list-modal .detail-controls {padding:0;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px;margin:0 0 18px;background:transparent;border:0;}
+#account .account-list-modal .detail-controls input,#account .account-list-modal .detail-controls select {height:44px;padding:10px 12px;border:1px solid #e4dced;border-radius:8px;font-size:12px;background:#faf9fc;color:#514064;min-width:0;box-sizing:border-box;}
+#account .detail-table-scroll {overflow:auto;max-height:52dvh;border:1px solid #e7e0f0;border-radius:10px;}
+#account .account-list-modal table {border-collapse:separate!important;border-spacing:0;min-width:920px;}
+#account .account-list-modal #account-detail-content thead th {position:sticky;top:0;z-index:2;background:#f3eff9;padding:0 14px;border-bottom:1px solid #e3daef;color:#79618e;text-transform:none;font-size:11px;font-weight:600;letter-spacing:0;}
+#account #account-detail-modal .detail-sort {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;width:100%;padding:0;background:transparent;border:0;color:inherit;font:inherit;text-align:left;}
+#account .detail-sort > span {color:#a28ab8;}
+#account .account-list-modal #account-detail-content td {padding:15px 14px;border-bottom:1px solid #efeaf5;font-size:12px;color:#584467;line-height:1.5;vertical-align:middle;}
+#account .account-list-modal tbody tr:nth-child(even) {background:#fcfbfe;}
+#account .account-list-modal tbody tr:hover {background:#f7f3fc;}
+#account .account-list-modal tbody td:nth-child(2) {font-weight:600;color:#523083;}
+#account .account-list-modal tbody td:last-child {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#account .detail-stage {display:inline-flex;padding:5px 9px;border:1px solid #e7dcf4;border-radius:6px;background:#f5effc;color:#79549b;font-size:11px;white-space:nowrap;}
+#account .account-list-modal .detail-pager {margin:0;padding:14px 0 2px;align-items:center;color:#8b779e;font-size:11px;}
+#account .account-list-modal .detail-pager button {min-height:36px;min-width:38px;padding:6px 10px!important;border-radius:7px!important;}
+#account .detail-empty {text-align:center!important;padding:30px!important;}
+@media(max-width:650px){#account #account-detail-modal.account-list-modal {width:calc(100vw - 24px);max-height:92dvh;}#account #account-detail-modal.account-list-modal > header {padding:16px;}#account #account-detail-modal.account-list-modal header h2 {font-size:18px;}#account .account-list-modal #account-detail-content {padding:14px;max-height:calc(92dvh - 80px);}#account .account-list-modal .detail-controls {grid-template-columns:1fr;}#account .detail-table-scroll {max-height:50dvh;}}
+#account .account-list-modal .detail-controls input,#account .account-list-modal .detail-controls select {width:100%;max-width:none;}
+
+/* Shared KPI language from the cost summary: leading icon and aligned figures. */
+#account .account-kpis .account-metric,#account .account-finance-metric {--metric-wash:#eee7fc;--metric-icon:#e8dcff;--metric-accent:#7039dd;position:relative;display:block;min-height:168px;padding:23px 20px 22px 94px;border:1px solid #e3d8f6;border-radius:15px;background:#fcfaff;isolation:isolate;}
+#account .account-kpis .account-metric::after,#account .account-finance-metric::after {content:'';position:absolute;right:0;bottom:0;width:145px;height:44px;border-radius:100% 0 14px 0;background:var(--metric-wash);opacity:.7;z-index:-1;pointer-events:none;}
+#account .account-metric > header,#account .account-finance-metric > header {display:flex;min-height:26px;padding:0 14px 0 0;gap:0;}
+#account .account-metric header > b,#account .account-finance-metric header > b {font-size:13px;line-height:1.5;font-weight:600;color:#302254;}
+#account .account-metric-icon,#account .financial-icon {position:absolute;left:20px;top:23px;width:54px;height:56px;border-radius:15px;display:grid;place-items:center;background:var(--metric-icon);color:var(--metric-accent);}
+#account .account-metric-icon svg,#account .financial-icon svg {width:29px;height:29px;}
+#account .account-metric > strong,#account .account-finance-metric > strong {margin:12px 0 0;font-size:32px;line-height:1.25;letter-spacing:-.035em;font-weight:700;color:#201344;}
+#account .account-metric[data-tone='unknown'] > strong {font-size:24px;color:#78658e;}
+#account .account-kpis .account-metric:first-child,#account .account-finance-metric[data-finance='revenue'] {--metric-icon:#e2f0ff;--metric-wash:#eef6ff;--metric-accent:#2488d2;}
+#account .account-kpis .account-metric:last-child {--metric-icon:#e2f0ff;--metric-wash:#eef6ff;--metric-accent:#2488d2;}
+#account .account-kpis .account-metric[data-tone='good'] {--metric-icon:#ddf3e8;--metric-wash:#e6f6ef;--metric-accent:#16805e;background:#f5fcf8;border-color:#cfe7da;}
+#account .account-metric[data-tone='good'] > strong {color:#16805e;}
+#account .account-kpis .account-metric[data-tone='bad'],#account .account-finance-metric[data-tone='bad'] {--metric-icon:#fbe0e8;--metric-wash:#fce9ef;--metric-accent:#bf3054;background:#fff6f8;border-color:#f0cdd8;}
+#account .account-metric[data-tone='bad'] > strong,#account .account-finance-metric[data-tone='bad'] > strong {color:#bf3054;}
+#account .account-finance-metric[data-tone='warning'] {--metric-icon:#fff0d2;--metric-wash:#fff2d8;--metric-accent:#aa741a;background:#fffaf1;border-color:#f1ddaf;}
+#account .consumption-kpi progress {margin-top:14px;height:6px;}
+#account .account-metric > .account-metric-link {margin:9px 0 0;min-height:28px;font-size:12px;}
+#account .investment-comparison {margin-top:12px;min-height:24px;font-size:10px;}
+#account .account-metric header > .account-info,#account .account-finance-metric header > .account-info {top:8px;right:7px;}
+@media(max-width:1250px) and (min-width:1101px){#account .account-kpis .account-metric,#account .account-finance-metric {padding-left:75px;}#account .account-metric-icon,#account .financial-icon {left:15px;width:44px;height:48px;border-radius:12px;}#account .account-metric > strong,#account .account-finance-metric > strong {font-size:28px;}}
+@media(max-width:650px){#account .account-kpis .account-metric,#account .account-finance-metric {min-height:174px;padding:16px 13px;}#account .account-metric > header,#account .account-finance-metric > header {padding:0;min-height:50px;align-items:center;}#account .account-metric-icon,#account .financial-icon {left:13px;top:16px;width:38px;height:40px;border-radius:11px;}#account .account-metric-icon svg,#account .financial-icon svg {width:23px;height:23px;}#account .account-metric header > b,#account .account-finance-metric header > b {font-size:11px;padding-left:47px;padding-right:8px;flex-basis:100%;}#account .account-metric > strong,#account .account-finance-metric > strong {margin-top:12px;font-size:28px;}#account .account-metric header > .account-info,#account .account-finance-metric header > .account-info {top:1px;right:0;}#account .account-kpis .account-metric::after,#account .account-finance-metric::after {width:90px;height:28px;}}
+#account .account-kpis .account-metric:nth-child(3) {border-top-color:#e3d8f6;}

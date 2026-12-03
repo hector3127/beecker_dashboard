@@ -1,0 +1,26 @@
+{% if role_options %}
+<details class="rf role-filter">
+  <summary>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    <span>Áreas mostradas</span>
+    <small class="role-filter-selection">{% if request.GET.roles != "1" %}solo operativas{% elif roc_source %}solo ROC{% else %}selección personalizada{% endif %}</small>
+    <svg class="role-filter-chevron" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg>
+  </summary>
+  <div class="role-filter-panel">
+    <div class="role-filter-heading">Seleccionar áreas</div>
+    <fieldset class="rfl">
+      <legend class="sr-only">Áreas operativas</legend>
+      {% for r in role_options %}{% if r.key != "roc" %}
+      <label><input type="checkbox" name="rol" value="{{ r.label }}"{% if r.checked %} checked{% endif %}><span>{{ r.display }}</span></label>
+      {% endif %}{% endfor %}
+    </fieldset>
+    {% for r in role_options %}{% if r.key == "roc" %}
+    <label class="role-filter-roc"><input type="checkbox" name="rol" value="{{ r.label }}"{% if r.checked %} checked{% endif %}><span>{{ r.display }}</span><small>Se consulta por separado</small></label>
+    {% endif %}{% endfor %}
+    {% if role_submit_flag %}
+      {% if request.GET.roles == "1" %}<input type="hidden" name="roles" value="1">{% endif %}
+    {% else %}<input type="hidden" name="roles" value="1">{% endif %}
+    <div class="rfb"><a href="{{ picker.reset_href }}">Solo operativas</a><button type="submit"{% if role_submit_flag and request.GET.roles != "1" %} name="roles" value="1"{% endif %}>Aplicar</button></div>
+  </div>
+</details>
+{% endif %}

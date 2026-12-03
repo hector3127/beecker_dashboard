@@ -145,7 +145,7 @@ export function createAiController(api) {
           }
           s.question = "";
           if (input) input.value = "";
-          s.respuesta = "Consultando Claude Haiku…";
+          s.respuesta = "Consultando Gemini…";
           paint();
           document.getElementById("ixai-question")?.focus();
           try {

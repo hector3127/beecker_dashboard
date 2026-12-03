@@ -29,6 +29,7 @@ from apps.daily.services.project_links import (
     resolve_internal_project,
 )
 from apps.ejecutivo.rpc import get_executive_dashboard
+from apps.portal.services.service_results import service_store
 from core.exceptions import DashboardError, describe_error
 from core.rpc.registry import register_rpc
 from core.sheets import sheet_names
@@ -45,9 +46,12 @@ JsonObject = dict[str, Any]
 
 
 def build_store() -> ConnectionStore:
-    """Configuracion de Azure desde el .env y la cache de Django."""
+    """Configuración de Azure y selección persistida en modo base de datos."""
+    from apps.portal.services.azure_connection_state import ProjectState
+    from apps.portal.services.operational_results import enabled
+
     return ConnectionStore(
-        cache,
+        ProjectState() if enabled() else cache,
         settings.AZURE_DEVOPS_ORGANIZATION,
         settings.AZURE_DEVOPS_PAT,
         settings.AZURE_DEVOPS_PROJECT,
@@ -64,7 +68,7 @@ def build_daily_azure() -> work_items.DailyAzure:
             connection.organization,
             connection.personal_access_token,
         ),
-        cache=cache,
+        cache=service_store("daily_azure", cache),
     )
 
 
@@ -83,6 +87,8 @@ def build_sheets() -> DailySheets:
 def run_sheet_action(
     action: Callable[[DailySheets], JsonObject],
     failure: JsonObject,
+    *,
+    local_manual: bool = False,
 ) -> JsonObject:
     """
     Ejecuta una accion sobre las hojas y arma el error del original.
@@ -90,11 +96,18 @@ def run_sheet_action(
     Args:
         action: Accion a ejecutar.
         failure: Llaves extra de la respuesta con error.
+        local_manual: Confirma en la base las hojas manuales migradas.
 
     Returns:
         La respuesta de la accion, o {"ok": False, "error", ...}.
     """
     try:
+        from apps.portal.services.operational_results import enabled
+
+        if local_manual and enabled():
+            from apps.portal.services.azure_manual_sources import execute
+
+            return execute(action)
         return action(build_sheets())
     except DashboardError as error:
         logger.warning("Accion del Daily fallida: %s", error.detail)
@@ -113,7 +126,7 @@ def save_azure_config(
     """Guarda el proyecto activo (organizacion y PAT del .env)."""
     return azure_config.save_azure_config(
         build_store(),
-        cache,
+        service_store("daily_azure", cache),
         (organization, project, token),
     )
 
@@ -127,7 +140,9 @@ def get_azure_config() -> JsonObject:
 @register_rpc("desconectarAzureDevOps")
 def disconnect_azure() -> JsonObject:
     """Vuelve al proyecto del .env."""
-    return azure_config.disconnect_azure(build_store(), cache)
+    return azure_config.disconnect_azure(
+        build_store(), service_store("daily_azure", cache)
+    )
 
 
 @register_rpc("listarProyectosGuardadosAzureDevOps")
@@ -139,7 +154,9 @@ def list_saved_projects() -> JsonObject:
 @register_rpc("cambiarProyectoActivoAzureDevOps")
 def change_active_project(new_project: object = "") -> JsonObject:
     """Cambia el proyecto activo del panel."""
-    return azure_config.change_active_project(build_store(), cache, new_project)
+    return azure_config.change_active_project(
+        build_store(), service_store("daily_azure", cache), new_project
+    )
 
 
 @register_rpc("listarProyectosAzureDevOps")
@@ -243,6 +260,19 @@ def save_work_item_progress(
 ) -> JsonObject:
     """Guarda un campo de avance del work item en WorkItems_Avance."""
     active_project = build_store().active_project()
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.portal.services.azure_manual_sources import execute
+
+        try:
+            return execute(
+                lambda sheets: daily_sheets.save_work_item_progress(
+                    sheets, (work_item_id, field_name, value), active_project
+                )
+            )
+        except DashboardError as error:
+            return {"ok": False, "error": describe_error(error)}
 
     return run_sheet_action(
         lambda sheets: daily_sheets.save_work_item_progress(
@@ -331,6 +361,7 @@ def add_daily_pending(
             (description, project, owner, priority, due_date),
         ),
         {},
+        local_manual=True,
     )
 
 
@@ -347,6 +378,7 @@ def update_daily_pending(
             new_state,
         ),
         {},
+        local_manual=True,
     )
 
 
@@ -356,6 +388,7 @@ def delete_daily_pending(record_id: object = "") -> JsonObject:
     return run_sheet_action(
         lambda sheets: daily_sheets.delete_daily_pending(sheets, record_id),
         {},
+        local_manual=True,
     )
 
 

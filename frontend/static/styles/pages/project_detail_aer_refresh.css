@@ -1,0 +1,126 @@
+/* AER/TYM share the approved project hierarchy; their metrics stay independent. */
+.project-detail-page #view-container .aer-shell { --aer-ui-kpi-value:28px; --aer-ui-kpi-label:12px; --aer-ui-kpi-sub:12px; }
+.project-detail-page #view-container .aer-shell .aer-head { border-radius:16px; padding:24px; }
+.project-detail-page #view-container .aer-shell .aer-title { font-size:28px; line-height:1.25; overflow-wrap:anywhere; }
+.project-detail-page #view-container .aer-shell .aer-tabs { padding:5px; border-radius:13px; gap:6px; }
+.project-detail-page #view-container .aer-shell .aer-tab { min-height:40px; border-radius:9px; padding:9px 14px; font-weight:600; }
+.project-detail-page #view-container .aer-shell :is(.aer-card,.aer-vivid-card):not(.aer-semantic-kpi) { padding:20px; border:1px solid #e5dcf7; border-radius:14px; background:white; box-shadow:none; }
+.project-detail-page #view-container .aer-shell :is(.aer-card-title-row,.aer-section-title) { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.project-detail-page #view-container .aer-shell :is(.aer-card-title-row,.aer-section-title) h3 { margin:0; font-size:15px; line-height:1.4; }
+.project-detail-page #view-container .aer-shell .aer-panorama { margin:0 0 18px; position:relative; overflow:visible; }
+.project-detail-page #view-container .aer-shell .aer-panorama:has(.aer-kpi-help[open]) { z-index:40; }
+.project-detail-page #view-container .aer-shell .aer-card:has(>.aer-panorama) { overflow:visible; }
+.project-detail-page #view-container .aer-shell .aer-panorama-heading { display:flex; align-items:center; gap:9px; margin:0 0 18px; font-size:15px; }
+.project-detail-page #view-container .aer-shell .aer-panorama-heading svg { width:17px; height:17px; color:#7b46e0; }
+.project-detail-page #view-container .aer-shell .aer-exec-top { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin:0; }
+.project-detail-page #view-container .aer-shell .aer-plan-top-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0; }
+.project-detail-page #view-container .aer-shell .aer-vivid-top { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0; grid-column:1/-1; }
+.project-detail-page #view-container .aer-shell .aer-vivid-grid>.aer-panorama { grid-column:1/-1; margin:0; }
+.project-detail-page #view-container .aer-shell .aer-risk-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; }
+.project-detail-page #view-container .aer-shell .aer-eval-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:0; }
+.project-detail-page #view-container .aer-shell .aer-card .aer-panorama { border:0; padding:0; margin:18px 0 0; }
+.project-detail-page #view-container .aer-shell .aer-attn-section .iconball svg { width:15px; height:15px; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi { --tile-bg:#f5f0ff; --tile-border:#e9dfff; --tile-icon:#eae0ff; --tile-accent:#6738d5; position:relative; box-sizing:border-box; min-width:0; min-height:166px; padding:16px; border:1px solid var(--tile-border); border-bottom-width:2px; border-radius:13px; background:var(--tile-bg); box-shadow:0 2px 3px #55339d0a; overflow:visible; display:block; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi[data-tone=red] { --tile-bg:#fff2f5; --tile-border:#ffdbe4; --tile-icon:#ffe3ea; --tile-accent:#bf2b51; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi[data-tone=orange] { --tile-bg:#fff8ea; --tile-border:#ffe9c3; --tile-icon:#fff0d4; --tile-accent:#976200; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi[data-tone=green] { --tile-bg:#eefaf4; --tile-border:#d8f2e4; --tile-icon:#def5e8; --tile-accent:#13845b; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi[data-tone=gray] { --tile-bg:#f5f6f8; --tile-border:#e0e3e8; --tile-icon:#e8ebef; --tile-accent:#657080; }
+.project-detail-page #view-container .aer-shell .aer-kpi-top { display:flex; align-items:center; gap:8px; min-height:40px; padding-right:24px; position:static; z-index:auto; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi>.aer-kpi-top { background:transparent; border:0; box-shadow:none; margin:0; padding:0 32px 0 0; }
+.project-detail-page #view-container .aer-shell .aer-kpi-top .icon { display:grid; place-items:center; flex:none; width:32px; height:32px; min-width:32px; border-radius:50%; background:var(--tile-icon); color:var(--tile-accent); }
+.project-detail-page #view-container .aer-shell .aer-kpi-top svg { width:17px; height:17px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-top .label { font-size:12px; font-weight:600; line-height:1.35; letter-spacing:normal; color:#25165b; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi .value { margin:18px 0 7px; font-size:28px; font-weight:700; line-height:1.2; letter-spacing:-.5px; color:#171449; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip; font-variant-numeric:tabular-nums; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi.health .value { font-size:22px; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi.next .value { font-size:23px; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi[data-attention] .value { color:var(--tile-accent); }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi .sub { margin:0; color:#76658f; font-size:12px; line-height:1.5; }
+.project-detail-page #view-container .aer-shell .aer-kpi-progress { display:block; width:100%; height:5px; margin-top:14px; border:0; border-radius:99px; appearance:none; background:#eae4f3; accent-color:var(--tile-accent); }
+.project-detail-page #view-container .aer-shell .aer-kpi-progress::-webkit-progress-bar { background:#eae4f3; border-radius:99px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-progress::-webkit-progress-value { background:var(--tile-accent); border-radius:99px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-progress::-moz-progress-bar { background:var(--tile-accent); border-radius:99px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help { position:static; z-index:2; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help:not(.aer-value-help)>summary { position:absolute; top:8px; right:8px; z-index:5; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help>summary { display:grid; place-items:center; width:28px; height:28px; border:1px solid #dbcfef; border-radius:50%; font-size:14px; color:#6b4aa3; background:white; cursor:help; list-style:none; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help>summary::-webkit-details-marker { display:none; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help.aer-value-help { position:static; font:inherit; }
+.project-detail-page #view-container .aer-shell .aer-value-help>summary { display:inline; width:auto; height:auto; border:0; border-bottom:1px dotted currentColor; border-radius:0; color:inherit; background:transparent; font:inherit; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help[open] { z-index:30; }
+.project-detail-page #view-container .aer-shell .aer-semantic-kpi:has(.aer-kpi-help[open]) { z-index:31; }
+.project-detail-page #view-container .aer-shell .aer-kpi-tip { display:none; position:absolute; top:calc(100% + 8px); left:0; width:280px; box-sizing:border-box; padding:15px; border:1px solid #ded3ef; border-radius:10px; background:white; box-shadow:0 8px 24px #25134126; color:#35214d; text-align:left; font-size:12px; font-weight:400; line-height:1.6; letter-spacing:normal; white-space:normal; }
+.project-detail-page #view-container .aer-shell .aer-value-help .aer-kpi-tip { top:calc(100% + 8px); left:0; right:auto; }
+.project-detail-page #view-container .aer-shell .aer-kpi-tip b { font-size:13px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-tip p { margin:7px 0 0; font-size:12px; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help[open]>.aer-kpi-tip { display:block; }
+.project-detail-page #view-container .aer-shell .aer-kpi-help[data-dismissed]>.aer-kpi-tip { display:none; }
+.project-detail-page #view-container .aer-shell :is(.aer-kpi-help>summary,.aer-tab,.aer-exec-attn-link):focus-visible { outline:2px solid #7440d7; outline-offset:3px; }
+.project-detail-page #view-container .aer-shell .aer-project-followup { margin-bottom:18px; }
+.project-detail-page #view-container .aer-shell .aer-critical-first { border-bottom:1px solid #eee7f8; padding:0 0 20px; margin-bottom:20px; }
+.project-detail-page #view-container .aer-shell .aer-critical-first h3 { font-size:13px; }
+.project-detail-page #view-container .aer-shell .aer-critical-row { display:flex; align-items:center; gap:10px; padding:12px 14px; border-left:3px solid #e73c62; border-radius:0 9px 9px 0; background:#fff5f7; }
+.project-detail-page #view-container .aer-shell .aer-critical-row+.aer-critical-row { margin-top:8px; }
+.project-detail-page #view-container .aer-shell .aer-critical-row b { font-size:13px; }
+.project-detail-page #view-container .aer-shell .aer-critical-row small { display:block; font-size:12px; margin-top:4px; color:#76658f; }
+.project-detail-page #view-container .aer-shell .aer-critical-icon svg { width:22px; height:22px; color:#d9305a; }
+.project-detail-page #view-container .aer-shell .aer-exec-main { display:grid; grid-template-columns:1fr 1.25fr; gap:24px; margin:0; align-items:start; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillars { border-right:1px solid #eee7f8; padding-right:24px; }
+.project-detail-page #view-container .aer-shell .aer-exec-main h4 { margin:0 0 14px; font-size:13px; color:#6e6084; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar { padding:14px 0; border-bottom:1px solid #eee7f8; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar:last-child { border:0; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar>* { display:block; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar b { font-size:16px; margin:6px 0; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar small { font-size:12px; color:#76658f; line-height:1.6; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar.red b { color:#bf2b51; }
+.project-detail-page #view-container .aer-shell .aer-summary-pillar.green b { color:#13845b; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert { display:flex; align-items:center; gap:10px; padding:14px; border:0; border-left:2px solid #baa1e9; border-radius:0 9px 9px 0; background:#faf7ff; margin:0 0 10px; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert.red { background:#fff5f7; border-left-color:#e73c62; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert.orange { background:#fff9ee; border-left-color:#e6a029; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert .txt { flex:1; min-width:0; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert .txt b { font-size:13px; line-height:1.5; }
+.project-detail-page #view-container .aer-shell .aer-exec-alert .txt small { display:block; font-size:12px; line-height:1.5; margin-top:4px; }
+.project-detail-page #view-container .aer-shell .aer-exec-grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; align-items:stretch; }
+.project-detail-page #view-container .aer-shell .aer-exec-attn-link { display:inline-block; padding:8px 10px; border:1px solid #dfd3f3; border-radius:7px; background:white; color:#6533ba; font-size:12px; white-space:normal; text-align:center; text-decoration:none; line-height:1.5; }
+.project-detail-page #view-container .aer-shell .aer-budget-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.project-detail-page #view-container .aer-shell .aer-budget-fact { padding:12px; border-radius:8px; background:#f8f5fd; }
+.project-detail-page #view-container .aer-shell .aer-budget-fact>* { display:block; }
+.project-detail-page #view-container .aer-shell .aer-budget-fact small { font-size:11px; color:#76658f; }
+.project-detail-page #view-container .aer-shell .aer-budget-fact b { margin-top:7px; font-size:18px; }
+.project-detail-page #view-container .aer-shell .aer-effort-split { display:grid; gap:8px; margin-top:18px; font-size:12px; color:#76658f; }
+.project-detail-page #view-container .aer-shell .aer-exec-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 14px; }
+.project-detail-page #view-container .aer-shell .aer-dependency-stat { min-width:0; padding:12px 8px; background:#f5f0ff; border-radius:9px; text-align:center; }
+.project-detail-page #view-container .aer-shell .aer-dependency-stat.red { background:#fff2f5; }
+.project-detail-page #view-container .aer-shell .aer-dependency-stat.green { background:#eefaf4; }
+.project-detail-page #view-container .aer-shell .aer-dependency-stat b { display:block; font-size:22px; }
+.project-detail-page #view-container .aer-shell .aer-dependency-stat small { display:block; font-size:11px; margin-top:6px; line-height:1.4; color:#76658f; }
+.project-detail-page #view-container .aer-shell .aer-event-symbol svg { width:18px; height:18px; color:#7545d4; }
+.project-detail-page #view-container .aer-shell .aer-exec-list .row { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #eee7f8; }
+.project-detail-page #view-container .aer-shell .aer-exec-list .txt { flex:1; min-width:0; }
+.project-detail-page #view-container .aer-shell .aer-exec-list b { font-size:13px; }
+.project-detail-page #view-container .aer-shell .aer-exec-list .date { font-size:12px; white-space:nowrap; }
+.project-detail-page #view-container .aer-shell .aer-exec-empty { padding:14px 0; color:#76658f; font-size:12px; line-height:1.6; }
+@media(min-width:761px) {
+ .project-detail-page #view-container .aer-shell .aer-exec-top>.aer-semantic-kpi:nth-last-child(-n+2) .aer-kpi-tip { left:auto; right:0; }
+}
+@media(max-width:1250px) {
+ .project-detail-page #view-container .aer-shell .aer-exec-top { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .project-detail-page #view-container .aer-shell .aer-exec-grid3 { grid-template-columns:1fr 1fr; }
+ .project-detail-page #view-container .aer-shell .aer-exec-grid3>.aer-card:last-child { grid-column:1/-1; }
+}
+@media(max-width:760px) {
+ .project-detail-page #view-container .aer-shell :is(.aer-card,.aer-vivid-card):not(.aer-semantic-kpi) { padding:16px; }
+ .project-detail-page #view-container .aer-shell .aer-title { font-size:24px; }
+ .project-detail-page #view-container .aer-shell :is(.aer-exec-top,.aer-plan-top-kpis,.aer-vivid-top) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .project-detail-page #view-container .aer-shell :is(.aer-risk-kpis,.aer-eval-kpis) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .project-detail-page #view-container .aer-shell .aer-exec-main,.project-detail-page #view-container .aer-shell .aer-exec-grid3 { grid-template-columns:1fr; }
+ .project-detail-page #view-container .aer-shell .aer-summary-pillars { padding-right:0; border-right:0; }
+ .project-detail-page #view-container .aer-shell .aer-kpi-help:not(.aer-value-help)>summary { width:44px; height:44px; }
+ .project-detail-page #view-container .aer-shell .aer-kpi-top { padding-right:36px; }
+ .project-detail-page #view-container .aer-shell .aer-semantic-kpi>.aer-kpi-top { padding-right:44px; }
+ .project-detail-page #view-container .aer-shell .aer-kpi-tip,.project-detail-page #view-container .aer-shell .aer-value-help .aer-kpi-tip { position:fixed; inset:auto 16px 16px; width:auto; max-height:45dvh; overflow:auto; }
+}
+@media(max-width:520px) {
+ .project-detail-page #view-container .aer-shell :is(.aer-exec-top,.aer-plan-top-kpis,.aer-vivid-top) { grid-template-columns:1fr; }
+ .project-detail-page #view-container .aer-shell :is(.aer-risk-kpis,.aer-eval-kpis) { grid-template-columns:1fr; }
+ .project-detail-page #view-container .aer-shell .aer-semantic-kpi { min-height:150px; }
+ .project-detail-page #view-container .aer-shell .aer-exec-alert { flex-wrap:wrap; }
+}

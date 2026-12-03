@@ -17,6 +17,7 @@ from apps.portal.constants import (
     FACTURABILITY_CACHE_PREFIX,
     FACTURABILITY_CACHE_SECONDS,
 )
+from apps.portal.services import operational_results
 from apps.portal.services.roster import apply_roster, attach_month_roster
 from core.exceptions import DashboardError, describe_error
 from core.sheets.factory import build_sheet_repository
@@ -68,7 +69,18 @@ def read_gse_month(month: str, *, from_store: bool = False) -> dict[str, Any]:
         El resultado de gseObtenerMes o {"ok": False, "error"}.
     """
     try:
-        reader = build_sheet_repository()
+        durable = operational_results.enabled()
+        reader = (
+            operational_results.reader()
+            if durable
+            else build_sheet_repository()
+        )
+        if durable:
+            from apps.datastore.services.stored_base import is_synced
+            from apps.gse.exceptions import GseError
+
+            if not is_synced(month):
+                raise GseError("El mes de Clockify no está sincronizado.")
         connection = build_connection(
             settings.CLOCKIFY_API_KEY,
             settings.CLOCKIFY_WORKSPACE_ID,
@@ -89,10 +101,22 @@ def read_gse_month(month: str, *, from_store: bool = False) -> dict[str, Any]:
 
             return read_hour_records(key, user_ids)
 
+        from apps.portal.services.capacity_cutoff import (
+            cutoff_for,
+            read_hours_at_cutoff,
+        )
+
+        def cutoff_hours(key, _force, user_ids):
+            return read_hours_at_cutoff(key, user_ids)
+
         context = GseContext(
             reader,
             store,
-            local_hours if from_store else loader,
+            cutoff_hours
+            if cutoff_for(month)
+            else local_hours
+            if from_store or durable
+            else loader,
             use_clockify_billable=True,
             all_project_hours_billable=month <= "2026-09",
         )
@@ -107,6 +131,12 @@ def read_gse_month(month: str, *, from_store: bool = False) -> dict[str, Any]:
         result = attach_month_roster(
             {**result, "capacidadInicial": True}, reader, month
         )
+        from apps.portal.services.capacity_cutoff import cut_roster
+
+        result = cut_roster(result, month)
+        from apps.portal.services.operations_live import live_gse
+
+        result = live_gse(result, month, reader)
         if (
             month == "2026-10"
             and result.get("plantilla")
@@ -160,12 +190,28 @@ def load_month_sources(month: str) -> MonthSources:
     Returns:
         Los datos del mes; con error si GSE no se pudo leer.
     """
+    if operational_results.enabled():
+        saved = operational_results.read("facturability", {"month": month})
+        if saved is not None:
+            return MonthSources(month, saved["gse"], saved["error"])
+        if operational_results.draft() is None:
+            return MonthSources(
+                month, error="Facturabilidad pendiente de preparar."
+            )
+        return _calculate_month_sources(month)
     key = f"{FACTURABILITY_CACHE_PREFIX}{month}"
     cached = cache.get(key)
 
     if isinstance(cached, MonthSources):
         return cached
+    result = _calculate_month_sources(month)
+    if not result.error:
+        cache.set(key, result, FACTURABILITY_CACHE_SECONDS)
+    return result
 
+
+def _calculate_month_sources(month: str) -> MonthSources:
+    """Native roster, corrections and GSE calculations without file storage."""
     from apps.datastore.models import FacturabilityCorrection
     from apps.datastore.services.stored_base import month_start
     from apps.portal.services.facturability_corrections import corrected_source
@@ -191,8 +237,6 @@ def load_month_sources(month: str) -> MonthSources:
     if isinstance(people, list):
         gse = apply_roster(gse, people)
     result = MonthSources(month=month, gse=gse)
-    cache.set(key, result, FACTURABILITY_CACHE_SECONDS)
-
     return result
 
 
@@ -234,6 +278,13 @@ def peek_month_sources(month: str) -> MonthSources | None:
     Returns:
         Los datos guardados, o None.
     """
+    if operational_results.enabled():
+        saved = operational_results.read("facturability", {"month": month})
+        return (
+            MonthSources(month, saved["gse"], saved["error"])
+            if saved is not None
+            else None
+        )
     cached = cache.get(f"{FACTURABILITY_CACHE_PREFIX}{month}")
 
     return cached if isinstance(cached, MonthSources) else None

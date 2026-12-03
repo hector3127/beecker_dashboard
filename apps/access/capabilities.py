@@ -22,6 +22,9 @@ CATALOG: tuple[Capability, ...] = (
     Capability("view_operations", "Ver Operativa"),
     Capability("view_commercial", "Ver Comercial"),
     Capability("view_costs", "Ver costos, ingresos y márgenes"),
+    Capability(
+        "review_finance", "Revisar y documentar excepciones financieras"
+    ),
     Capability("view_agreements", "Consultar acuerdos y pendientes"),
     Capability("edit_agreements", "Crear y modificar acuerdos y pendientes"),
     Capability(

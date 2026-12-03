@@ -11,6 +11,8 @@ import {
   dateText,
 } from "./aer_planning_dom.js";
 import { stateClass } from "./actions_model.js";
+import {aerKpi,wrapAerPanorama} from "./aer_kpi.js?v=20261127-aer-refresh";
+import {formatNumber} from "#app/lib/format.js";
 
 const section = (name, hint, action) =>
   div(
@@ -20,20 +22,11 @@ const section = (name, hint, action) =>
   );
 const bar = (value, background) =>
   div("aer-bar", styled(h("i", ""), { width: value + "%", background }));
-const kpi = (icon, cls, label, value, sub) =>
-  div(
-    "aer-vivid-card soft",
-    div(
-      "aer-vivid-kpi-head",
-      h("span", `aer-vivid-icon ${cls}`, icon),
-      div(
-        "",
-        div("aer-vivid-label", label),
-        div("aer-vivid-value", String(value)),
-        div("aer-vivid-sub", sub),
-      ),
-    ),
-  );
+const kpi = (symbol, cls, label, value, sub) => {
+  const attention=(label==="Críticos" || label==="Acciones vencidas") && Number(value)>0;
+  const tone=attention ? "red" : (label==="Críticos" || label==="Acciones vencidas") && Number(value)===0 ? "green" : "violet";
+  return aerKpi({cls:"aer-vivid-card soft",title:label,value:typeof value==="number" ? formatNumber(value,0) : String(value),sub,symbol:"warning",tone,attention,help:`${label}: indicador reportado por el registro de riesgos y acciones del proyecto.`});
+};
 const meta = (label, value) => div("blk", div("lbl", label), div("val", value));
 
 export function renderRisks(target, m, actions) {
@@ -286,6 +279,7 @@ export function renderRisks(target, m, actions) {
       ),
     ),
   );
+  wrapAerPanorama(target,".aer-risk-kpis","Panorama de riesgos");
 }
 
 const field = (title, node, cls = "") => h("label", cls, title, node);

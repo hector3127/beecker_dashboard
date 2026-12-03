@@ -6,6 +6,7 @@ from django.core.cache import cache
 
 from apps.access.scope import AccessScope
 from apps.ejecutivo.services.account_view import account_matches
+from apps.portal.services import financial_results
 from apps.portal.services.opportunity_profitability import (
     OPPORTUNITY_VERSION,
     build_opportunities,
@@ -27,8 +28,10 @@ def load_margins(account: str, scope: AccessScope) -> dict[str, Any]:
     )
 
     snapshot = cached_financial_snapshot()
-    prepared = snapshot.get("opportunities") or cache.get(
-        snapshot_key() + ":opportunities"
+    prepared = snapshot.get("opportunities") or (
+        None
+        if financial_results.enabled()
+        else cache.get(snapshot_key() + ":opportunities")
     )
     if prepared and prepared.get("version") != OPPORTUNITY_VERSION:
         prepared = None
@@ -39,6 +42,23 @@ def load_margins(account: str, scope: AccessScope) -> dict[str, Any]:
         if scope.allows_account(row["account"])
         and (not account or account_matches(row["account"], account))
     ]
+    visible_accounts = [
+        a
+        for a in data.get("accounts", [])
+        if a["account"] in {r["account"] for r in rows}
+    ]
+    summary = opportunity_summary(rows)
+    if account and len(visible_accounts) == 1:
+        total = visible_accounts[0]
+        summary.update(
+            {
+                "basis": "account_total",
+                "sold": total["sold_margin"],
+                "actual": total["actual_margin"],
+                "deviation": total["deviation_pp"],
+                "partial": total["partial"],
+            }
+        )
     if not prepared:
         request_refresh()
     return {
@@ -48,7 +68,7 @@ def load_margins(account: str, scope: AccessScope) -> dict[str, Any]:
             for a in data.get("accounts", [])
             if a["account"] in {r["account"] for r in rows}
         ],
-        "summary": opportunity_summary(rows),
+        "summary": summary,
         "start": data["start"],
         "end": data["end"],
         "excluded": data.get("excluded", ""),

@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="{% static 'app/styles/pages/portal-controls.css' %}">
 <link rel="stylesheet" href="{% static 'app/styles/pages/legacy-base.css' %}">
 <link rel="stylesheet" href="{% static 'app/styles/pages/ds.css' %}">
-<link rel="stylesheet" href="{% static 'app/styles/pages/capacity_daily.css' %}">
+<link rel="stylesheet" href="{% static 'app/styles/pages/eva_column_menus.css' %}">
+<link rel="stylesheet" href="{% static 'app/styles/pages/capacity_daily.css' %}?v=20261127-consistency">
 {% endblock %}
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span>Sin fecha de actualización</span>{% endblock %}
 {% block content %}
@@ -19,10 +20,12 @@
         <div class="ci-filter-card">
           <div class="ci-toolbar">
             <label>Mes<span class="ci-field"><span data-icon="calendar"></span><input type="month" id="ci-month"></span></label>
+            <label>Recurso<span class="ci-field"><select id="ci-person" aria-label="Recurso"><option value="">Todos los recursos</option></select></span></label>
             <label>Jornada diaria (h)<span class="ci-field"><span data-icon="clock"></span><input id="ci-jornada" type="number" min="1" max="24" step="0.5" value="8"></span></label>
             <label>Buscar recurso, proyecto o manager…<span class="ci-field"><span data-icon="search"></span><input id="ci-search" placeholder="Buscar recurso, proyecto o manager…"></span></label>
             <label>Rol<span class="ci-field"><span data-icon="layers"></span><select id="ci-role"><option value="">Todos los roles</option></select></span></label>
             <label>Banda<span class="ci-field"><span data-icon="layers"></span><select id="ci-band"><option value="">Todas las bandas</option></select></span></label>
+            <label>Detalle de horas<span class="ci-field"><select id="ci-category"><option value="">Todas las categorías</option><option>Proyectos</option><option>Administrativas</option><option>Improvement</option><option>Vacaciones</option><option>Internos</option><option>Sin Asignación</option></select></span></label>
             <button type="button" class="ci-btn" id="ci-refresh">↻ Actualizar datos</button><button type="button" class="ci-btn primary" id="ci-export">↓ Exportar CSV</button>
           </div>
           <div class="ci-sourcebar"><button type="button" class="ci-btn" id="ci-export-records">↓ Registros CSV</button><span class="ci-sourcechip" id="ci-monthchip"><span data-icon="calendar"></span>Mes</span><span class="ci-sourcechip"><span data-icon="layers"></span>Bandas/rol</span><span>+</span><span class="ci-sourcechip"><span data-icon="clock"></span>Clockify</span><span>+</span><span class="ci-sourcechip"><span data-icon="layers"></span>Inventario Summary</span><div id="ci-status">Leyendo Bandas/rol y Clockify…</div></div>
@@ -34,4 +37,4 @@
   <noscript><p>Consulta las <a href="{% url 'portal:capacidad' %}">asignaciones del mes</a> sin JavaScript.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/capacity_daily/main.js' %}?v=20261112-business-days"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/capacity_daily/main.js' %}?v=20261127-consistency"></script>{% endblock %}

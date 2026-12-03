@@ -74,7 +74,13 @@ def download(
     return len(all_ids), items
 
 
-def save(name: str, total: int, items: list[dict[str, Any]]) -> None:
+def save(
+    name: str,
+    total: int,
+    items: list[dict[str, Any]],
+    *,
+    invalidate_global: bool = True,
+) -> None:
     """Publish the payloads and coverage marker in the same transaction."""
     if len(items) != min(total, LIMIT):
         raise ValueError("La copia Azure no está completa")
@@ -92,7 +98,8 @@ def save(name: str, total: int, items: list[dict[str, Any]]) -> None:
             project=project,
             defaults={"total_items": total, "synced_at": timezone.now()},
         )
-        bump_revision()
+        if invalidate_global:
+            bump_revision()
 
 
 @transaction.atomic

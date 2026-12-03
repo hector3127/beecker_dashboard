@@ -4,7 +4,7 @@
  * @param {number} n
  */
 export const fmt = (n) =>
-  Number(n).toLocaleString("es-MX", { maximumFractionDigits: 2 });
+  Number(n).toLocaleString("es-MX", { maximumFractionDigits: 0 });
 /**
  * @param {number} budget
  * @param {number} burn

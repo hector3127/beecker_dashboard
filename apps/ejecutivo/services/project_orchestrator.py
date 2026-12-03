@@ -5,11 +5,14 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
+from django.conf import settings
+
 from apps.azure_devops.services.project_resolver import resolve_azure_project
 from apps.ejecutivo.services.azure_stages import (
     count_work_items,
     infer_sprint,
 )
+from apps.ejecutivo.services.current_schedule import load_current_schedule
 from apps.ejecutivo.services.fallback_project import fallback_project_row
 from apps.ejecutivo.services.ixb_summary import (
     AzureLookup,
@@ -30,6 +33,12 @@ from apps.ejecutivo.services.project_detail import (
 from apps.ejecutivo.services.project_hours import (
     ProjectEntriesLoader,
     load_hierarchy_entries,
+)
+from apps.ejecutivo.services.summary_project import (
+    prefer_summary_row,
+    summary_project_closure,
+    summary_project_row,
+    summary_stage_counts,
 )
 from core.exceptions import (
     DashboardError,
@@ -78,9 +87,14 @@ def load_project_detail(
         El detalle, o la respuesta vacia con errorServidor.
     """
     try:
-        project_rows = reader.read_as_objects(sheet_names.SHEET_PROJECTS)
+        project_rows = read_optional_rows(reader, sheet_names.SHEET_PROJECTS)
+        project_rows, summary_row = prefer_summary_row(project_rows, project_id)
         if extra_project_row is not None:
             project_rows = [*project_rows, extra_project_row]
+        elif find_project_row(project_rows, project_id) is None:
+            summary_row = summary_project_row(project_id)
+            if summary_row is not None:
+                project_rows = [*project_rows, summary_row]
 
         sources = ProjectDetailSources(
             project_rows=project_rows,
@@ -127,7 +141,8 @@ def load_executive_dashboard(
     load_project_entries, load_portfolio_entries = loaders
 
     try:
-        project_rows = reader.read_as_objects(sheet_names.SHEET_PROJECTS)
+        project_rows = read_optional_rows(reader, sheet_names.SHEET_PROJECTS)
+        project_rows, summary_row = prefer_summary_row(project_rows, project_id)
 
         project_row = find_project_row(project_rows, project_id)
         history_rows = read_optional_rows(
@@ -137,7 +152,11 @@ def load_executive_dashboard(
         extra_row = None
 
         if project_row is None:
-            extra_row = fallback_project_row(reader, project_id, history_rows)
+            extra_row = summary_project_row(project_id)
+            if extra_row is None:
+                extra_row = fallback_project_row(
+                    reader, project_id, history_rows
+                )
 
         if project_row is None:
             project_row = extra_row
@@ -145,7 +164,12 @@ def load_executive_dashboard(
         if project_row is None:
             raise InvalidRequestError(
                 f'No se encontro el proyecto "{project_id}" en la hoja '
-                "Proyectos, en MPB ni en Historico_Proyectos.",
+                + (
+                    "Proyectos, en Azure Summary, en MPB "
+                    "ni en Historico_Proyectos."
+                    if settings.AZURE_STORE_ENABLED
+                    else "Proyectos, en MPB ni en Historico_Proyectos."
+                ),
             )
 
         if extra_row is not None:
@@ -154,7 +178,11 @@ def load_executive_dashboard(
         portfolio_entries = load_portfolio_entries()
         sources = ExecutiveSources(
             project_rows=project_rows,
-            project_values=reader.read_values(sheet_names.SHEET_PROJECTS),
+            project_values=(
+                reader.read_values(sheet_names.SHEET_PROJECTS)
+                if reader.sheet_exists(sheet_names.SHEET_PROJECTS)
+                else []
+            ),
             history_rows=history_rows,
             history_values=(
                 reader.read_values(sheet_names.SHEET_PROJECTS_HISTORY)
@@ -169,10 +197,28 @@ def load_executive_dashboard(
                 now,
                 extra_row,
             ),
-            risk_rows=reader.read_as_objects(sheet_names.SHEET_RISKS),
+            risk_rows=(
+                read_optional_rows(reader, sheet_names.SHEET_RISKS)
+                if project_row.get("_fuente") == "Azure Summary"
+                else reader.read_as_objects(sheet_names.SHEET_RISKS)
+            ),
             pending_rows=read_optional_rows(
                 reader,
                 sheet_names.SHEET_MINUTES_PENDING,
+            ),
+            azure_closure=summary_project_closure(project_id),
+            current_schedule=(
+                load_current_schedule(azure, project_id, now)
+                if azure is not None
+                and MILESTONE_SERVICES.match(
+                    to_text(
+                        project_row.get("Servicio")
+                        or project_row.get("Service")
+                    )
+                    .strip()
+                    .lower()
+                )
+                else None
             ),
             stage_work_items=load_stage_work_items(
                 azure,
@@ -206,6 +252,9 @@ def load_stage_work_items(
         Etapa en minusculas (y "general") -> (cerrados, total); vacio
         sin Azure.
     """
+    published = summary_stage_counts(project_id)
+    if published is not None:
+        return published
     service = to_text(project.get("Servicio") or project.get("Service"))
 
     if azure is None or not MILESTONE_SERVICES.match(service.strip().lower()):

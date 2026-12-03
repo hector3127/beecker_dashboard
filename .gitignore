@@ -43,3 +43,7 @@ graphify-out/
 /logos.json
 /shots_tmp/
 /tests/e2e/test_zz_*.py
+
+# Evidencia local y reportes regenerables; no forman parte del código.
+/outputs/
+/debug.log

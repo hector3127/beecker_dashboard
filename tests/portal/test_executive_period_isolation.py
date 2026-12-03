@@ -66,8 +66,9 @@ def test_operations_summary_for_a_month_cannot_replace_annual_snapshot(
         assert monthly_key != annual_key
         cache.set(operations.burn_key(project), {"burn": 20})
         monkeypatch.setattr(operations, "population", lambda: [project])
-        assert operations.operations_summary()["advance"] == 20
-        assert cache.get(monthly_key)["budget"] == 100
+        summary = operations.operations_summary()
+        assert summary["burn"] == 20 and summary["budget"] == 100
+        assert cache.get(monthly_key) is None
     finally:
         period._current.reset(token)
     assert operations.cached_operations_snapshot()["marker"] == "annual"

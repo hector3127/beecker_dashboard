@@ -1,6 +1,7 @@
 """Creacion del repositorio de Sheets a partir de settings."""
 
 from functools import lru_cache
+from typing import Any
 
 from django.conf import settings
 from google.oauth2.service_account import Credentials
@@ -38,7 +39,7 @@ def get_credentials(credentials_file: str) -> Credentials:
     return load_service_account_credentials(credentials_file)
 
 
-def build_sheet_repository(use_store: bool = True) -> GoogleSheetRepository:
+def build_sheet_repository(use_store: bool = True) -> Any:
     """
     Crea un repositorio nuevo con su propia cache de lecturas.
 
@@ -54,6 +55,14 @@ def build_sheet_repository(use_store: bool = True) -> GoogleSheetRepository:
     Raises:
         ConfigurationError: Cuando falta GOOGLE_SPREADSHEET_ID.
     """
+    if use_store and getattr(
+        settings, "PROJECT_CAPTURES_DATABASE_ENABLED", False
+    ):
+        from apps.portal.services.capture_repository import CaptureRepository
+
+        return CaptureRepository(
+            lambda: build_sheet_repository(use_store=False)
+        )
     spreadsheet_id = settings.GOOGLE_SPREADSHEET_ID
 
     if not spreadsheet_id:

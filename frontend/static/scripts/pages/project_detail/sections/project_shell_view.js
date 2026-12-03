@@ -25,7 +25,6 @@ export const IXS_TABS = [
   ["resumen", "Ejecutivo", ""],
   ["planeacion", "Planeación", "calendar"],
   ["esfuerzo", "Esfuerzo", "chart"],
-  ["recursos", "Recursos", "people"],
   ["riesgos", "Gestión RAID", "warning"],
   ["acciones", "Acciones", "list"],
   ["cliente", "Cliente", "people"],

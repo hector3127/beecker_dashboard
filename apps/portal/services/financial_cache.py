@@ -7,24 +7,29 @@ from typing import Any
 from django.core.cache import cache
 from django.utils import timezone
 
+from apps.portal.services import financial_results
 from apps.portal.services.account_profitability import account_profitability
-from apps.portal.services.executive_period import cache_suffix
+from apps.portal.services.executive_period import bounds, cache_suffix
+from apps.portal.services.financial_sources import (
+    financial_reader as build_sheet_repository,
+)
 from apps.portal.services.monthly_profitability import (
     load_monthly_profitability,
 )
 from apps.portal.services.opportunity_profitability import OPPORTUNITY_VERSION
 from apps.portal.services.revenue import load_revenue
 from apps.portal.services.revenue_costs import (
+    cached_project_cost,
     calculate_project_cost,
     cost_summary,
     empty_aer_projects,
     future_project_month,
     key,
     prepare_cost_context,
+    prepared_cost_scope,
     project_ids,
 )
 from core.exceptions import DashboardError
-from core.sheets.factory import build_sheet_repository
 from core.utils.parallel import map_in_parallel
 from core.utils.source_refresh import force_sources
 
@@ -35,7 +40,7 @@ _WARM_LOCK = threading.Lock()
 def snapshot_key() -> str:
     """Separa el corte financiero de los otros bloques y de otros dias."""
     return (
-        "portal:financial:snapshot:v21:"
+        "portal:financial:snapshot:v28:"
         + timezone.localdate().isoformat()
         + cache_suffix()
     )
@@ -43,7 +48,11 @@ def snapshot_key() -> str:
 
 def cached_financial_snapshot() -> dict[str, Any]:
     """Lee el corte preparado sin llamadas a fuentes externas."""
-    saved = cache.get(snapshot_key()) or {}
+    saved = (
+        financial_results.read_snapshot()
+        if financial_results.enabled()
+        else cache.get(snapshot_key()) or {}
+    )
     if (
         saved.get("accounts", {}).get("accounts") is not None
         and saved["accounts"].get("ranking_version") != 4
@@ -61,6 +70,8 @@ def cached_financial_snapshot() -> dict[str, Any]:
 
 def warm_financial(only_stale: bool = False) -> dict[str, Any]:
     """Agrupa actualizaciones simultaneas sin ocultar el ultimo corte."""
+    if financial_results.enabled():
+        return financial_results.prepare(only_stale=only_stale)
     with _WARM_LOCK:
         if (
             only_stale
@@ -77,6 +88,12 @@ def warm_financial(only_stale: bool = False) -> dict[str, Any]:
 
 
 def _prepare_financial() -> dict[str, Any]:
+    """Retain complete project evidence through preparation and aggregation."""
+    with prepared_cost_scope():
+        return _build_financial_snapshot()
+
+
+def _build_financial_snapshot() -> dict[str, Any]:
     """Prepara ingresos, costos y rentabilidad con dos consultas simultaneas."""
     failures: list[str] = []
     try:
@@ -89,11 +106,12 @@ def _prepare_financial() -> dict[str, Any]:
         def needs_preparation(pid: Any) -> Any:
             if future_project_month(pid) or pid.casefold() in empty_aer:
                 return False
-            saved = cache.get(key(pid))
+            saved = cached_project_cost(pid)
             return (
                 force_sources.get()
                 or not saved
                 or saved.get("financial_grouping_version") != 3
+                or saved.get("entry_metadata_version") != 2
                 or "sprints" not in saved
                 or any("people" not in group for group in saved["sprints"])
             )
@@ -103,7 +121,8 @@ def _prepare_financial() -> dict[str, Any]:
             prepare_cost_context(reader=reader, ids=ids) if pending else None
         )
         logger.info(
-            "Financiera: %s costos reutilizados, %s pendientes",
+            "Financiera %s a %s: %s costos reutilizados, %s por calcular",
+            *bounds(),
             len(ids) - len(pending),
             len(pending),
         )
@@ -116,18 +135,22 @@ def _prepare_financial() -> dict[str, Any]:
             result = calculate_project_cost(pid, context=context)
         except (DashboardError, ValueError) as error:
             message = str(error)
-            cache.set(key(pid) + ":error", message, 300)
+            if financial_results.enabled():
+                financial_results.record_error(pid, message)
+            else:
+                cache.set(key(pid) + ":error", message, 300)
             logger.warning("Financiera %s: %s", pid, message)
             return pid + ": " + message
         if not result["complete"]:
             return pid + ": falta banda o tarifa"
         return ""
 
-    failures.extend(
-        error
-        for error in map_in_parallel(prepare, pending, max_workers=2)
-        if error
+    outcomes = (
+        map(prepare, pending)
+        if financial_results.enabled()
+        else map_in_parallel(prepare, pending, max_workers=2)
     )
+    failures.extend(error for error in outcomes if error)
     costs = cost_summary(ids=ids)
     if not costs["complete"] and not failures:
         failures.append("Costos incompletos")
@@ -148,6 +171,12 @@ def _prepare_financial() -> dict[str, Any]:
         "loaded_at": timezone.localtime().isoformat(),
         "query_errors": failures,
     }
+    if financial_results.enabled():
+        state = financial_results.draft()
+        if state is None:
+            raise ValueError("Run the financial preparation job.")
+        state.snapshot = snapshot
+        return {"ok": not failures, "error": "; ".join(failures)}
     # Un corte parcial es explicito; nunca reemplaza uno completo vigente.
     previous = cached_financial_snapshot()
     if not failures or not previous.get("costs", {}).get("complete"):

@@ -2,12 +2,11 @@
 // Cuenta: resumen de la cuenta, horas por lotes, finanzas y acuerdos.
 import { apiGet } from '#app/data/api-client.js';
 import { readParams } from '#app/data/url-state.js';
-import { averageProgress } from '#app/lib/account-summary.js';
 import { el } from '#app/lib/dom.js';
 import { createAgreements } from '#app/ui/agreements.js';
 import { clearState, showError, showLoading } from '#app/ui/states.js';
 import { openBudget } from './sections/budget.js';
-import { renderGrid, updateAlerts } from './sections/charts.js';
+import { renderGrid, renderAlerts, updateAlerts } from './sections/charts.js';
 import { openBacklog, openNps, openRoc, renderOpportunities } from './sections/details.js';
 import { loadFinance, renderFinance } from './sections/finance.js';
 import { renderKpis, updateConsumption } from './sections/kpis.js';
@@ -54,7 +53,7 @@ async function loadHours(projects, table) {
           project.clockify_pending = false;
           project.clockify_error = failed ? item.error || 'Consumo no disponible' : '';
         }
-        table.setBurn(item.id, failed ? 'No disponible' : `${Number(item.burn).toLocaleString('es-MX')} h`);
+        table.setBurn(item.id, failed ? 'No disponible' : `${Number(item.burn).toLocaleString('es-MX',{maximumFractionDigits:0})} h`);
       }
       updateConsumption(projects);
       updateAlerts(projects);
@@ -73,10 +72,11 @@ function render(data) {
   const detail = createModal();
   const table = renderProjects(projects, projectUrl);
   const opportunities = renderOpportunities(data.opportunities, () => openBacklog(detail, data.opportunities));
-  const summary = { progress: averageProgress(projects), total: projects.length };
+  const summary = { total: projects.length };
   clearState(content);
   content.append(
     renderKpis(data, summary, projects, { roc: () => openRoc(detail, data.roc) }),
+    renderAlerts(),
     renderFinance(costsUrl),
     renderGrid(projects, { budget: () => openBudget(detail, projects), nps: () => openNps(detail, projects) }, opportunities),
     table.section,
@@ -92,7 +92,6 @@ async function load() {
   showLoading(content, 'Consultando la cuenta…');
   try {
     const { data, meta } = await apiGet('screens/cuenta/', { nombre: client });
-    byId('account-cutoff').textContent = meta.cutoff || '';
     if (!data.available) {
       clearState(content);
       content.append(el('div', { class: 'account-card', text: data.error }));

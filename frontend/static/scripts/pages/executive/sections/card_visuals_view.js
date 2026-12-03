@@ -63,7 +63,7 @@ export function monthly(id, months, margin = false) {
     role: "img",
     "aria-label": margin
       ? "Margen mensual con los costos disponibles del periodo seleccionado"
-      : "Facturación mensual del periodo seleccionado",
+      : "Revenue mensual del periodo seleccionado",
   });
   chart.append(
     svg(
@@ -71,7 +71,7 @@ export function monthly(id, months, margin = false) {
       {},
       margin
         ? "Margen mensual del periodo; las ausencias de costos interrumpen la línea."
-        : "Facturación mensual del periodo seleccionado.",
+        : "Revenue mensual del periodo seleccionado.",
     ),
   );
   if (margin) {

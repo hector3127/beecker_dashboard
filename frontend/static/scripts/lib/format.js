@@ -5,12 +5,33 @@
 /** @type {Map<number, Intl.NumberFormat>} */
 const FORMATS = new Map();
 
+/** Abreviaturas de presentación; conserva las claves originales de los datos.
+ * @param {unknown} value
+ */
+export function formatRole(value) {
+  const text = String(value ?? '').trim();
+  const key = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s_-]+/g, '');
+  const labels = new Map([
+    ['dev','DEV'], ['developer','DEV'], ['desarrollador','DEV'],
+    ['arq','ARQ'], ['arquitecto','ARQ'], ['architect','ARQ'],
+    ['qa','QA'], ['tester','QA'], ['testing','QA'],
+    ['ba','BA'], ['businessanalyst','BA'], ['analistadenegocio','BA'],
+    ['sm','SM'], ['scrummaster','SM'], ['roc','ROC'],
+    ['dm','DM'], ['deliverymanager','DM'],
+  ]);
+  return labels.get(key) || text || '—';
+}
+
+const wholeNumberView = () => typeof location !== 'undefined'
+  && /^\/(?:operativa(?:\/|$)|proyectos\/|capacidad-instalada(?:\/|$))/.test(location.pathname);
+
 /**
  * 1284.5 -> "1,284.5"; 12 -> "12". Agrupa miles y recorta decimales.
  * @param {number} value
  * @param {number} [maxDecimals]
  */
 export function formatNumber(value, maxDecimals = 2) {
+  if (wholeNumberView()) maxDecimals = 0;
   let format = FORMATS.get(maxDecimals);
   if (!format) {
     format = new Intl.NumberFormat('es-MX', { maximumFractionDigits: maxDecimals });
@@ -42,8 +63,8 @@ export const plain = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const PENDING = 'Pendiente';
 
 /**
- * Cifra compacta sin simbolo: 1500 -> "1K", 2.5e6 -> "2.5M", 1.2e9 -> "1.2B".
- * Trunca (no redondea) como el resto del portal; un dato faltante es "Pendiente", nunca cero.
+ * Importe en miles sin simbolo: 1e6 -> "1,000 k", 500000 -> "500 k".
+ * Redondea la presentación sin alterar el valor; un dato faltante es "Pendiente", nunca cero.
  * @param {number | string | null | undefined} value
  */
 export function formatCompact(value) {
@@ -54,16 +75,13 @@ export function formatCompact(value) {
     value = Number(decimal);
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return PENDING;
-  const size = Math.abs(value);
-  const unit = size >= 1e9 ? 1e9 : size >= 1e6 ? 1e6 : size >= 1e3 ? 1e3 : 1;
-  const suffix = { 1e9: 'B', 1e6: 'M', 1e3: 'K', 1: '' }[unit];
-  const precision = unit >= 1e6 ? 100 : 1;
-  const shown = Math.trunc((value / unit) * precision) / precision;
-  return shown.toLocaleString('en-US', { maximumFractionDigits: unit >= 1e6 ? 2 : 0 }) + suffix;
+  const unit = Math.abs(value) >= 1000 ? 1000 : 1;
+  const rounded = Math.sign(value) * Math.floor(Math.abs(value / unit) + 0.5);
+  return rounded.toLocaleString('en-US', {maximumFractionDigits:0}) + (unit === 1000 ? ' k' : '');
 }
 
 /**
- * Dolares compactos: 1500 -> "$1K"; negativos "-$1K"; faltante "Pendiente".
+ * Dolares en miles: 1e6 -> "$1,000 k"; negativos "-$1,000 k"; faltante "Pendiente".
  * @param {number | string | null | undefined} value
  */
 export function formatMoney(value) {
@@ -78,7 +96,7 @@ export function formatMoney(value) {
  * @param {string} [unit] "%" o " pp".
  * @param {number} [digits]
  */
-export function formatPercent(value, unit = '%', digits = 2) {
+export function formatPercent(value, unit = '%', digits = 0) {
   if (value === null || value === undefined || !Number.isFinite(value)) return PENDING;
-  return `${value.toFixed(digits)}${unit}`;
+  return `${value.toFixed(wholeNumberView() ? 0 : digits)}${unit}`;
 }

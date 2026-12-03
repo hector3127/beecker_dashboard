@@ -1,15 +1,19 @@
 // @ts-check
 import { mountHistoryReference } from "./history_reference.js";
-import { mountReference } from "./reference.js";
+import { mountReference } from "./reference.js?v=20261126-totals";
 import { badge } from "./main_view.js";
 import { apiSend } from "#app/data/api-client.js";
 import { el } from "#app/lib/dom.js";
 import { mountHistory } from "../eva/history.js";
-import { fmt, etc, advance, averageCost } from "./model.js";
+import { fmt, etc, advance, averageCost } from "./model.js?v=20261123-review";
 import { watchLoadingMessages } from "#app/ui/portal-loading.js";
 
 watchLoadingMessages();
 mountReference();
+document.querySelector('a[href="#eva3-renewals"]')?.addEventListener('click', () => {
+  const details = document.querySelector('#eva3-renewals details');
+  if (details) details.open = true;
+});
 
 async function fillActive() {
   const rows = [...document.querySelectorAll("tr[data-project]")];

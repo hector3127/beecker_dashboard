@@ -4,17 +4,26 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.core.cache import cache
 from django.utils import timezone
 
 from apps.portal.services.executive_period import bounds, contains
+from apps.portal.services.financial_identity import cost_identity
+from apps.portal.services.financial_service_classification import (
+    operational_service,
+    travel_reimbursement,
+)
+from apps.portal.services.financial_sources import (
+    financial_reader as build_sheet_repository,
+)
 from apps.portal.services.revenue import INVOICE_STATUSES, REVENUE_STATUSES
-from apps.portal.services.revenue_costs import cached_project_cost, key
-from core.sheets.factory import build_sheet_repository
+from apps.portal.services.revenue_costs import (
+    cached_project_cost,
+    project_cost_error,
+)
 from core.utils.dates import to_datetime
 from core.utils.text import normalize_name
 
-OPPORTUNITY_VERSION = 9
+OPPORTUNITY_VERSION = 14
 # Revenue operado usa la fecha G como fecha del servicio mientras Finanzas no
 # confirme que lo es; el valor viaja en el contrato para poder mostrarlo.
 OPERATED_STATUS = "assumed_service_date_g"
@@ -42,16 +51,20 @@ def sold_percent(value: Any, *, fractional: bool = False) -> Any:
     return float(result if "%" in text or abs(result) > 1 else result * 100)
 
 
-def excluded_service(value: Any) -> Any:
+def excluded_service(
+    value: Any, project: Any = "", opportunity: Any = ""
+) -> Any:
     """Indica si el servicio queda fuera del margen por oportunidad."""
-    name = normalize_name(str(value or ""))
-    return any(
+    name = normalize_name(operational_service(value, project, opportunity))
+    return travel_reimbursement(project) or any(
         token in name
         for token in ("licens", "licenc", "saas", "specialized", "especializ")
     )
 
 
-def build_opportunities(reader: Any = None) -> Any:
+def build_opportunities(
+    reader: Any = None, *, include_entries: bool = False
+) -> Any:
     """Arma el margen vendido y real de cada oportunidad."""
     reader = reader or build_sheet_repository()
     source = reader.read_values("DataRevenue")
@@ -62,7 +75,7 @@ def build_opportunities(reader: Any = None) -> Any:
         if (
             len(row) < 8
             or str(row[0]).strip().casefold() not in REVENUE_STATUSES
-            or excluded_service(row[3])
+            or excluded_service(row[3], row[4], row[2])
             or not contains(to_datetime(row[6]))
             or any(
                 str(cell).strip().casefold()
@@ -77,6 +90,12 @@ def build_opportunities(reader: Any = None) -> Any:
             bookings[
                 (normalize_name(str(row[1] or "")), normalize_name(name))
             ] += amount
+    from apps.portal.services.opportunity_cost_scope import (
+        month_owners,
+        opportunity_scope,
+    )
+
+    ownership = month_owners(source)
     today = timezone.localdate()
     groups: dict[Any, Any] = {}
     # Ownership is checked against the entire source: a shared project must not
@@ -99,12 +118,12 @@ def build_opportunities(reader: Any = None) -> Any:
             and pid
             and amount
             and contains(moment)
-            and not excluded_service(row[3])
+            and not excluded_service(row[3], row[4], row[2])
         ):
             owner = (normalize_name(account), normalize_name(opportunity))
-            period_owners[pid.casefold()].add(owner)
+            period_owners[cost_identity(pid)].add(owner)
             if moment and moment.date() <= timezone.localdate():
-                owners[pid.casefold()].add(owner)
+                owners[cost_identity(pid)].add(owner)
     for pid, candidates in period_owners.items():
         if not owners[pid]:
             owners[pid] = candidates
@@ -115,7 +134,11 @@ def build_opportunities(reader: Any = None) -> Any:
         ):
             continue
         moment = to_datetime(row[6])
-        if moment is None or excluded_service(row[3]) or not contains(moment):
+        if (
+            moment is None
+            or excluded_service(row[3], row[4], row[2])
+            or not contains(moment)
+        ):
             continue
         if any(
             str(c).strip().casefold()
@@ -169,7 +192,7 @@ def build_opportunities(reader: Any = None) -> Any:
             item["project_revenue"][pid] += amount
         else:
             item["issues"].append("Fila sin Project ID")
-        item["services"].add(str(row[3]))
+        item["services"].add(operational_service(row[3], row[4], row[2]))
         # DataRevenue se lee con UNFORMATTED_VALUE: 1.265 equivale a
         # 126.5%, igual que 0.6 equivale a 60%; no inferir por magnitud.
         margin = sold_percent(row[8] if len(row) > 8 else None, fractional=True)
@@ -190,46 +213,71 @@ def build_opportunities(reader: Any = None) -> Any:
         partial = False
         for pid in sorted(item["ids"], key=str.casefold):
             project_issues = []
-            shared = len(owners[pid.casefold()]) > 1 or bool(
-                owners[pid.casefold()]
-                and identity not in owners[pid.casefold()]
+            shared = len(owners[cost_identity(pid)]) > 1 or bool(
+                owners[cost_identity(pid)]
+                and identity not in owners[cost_identity(pid)]
             )
-            saved = cached_project_cost(pid)
+            from apps.portal.services.roc_allocation import (
+                account_scope,
+                country,
+            )
+
+            saved = account_scope(
+                cached_project_cost(pid), pid, item["account"], reader
+            )
+            if saved and saved.get("roc_market"):
+                candidates = {
+                    owner
+                    for owner in owners[cost_identity(pid)]
+                    if country(owner[0]) == saved["roc_market"]
+                }
+                shared = len(candidates) > 1
+            account_saved = saved
+            saved, allocation = opportunity_scope(
+                saved, pid, item["account"], item["name"], ownership
+            )
+            shared = bool(allocation["overlap_months"])
             if shared:
                 project_issues.append(
-                    "Referencia parcial: costo total del ID compartido; "
-                    "no es exclusivo de esta oportunidad ni debe sumarse "
-                    "entre oportunidades"
+                    "ID compartido: meses superpuestos en DataRevenue G: "
+                    + ", ".join(allocation["overlap_months"])
+                    + ". Horas pendientes de asignación; no se repiten."
                 )
             if not saved:
                 project_issues.append(
                     "Costo pendiente: "
-                    + str(
-                        cache.get(key(pid) + ":error") or "sin corte disponible"
-                    )
+                    + str(project_cost_error(pid) or "sin corte disponible")
                 )
             elif not saved.get("complete"):
                 project_issues.append(
                     "Costo parcial: faltan bandas, tarifas o registros"
                 )
+            if saved and saved.get("allocation_pending_entries"):
+                project_issues.append(saved["allocation_note"])
             if saved:
                 entries.update(saved.get("entries", {}))
-                account_cost["entries"].update(saved.get("entries", {}))
+                account_cost["entries"].update(account_saved.get("entries", {}))
                 account_cost["available"] |= bool(
-                    saved.get("entries") or saved.get("complete")
+                    account_saved.get("entries")
+                    or account_saved.get("complete")
                 )
             # Un ID compartido dentro de la cuenta cuenta una sola vez.
             # Si abarca varias cuentas sigue siendo una referencia parcial.
-            account_cost["partial"] |= (
-                not bool(saved and saved.get("complete"))
-                or len({owner[0] for owner in owners[pid.casefold()]}) > 1
+            account_cost["partial"] |= not bool(
+                account_saved and account_saved.get("complete")
+            ) or (
+                len({owner[0] for owner in owners[cost_identity(pid)]}) > 1
+                and not saved.get("roc_market")
             )
             partial = partial or bool(project_issues)
             project_revenue = float(item["project_revenue"][pid])
+            allocation_pending = (
+                bool(saved and saved.get("allocation_pending")) or shared
+            )
             project_cost = saved.get("cost") if saved else None
             project_profit = (
                 round(project_revenue - project_cost, 2)
-                if project_cost is not None
+                if project_cost is not None and not allocation_pending
                 else None
             )
             project_margin = (
@@ -246,7 +294,12 @@ def build_opportunities(reader: Any = None) -> Any:
                     "margin": project_margin,
                     "partial": bool(project_issues),
                     "shared": shared,
-                    "cost": saved.get("cost") if saved else None,
+                    "allocation_pending": allocation_pending,
+                    "scope_months": allocation["exclusive_months"]
+                    if allocation["applied"]
+                    else [],
+                    "overlap_months": allocation["overlap_months"],
+                    "cost": project_cost,
                     "issues": project_issues,
                     "included_ids": saved.get("included_ids", [])
                     if saved
@@ -278,7 +331,12 @@ def build_opportunities(reader: Any = None) -> Any:
         revenue = float(item["revenue"])
         actual = (
             round((revenue - cost) / revenue * 100, 2)
-            if revenue and cost is not None
+            if revenue
+            and cost is not None
+            and not any(
+                p.get("allocation_pending", p["shared"])
+                for p in item["projects"]
+            )
             else None
         )
         result.append(
@@ -297,11 +355,10 @@ def build_opportunities(reader: Any = None) -> Any:
                 "collected": round(float(item["collected"]), 2),
                 "cost": cost,
                 "allocation_pending": any(
-                    p.get("shared") for p in item["projects"]
+                    p.get("allocation_pending", p.get("shared"))
+                    for p in item["projects"]
                 ),
-                "available_project_cost": round(
-                    sum(p["cost"] or 0 for p in item["projects"]), 2
-                ),
+                "available_project_cost": round(sum(entries.values()), 2),
                 "sold_margin": sold,
                 "actual_margin": actual,
                 "deviation_pp": round(actual - sold, 2)
@@ -314,8 +371,72 @@ def build_opportunities(reader: Any = None) -> Any:
                 "ids": sorted(item["ids"]),
             }
         )
+    from django.conf import settings
+
+    from apps.portal.services.cost_project_inventory import inventory
+    from apps.portal.services.investment_accounts import is_investment
+
+    has_inventory = settings.CLOCKIFY_STORE_ENABLED or any(
+        reader.sheet_exists(name)
+        for name in ("MPB", "Proyectos", "Historico_Proyectos", "ROC")
+    )
+    extra_projects = inventory(reader).values() if has_inventory else []
+    declared_services: dict[str, set[str]] = defaultdict(set)
+    for row in source[1:]:
+        if len(row) >= 8 and contains(to_datetime(row[6])):
+            declared_services[cost_identity(str(row[4] or ""))].add(str(row[3]))
+    revenue_project_ids = {
+        cost_identity(str(row[4] or "")) for row in source[1:] if len(row) > 4
+    }
+    for project in extra_projects:
+        services = declared_services.get(
+            cost_identity(project["id"])
+        ) or project.get("services", set())
+        if all(
+            excluded_service(service, project["id"])
+            for service in services or {""}
+        ):
+            continue
+        saved = cached_project_cost(project["id"])
+        for name in project["accounts"]:
+            if not is_investment(project["id"]) and any(
+                normalize_name(r["account"]) == normalize_name(name)
+                and project["id"].casefold()
+                in {pid.casefold() for pid in r["ids"]}
+                for r in result
+            ):
+                continue
+            target = next(
+                (
+                    state
+                    for account, state in account_costs.items()
+                    if normalize_name(account) == normalize_name(name)
+                ),
+                None,
+            )
+            if target is not None:
+                if (
+                    saved
+                    and saved.get("cost", 0)
+                    and not is_investment(project["id"])
+                    and cost_identity(project["id"]) not in revenue_project_ids
+                ):
+                    target.setdefault("revenue_unlinked_projects", set()).add(
+                        project["id"]
+                    )
+                if is_investment(project["id"]):
+                    target.setdefault("investment_entries", {}).update(
+                        saved.get("entries", {}) if saved else {}
+                    )
+                if saved and not project["id"].upper().startswith("ROC."):
+                    target["entries"].update(saved.get("entries", {}))
+                    target["available"] = True
+                if not saved or not saved.get("complete"):
+                    target["partial"] = True
     return {
-        "accounts": account_totals(result, account_costs),
+        "accounts": account_totals(
+            result, account_costs, include_entries=include_entries
+        ),
         "opportunities": sorted(
             result,
             key=lambda r: (r["account"].casefold(), r["name"].casefold()),
@@ -323,11 +444,16 @@ def build_opportunities(reader: Any = None) -> Any:
         "start": bounds()[0].isoformat(),
         "end": bounds()[1].isoformat(),
         "version": OPPORTUNITY_VERSION,
-        "excluded": "Licencias, SaaS y servicios especializados",
+        "excluded": (
+            "Licencias, SaaS, servicios especializados sin excepción operativa "
+            "y viáticos"
+        ),
     }
 
 
-def account_totals(rows: list[Any], costs: dict[str, Any]) -> list[Any]:
+def account_totals(
+    rows: list[Any], costs: dict[str, Any], *, include_entries: bool = False
+) -> list[Any]:
     """Totales por cuenta; costo deduplicado y margen vendido ponderado."""
     groups: dict[str, list[Any]] = defaultdict(list)
     for row in rows:
@@ -383,19 +509,61 @@ def account_totals(rows: list[Any], costs: dict[str, Any]) -> list[Any]:
                 "collected": total("collected"),
                 "cost": cost,
                 "cost_partial": state["partial"],
+                "revenue_partial": bool(state.get("revenue_unlinked_projects")),
+                "revenue_unlinked_projects": sorted(
+                    state.get("revenue_unlinked_projects", ())
+                ),
+                "investment_cost": round(
+                    sum(state.get("investment_entries", {}).values()), 2
+                ),
+                "cost_without_investment": round(
+                    cost - sum(state.get("investment_entries", {}).values()), 2
+                )
+                if cost is not None
+                else None,
+                "margin_without_investment": round(
+                    (
+                        revenue
+                        - cost
+                        + sum(state.get("investment_entries", {}).values())
+                    )
+                    / revenue
+                    * 100,
+                    2,
+                )
+                if revenue and cost is not None
+                else None,
                 "sold_margin": sold,
                 "sold_partial": sold_partial,
                 "actual_margin": actual,
                 "deviation_pp": round(actual - sold, 2)
                 if actual is not None and sold is not None
                 else None,
-                "partial": bool(state["partial"] or sold_partial),
+                "partial": bool(
+                    state["partial"]
+                    or sold_partial
+                    or state.get("revenue_unlinked_projects")
+                ),
                 "sold_source_warning": any(
                     r["sold_margin"] is not None and r["sold_margin"] > 100
                     for r in items
                 ),
             }
         )
+    if include_entries:
+        # Internal report consolidation only; default API payload is unchanged.
+        for row in result:
+            state = costs[row["account"]]
+            row["_entries"] = (
+                dict(state["entries"]) if state["available"] else None
+            )
+            row["_ids"] = sorted(
+                {
+                    pid
+                    for item in groups[row["account"]]
+                    for pid in item.get("ids", [])
+                }
+            )
     return sorted(result, key=lambda r: r["account"].casefold())
 
 

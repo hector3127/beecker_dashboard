@@ -1,10 +1,12 @@
 {% extends 'layouts/app.html' %}
 {% load static %}
 {% block title %}Horas por mes · {{ client }}{% endblock %}
+{% block body_class %}account-hours-body{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/account_hours.css' %}">{% endblock %}
 {% block content %}
+<div class="hours-page">
 <div class="hours-toolbar"><a class="btn btn-ghost" data-portal-back href="{{ back_url }}">← Regresar a {{ back_label }}</a><a class="btn btn-ghost" id="hours-download" hidden>Descargar CSV para Excel</a></div>
-<header class="hours-heading"><h1>Horas por mes</h1><p>{{ client }} · consumo registrado por proyecto</p></header>
+<header class="hours-heading"><div><h1>Horas por mes</h1><span class="hours-client">{{ client }}</span></div></header>
 <form id="hours-filters" class="hours-filters" data-client="{{ client }}" data-year="{{ year }}" data-today="{{ today }}" data-project-url="{% url 'portal:proyecto_detalle' 'PROJECT_ID' %}">
 <label>Periodo<select id="hours-period"><option value="anio">Año completo</option><option value="rango">Rango de fechas</option></select></label>
 <label id="hours-year-field">Año<input name="anio" id="hours-year" type="number" min="2000" max="{{ year }}" value="{{ year }}" required></label>
@@ -15,10 +17,11 @@
 <div id="hours-status" role="status" aria-live="polite"></div>
 <section id="hours-content" aria-label="Reporte mensual de horas" hidden>
 <div id="hours-summary" class="hours-summary"></div>
-<section class="card hours-report"><h2>Consumo mensual por proyecto</h2><p class="note">Horas facturables y no facturables por fecha de trabajo, incluidos proyectos sin ingresos. Los sprints agrupados se muestran bajo su proyecto principal, igual que en costos. El mes actual se muestra con corte parcial. Pendiente significa que falta un vínculo o una sincronización; no equivale a cero.</p>
+<section class="card hours-report"><header class="hours-report-heading"><h2>Consumo mensual por proyecto</h2><details class="hours-help"><summary>Cómo leer el reporte</summary><div><p>Horas facturables y no facturables por fecha de trabajo, incluidos proyectos sin ingresos. Los sprints agrupados se muestran bajo su proyecto principal, igual que en costos.</p><p><strong>* Parcial:</strong> suma de horas conocidas. El mes actual se muestra al corte disponible.</p><p><strong>Pendiente:</strong> falta un vínculo o una sincronización; no equivale a cero. Las cifras se redondean sólo en pantalla; el CSV conserva la precisión.</p></div></details></header>
 <div class="hours-scroll" tabindex="0" role="region" aria-label="Tabla de horas; desplaza horizontalmente para ver los meses"><table id="hours-table"></table></div>
 <p id="hours-count" class="note"></p></section>
 <p id="hours-source" class="note"></p>
 </section>
+</div>
 {% endblock %}
 {% block scripts %}<script type="module" src="{% static 'app/scripts/pages/account_hours/main.js' %}"></script>{% endblock %}

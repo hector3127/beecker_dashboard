@@ -14,7 +14,7 @@ function field(key, label, type, value, options) {
   if (opts.length) {
     const valid = opts.some((x) => String(x) === text);
     const select = el("select", { "data-raid-key": key }, el("option", { value: "", text: text && !valid ? "Elige un valor válido de Azure" : "Sin especificar" }), ...opts.map((x) => el("option", { value: String(x), selected: String(x) === text || null, text: String(x) })));
-    const hint = text && !valid ? [el("small", { text: `Claude sugirió «${text}»; elige una opción real de Azure.` })] : [];
+    const hint = text && !valid ? [el("small", { text: `Gemini sugirió «${text}»; elige una opción real de Azure.` })] : [];
     if (hint[0]) hint[0].style.color = "#c47e12";
     return el("label", {}, label, select, ...hint);
   }
@@ -78,7 +78,7 @@ export function createModal(tipo, project, h) {
     { id: "ixs-raid-ai-intro" },
     el("p", { text: `${copy.intro} Podrás editar todo antes de publicarlo en Azure DevOps.` }),
     el("label", {}, `Describe el ${copy.noun} con tus palabras`, free),
-    el("p", { class: "ixs-raid-muted", id: "ixs-raid-api-state", text: "Verificando conexión con Claude…" }),
+    el("p", { class: "ixs-raid-muted", id: "ixs-raid-api-state", text: "Verificando conexión con Gemini…" }),
     el(
       "details",
       { class: "ixs-raid-prompt" },

@@ -12,7 +12,9 @@ from apps.daily.services.claude_assist import ClaudeSettings
 from apps.daily.services.ixs_drive import DriveContext, GoogleDriveFolders
 from apps.daily.services.ixs_functions import fill_args
 from apps.daily.services.ixs_store import IxsStore, run_safely
-from core.integrations.claude_client import DEFAULT_MODEL, ClaudeClient
+from apps.portal.services.service_results import service_store
+from core.integrations.ai_factory import api_key as ai_api_key
+from core.integrations.ai_factory import build_ai_client, configured_model
 from core.rpc.registry import register_rpc
 from core.sheets.client import build_drive_service
 from core.sheets.factory import build_sheet_repository, get_credentials
@@ -26,21 +28,26 @@ JsonObject = dict[str, Any]
 
 
 def build_claude() -> ClaudeSettings:
-    """API key y modelo del .env, prompts en la cache de Django."""
-    api_key = settings.ANTHROPIC_API_KEY
+    """Proveedor configurado y prompts persistidos en modo base de datos."""
+    api_key = ai_api_key()
 
     return ClaudeSettings(
         api_key=api_key,
-        model=settings.CLAUDE_MODEL or DEFAULT_MODEL,
-        store=cache,
-        build_client=lambda: ClaudeClient(api_key),
+        model=configured_model(),
+        store=service_store("project_ai", cache),
+        build_client=build_ai_client,
         now=timezone.now(),
     )
 
 
 def build_ixs_store() -> IxsStore:
     """Hojas de la vista IXS con la hora actual."""
-    repository = build_sheet_repository()
+    from apps.portal.services.ai_sheet_sources import build_ai_repository
+    from apps.portal.services.operational_results import enabled
+
+    repository = (
+        build_ai_repository() if enabled() else build_sheet_repository()
+    )
 
     return IxsStore(reader=repository, writer=repository, now=timezone.now())
 

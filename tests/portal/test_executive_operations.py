@@ -83,7 +83,9 @@ def test_operations_weighted_totals_and_negative_etc():
             and result["partial"]
         )
         assert result["pending_ids"] == ["P2"]
-        assert result["investment_commercial"] is None
+        assert result["investment_commercial"] == 20
+        assert result["investment_operational"] == 150
+        assert result["investment_partial"] is True
 
 
 def test_population_excludes_azure_scopes_outside_period(monkeypatch):

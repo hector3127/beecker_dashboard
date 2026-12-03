@@ -1,5 +1,5 @@
 import { resourcesModel } from "./aer_resources_model.js";
-import { renderResources, openEvaluation } from "./aer_resources_view.js";
+import { renderResources, openEvaluation } from "./aer_resources_view.js?v=20261127-aer-refresh";
 
 const fields = {
   Recurso: "rec",

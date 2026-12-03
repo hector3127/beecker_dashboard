@@ -1,5 +1,7 @@
-import { bindAudit } from '../billability_specialty/audit.js';
-import { mountReference } from "./reference.js";
+import { bindExclusiveRoc } from '#app/ui/role-picker.js';
+bindExclusiveRoc();
+import { bindAudit } from '../billability_specialty/audit.js?v=20261123-review';
+import { mountReference } from "./reference.js?v=20261123-review";
 // @ts-check
 import { bindPeriodPicker } from '#app/ui/period-picker.js';
 

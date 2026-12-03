@@ -14,20 +14,12 @@ import {
   renderCards,
   renderFilter,
   renderTable,
-  renderTabs,
-} from "./sections/summary.js?v=20261111-range";
+} from "./sections/summary.js?v=20261122-no-area";
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const content = byId("kpis-content");
 const notice = byId("kpis-notice");
-const urls = {
-  facturabilidad: content.dataset.facturabilidad || "",
-  especialidad: content.dataset.especialidad || "",
-  recurso: content.dataset.recurso || "",
-  kpis: content.dataset.kpis || "",
-  area: content.dataset.area || "",
-};
 const managerUrl = content.dataset.managerUrl || "";
 
 /** Los filtros de periodo de la URL. */
@@ -74,7 +66,7 @@ function chartCard(data) {
 
 /** @param {any} data */
 function render(data) {
-  const { history, picker } = data;
+  const { history } = data;
   const lastMonth =
     data.filters.history_year === Number(data.filters.month.slice(0, 4))
       ? Number(data.filters.month.slice(5))
@@ -108,7 +100,6 @@ function render(data) {
   });
   clearState(content);
   content.append(
-    renderTabs(urls, picker.query),
     ...renderFilter(data),
     renderCards(summary),
     el("section", { class: "two" }, monthlyHistory, chartCard(data)),

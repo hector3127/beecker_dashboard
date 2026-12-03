@@ -310,8 +310,15 @@ def build_resources(
     roles, today = scope
     names: dict[str, tuple[str, str]] = {}
     by_month: list[tuple[float, dict[str, float], dict[str, float]]] = []
+    monthly_departures = []
 
     for month, gse in months:
+        monthly_departures.append(
+            {
+                normalize_capacity_text(name)
+                for name in gse.get("plantillaBajas", [])
+            }
+        )
         billed: dict[str, float] = {}
 
         for area in _areas(gse, roles):
@@ -363,12 +370,12 @@ def build_resources(
             percents=(
                 percents := tuple(
                     _percent(billed[key], estimates.get(key, hours))
-                    if key in billed
+                    if key in billed and key not in monthly_departures[index]
                     else None
-                    for hours, billed, estimates in by_month
+                    for index, (hours, billed, estimates) in enumerate(by_month)
                 )
             ),
-            average=average(percents),
+            average=None if key in bajas else average(percents),
             inactive=key in bajas,
             roster_status=(
                 "baja"
@@ -381,7 +388,12 @@ def build_resources(
         for key, (name, role) in names.items()
     ]
 
-    return tuple(sorted(rows, key=lambda row: (row.role, row.name)))
+    return tuple(
+        sorted(
+            rows,
+            key=lambda row: (row.average is None, row.average or 0, row.name),
+        )
+    )
 
 
 def combine_months(

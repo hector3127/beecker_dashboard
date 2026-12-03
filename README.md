@@ -560,8 +560,9 @@ Agrupados en estándar, terceros y locales, siempre absolutos
 | `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID` | Horas reales desde Clockify. |
 | `AZURE_DEVOPS_ORGANIZATION`, `AZURE_DEVOPS_PAT` | Riesgos y work items de Azure DevOps. El panel Daily crea riesgos y comentarios: el PAT necesita "Work Items > Read & Write". |
 | `AZURE_DEVOPS_PROJECT` | Team Project inicial del panel Daily. |
-| `ANTHROPIC_API_KEY` | API key de Claude para las sugerencias de RAID y la IA IXS. Solo se configura aqui; el panel muestra sus ultimos 4 caracteres. |
-| `CLAUDE_MODEL` | Modelo de Claude (vacio: `claude-haiku-4-5-20251001`, el del original). |
+| `GEMINI_API_KEY` | Clave Gemini del servidor para los asistentes AER/IXS y RAID. El panel nunca guarda la clave. |
+| `GEMINI_MODEL` | Modelo Gemini configurable (predeterminado: `gemini-3.8-flash`). |
+| `DASHBOARD_AI_BACKEND` | `gemini` para ejecucion independiente; `genesis` delega en `ai_hub.llm` dentro de Genesis. |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Cliente OAuth tipo "Aplicacion web" para que cada usuario inicie sesion con Google y responda en Gmail (Extension de proyecto). Redireccion autorizada: `http://127.0.0.1:8000/gmail/oauth/callback/`. |
 | `GOOGLE_OAUTH_ALLOWED_DOMAINS` | Dominios de correo que pueden conectarse, separados por coma (por ejemplo `beecker.ai`). Vacio: cualquiera. |
 | `GOOGLE_OAUTH_REDIRECT_URI` | Solo si la direccion de regreso no se puede deducir de la peticion. |
@@ -604,7 +605,7 @@ Diferencias intencionales con el Apps Script:
    registra en el log y la respuesta no cambia (el original tambien
    ignoraba los errores al guardar BL).
 9. `guardarApiKeyClaude` no guarda la key: responde que se configura en
-   `ANTHROPIC_API_KEY` del `.env`, para no guardar secretos desde el
+   `GEMINI_API_KEY` del `.env`, para no guardar secretos desde el
    navegador.
 10. Los prompts personalizados de Claude se guardan en la cache de Django
     (carpeta `.cache`, sin expiracion) y son los mismos para todos los
@@ -626,7 +627,7 @@ Diferencias intencionales con el Apps Script:
     ni `HORA_LABORAL_FIN`, asi que esas funciones siempre fallaban. Se usa
     la hoja `Areas_Reglas` (`Area`, `Regla_Texto`) y horario de 8 a 18 h.
     La hora se toma en hora local del reporte; el original usaba
-    `getUTCHours`. La regla por area con Claude usa `CLAUDE_MODEL` y,
+    `getUTCHours`. La regla por area con Claude usa `GEMINI_MODEL` y,
     como en el original, `obtenerRegistrosMalRegistrados` no la llama.
 16. `guardarApiKeyClockify` y `guardarWorkspaceClockify` no guardan nada:
     responden que la conexion se cambia en `CLOCKIFY_API_KEY` y
@@ -658,7 +659,7 @@ Diferencias intencionales con el Apps Script:
     describe como "global (.env)".
 22. IA AER: las respuestas de Claude se guardan en la cache de Django y
     se comparten entre usuarios (el original usaba la cache de cada
-    usuario); el modelo sale de `CLAUDE_MODEL`. La carpeta de minutas se
+    usuario); el modelo sale de `GEMINI_MODEL`. La carpeta de minutas se
     lee con la cuenta de servicio (hay que compartirla con su correo) y no
     usa el resourcekey de la URL. Las fechas de las hojas AER_IA_* se
     regresan como `yyyy-MM-dd` o `yyyy-MM-dd HH:mm:ss`, igual que se
@@ -779,3 +780,12 @@ mypy .
 - `tests/portal`: fuente de solo lectura, resúmenes, decisiones, filtros,
   periodo, carga con cache, cuentas y las vistas.
 - `tests/test_api.py`: integración con Django (portal y endpoint RPC).
+
+### IA vigente: Gemini
+
+Desde el 30/11/2026 todas las generaciones usan Gemini mediante una fabrica
+central. Los nombres RPC historicos que contienen Claude se conservan por
+compatibilidad; no llaman a Anthropic. Configuracion local, adaptador Genesis,
+paridad y pendientes de habilitacion en
+[IA con Gemini](docs/ia-gemini-20261130.md). No se modifican los analisis
+historicos ya guardados.

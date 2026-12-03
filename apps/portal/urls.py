@@ -2,7 +2,8 @@
 
 from django.urls import path
 
-from apps.portal import pages, views
+from apps.portal import pages, roc_capacity, views
+from apps.portal.profitability_pages import legacy_profitability, profitability
 
 """BKD.120.011 - Rutas del portal
 Ejecutiva en la raiz, Operativa y Comercial. Capacidad instalada,
@@ -12,6 +13,30 @@ proyectos y Facturabilidad por area tienen sus propias paginas del portal.
 app_name = "portal"
 
 urlpatterns = [
+    path("operativa/cuentas/", profitability, name="profitability"),
+    path(
+        "operativa/cuentas/estado/",
+        profitability,
+        {"level": "account"},
+        name="profitability_account",
+    ),
+    path(
+        "operativa/cuentas/proyecto/",
+        profitability,
+        {"level": "project"},
+        name="profitability_project",
+    ),
+    path("rentabilidad/", legacy_profitability),
+    path("rentabilidad/cuenta/", legacy_profitability, {"level": "account"}),
+    path("rentabilidad/proyecto/", legacy_profitability, {"level": "project"}),
+    path(
+        "finanzas/grupo/<int:group_id>/",
+        pages.financial_group,
+        name="financial_group",
+    ),
+    path(
+        "operativa/capacidad-roc/", roc_capacity.capacity, name="capacidad_roc"
+    ),
     path("guia-de-interfaz/", pages.guia, name="guia_interfaz"),
     path(
         "ejecutiva/oportunidades/",

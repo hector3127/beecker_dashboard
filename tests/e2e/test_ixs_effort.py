@@ -218,8 +218,10 @@ def test_records_errors_keep_other_sections(
         "Consultando Clockify…"
     )
     expect(portal.locator("#ixs-registros-card .ixs-empty")).to_be_visible()
-    expect(portal.locator(".ixs-effort-kpis6")).to_contain_text("49.86 h")
-    expect(portal.locator("#ixs-tasks-effort")).to_contain_text("Desarrollo")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("50 h")
+    expect(portal.locator("#ixs-tasks-effort")).to_contain_text(
+        "Inversión operativa"
+    )
 
 
 def test_invalid_dates_preserve_applied_range(portal, effort, fixed_day):
@@ -313,10 +315,7 @@ def test_reference_effort_chart_uses_project_hours_and_mobile_contains_tables(
     portal, effort, fixed_day
 ):
     open_effort(portal)
-    expect(portal.locator(".ixs-effort-overview > .ixs-card")).to_have_count(3)
-    expect(
-        portal.locator(".ixs-effort-overview > .ixs-effort-quick")
-    ).to_be_visible()
+    expect(portal.locator(".ixs-effort-overview,.ixs-effort-quick")).to_have_count(0)
     chart = portal.get_by_role(
         "img", name="Horas registradas por mes", exact=True
     )
@@ -335,3 +334,151 @@ def test_reference_effort_chart_uses_project_hours_and_mobile_contains_tables(
     )
     portal.set_viewport_size({"width": 390, "height": 844})
     assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+@pytest.mark.parametrize("width", [1450, 1000, 768, 390])
+def test_effort_budget_resource_comparison_and_responsive_layout(
+    portal, effort, fixed_day, width
+):
+    data, result, _ = effort
+    description = (
+        "Gestión de actividades y validación de cambios del proyecto "
+        "AMK.004_CR con el equipo de trabajo y seguimiento de pendientes."
+    )
+    result["registros"][18]["descripcion"] = description
+    data["suspensiones"] = [
+        {"fechaInicio": "2026-07-15", "fechaFin": "2026-08-03"}
+    ]
+    portal.set_viewport_size({"width": width, "height": 1000})
+    open_effort(portal)
+    cards = portal.locator(".ixs-effort-kpis6 .ixs-kpi")
+    expect(cards).to_have_count(3)
+    expect(cards.nth(0)).to_contain_text("Presupuesto del proyecto")
+    expect(cards.nth(0).locator(".value")).to_have_text("100 h")
+    expect(cards.nth(1).locator(".value")).to_have_text("42.75 h")
+    expect(cards.nth(2).locator(".value")).to_have_text("57.25 h")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("49.86 h")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("45.86 h")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("4 h")
+    expect(portal.locator(".effort-allocation-note")).to_contain_text("80 h")
+    table = portal.locator(".ixs-effort-resource-table")
+    luis = table.locator("tbody tr").filter(has_text="Luis Gómez")
+    expect(luis.locator("td").nth(3)).to_have_text("20")
+    expect(luis.locator("td").nth(4)).to_have_text("12.5")
+    expect(luis.locator("td").nth(5)).to_have_text("4")
+    expect(luis.locator("td").nth(6)).to_have_text("7.5")
+    expect(table.locator("thead")).not_to_contain_text("Estado")
+    assert table.evaluate("""table => {
+      const cell=table.querySelectorAll('thead th')[3];
+      const header=cell.getBoundingClientRect();
+      const total=table.querySelectorAll('tfoot td')[0].getBoundingClientRect();
+      return Math.abs(header.right-total.right)<2;
+    }""")
+    expect(
+        portal.get_by_role("heading", name="Horas por recurso")
+    ).to_have_count(0)
+    expect(portal.get_by_role("heading", name="Horas por rol")).to_have_count(0)
+    expect(
+        portal.get_by_role("heading", name="Lectura rápida")
+    ).to_have_count(0)
+    expect(portal.locator(".ixs-effort-view [style]")).to_have_count(0)
+    records = portal.locator("#ixs-registros-card")
+    expect(records.locator(".effort-record-count")).to_have_text("3 registros")
+    expect(records.locator(".ixs-effort-more")).to_contain_text(
+        "Mostrando 3 de 3 registros"
+    )
+    cell = records.locator("td.description").filter(has_text=description)
+    expect(cell).to_be_attached()
+    assert cell.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
+    assert cell.evaluate(
+        "node => getComputedStyle(node).whiteSpace === 'normal'"
+    )
+    expect(records.locator(".effort-record-alert")).to_contain_text(
+        "Fuera de horario"
+    )
+    expect(portal.locator(".effort-hold-marker")).to_have_count(2)
+    expect(portal.locator(".effort-unclassified")).to_contain_text(
+        "Sin actividad asignada"
+    )
+    search = portal.get_by_label("Buscar persona o rol", exact=True)
+    search.fill("luis")
+    expect(table.locator("tbody tr")).to_have_count(1)
+    expect(table.locator("tbody")).to_contain_text("Luis Gómez")
+    search.fill("")
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth+1"
+    )
+    if width == 390:
+        assert portal.locator(".ixs-effort-trend-scroll").evaluate(
+            "node => node.scrollLeft>0"
+        )
+    Path("tmp/ixs-effort-refresh").mkdir(exist_ok=True)
+    portal.screenshot(
+        path=f"tmp/ixs-effort-refresh/{width}.png", full_page=True
+    )
+    help_icon = portal.get_by_label(
+        "Información de Saldo del proyecto", exact=True
+    )
+    if width > 760:
+        help_icon.hover()
+    else:
+        help_icon.click()
+    expect(help_icon.locator("..").get_by_role("tooltip")).to_contain_text(
+        "menos consumo facturable"
+    )
+    help_icon.press("Escape")
+    expect(help_icon.locator("..").get_by_role("tooltip")).to_be_hidden()
+
+
+def test_assignment_state_response_keeps_resource_search(
+    portal, effort, fixed_day
+):
+    held = []
+    portal.route(
+        "**/screens/proyectos/AMK.008/recursos/",
+        lambda route: held.append(route),
+    )
+    portal.goto(portal.base + PAGE)
+    with portal.expect_request("**/screens/proyectos/AMK.008/recursos/"):
+        portal.locator(".ixs-nav").get_by_role(
+            "button", name="Esfuerzo", exact=True
+        ).click()
+    search = portal.get_by_label("Buscar persona o rol", exact=True)
+    search.fill("Luis")
+    held[0].fulfill(
+        json={
+            "data": {
+                "ok": True,
+                "filas": [{"nombre": "Luis Gómez", "activo": False}],
+            },
+            "meta": {},
+        }
+    )
+    table = portal.locator(".ixs-effort-resource-table")
+    expect(table.locator("tbody tr")).to_have_count(1)
+    expect(table.locator("tbody")).to_contain_text("Luis Gómez")
+    expect(table.locator("tbody")).to_contain_text("Sin asignación vigente")
+    expect(table.locator(".ixs-exec-inactive")).to_have_count(0)
+    expect(search).to_have_value("Luis")
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_effort_overrun_and_unavailable_consumption_are_distinct(
+    portal, effort, fixed_day, available
+):
+    data, _, _ = effort
+    data["presupuesto"].update(
+        budget=61, burn=92.75, etc=-31.75, consumoDisponible=available
+    )
+    open_effort(portal)
+    cards = portal.locator(".ixs-effort-kpis6 .ixs-kpi")
+    expect(cards.nth(1).locator(".value")).to_have_text(
+        "92.75 h" if available else "—"
+    )
+    expect(cards.nth(2).locator(".value")).to_have_text(
+        "-31.75 h" if available else "—"
+    )
+    expect(cards.nth(2)).to_have_attribute(
+        "data-tone", "red" if available else "violet"
+    )
+    expect(cards.locator("progress,.track")).to_have_count(0)

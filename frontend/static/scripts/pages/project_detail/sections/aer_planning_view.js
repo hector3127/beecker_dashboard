@@ -9,6 +9,9 @@ import {
 } from "./aer_planning_dom.js";
 import { timeline } from "./aer_planning_timeline.js";
 import { activitiesTable, vacationTable } from "./aer_planning_tables.js";
+import {aerKpi,wrapAerPanorama} from "./aer_kpi.js?v=20261127-aer-refresh";
+import {formatNumber} from "#app/lib/format.js";
+import {icon as projectIcon} from "./ixs_icons.js";
 
 const title = (name, sub, bubble) =>
   div(
@@ -16,14 +19,12 @@ const title = (name, sub, bubble) =>
     div("", h("h3", "", name), div("aer-sub", sub)),
     ...(bubble != null ? [h("span", "bubble", String(bubble))] : []),
   );
-const kpi = (icon, label, value, sub, cls = "") =>
-  div(
-    `aer-plan-kpi ${cls}`,
-    div("top", h("span", "icon", icon), h("span", "", label)),
-    div("value", String(value)),
-    div("sub", sub),
-  );
-const pct = (n) => `${Math.round(Number(n || 0) * 10) / 10}%`;
+const kpi = (symbol, label, value, sub, cls = "") => {
+  const tone=cls==="bad" ? (Number(value)>0 || label==="Ocupación" ? "red" : "green") : cls==="warn" ? (Number(value)>0 ? "orange" : "violet") : cls==="good" ? "green" : "violet";
+  const explanations={Compromisos:"Compromisos registrados en el proyecto.",Cerrados:"Compromisos cerrados según el servicio de planeación.",Avance:"Avance de compromisos reportado por el servicio.",Vencidos:"Compromisos abiertos cuyo fin planeado ya pasó.","Próximos 7 días":"Compromisos que vencen durante los próximos siete días.","Hitos por validar":"Hitos registrados pendientes de validación.",Ocupación:"Recursos ocupados frente a los recursos con capacidad; se conserva la regla de puntos del servicio.","Vacaciones próximas":"Vacaciones registradas para los próximos 30 días."};
+  return aerKpi({cls:`aer-plan-kpi ${cls}`,symbol:label==="Vacaciones próximas" ? "people" : label==="Avance" ? "target" : "calendar",title:label,value:typeof value==="number" ? formatNumber(value,0) : String(value),sub,tone,attention:tone==="red" || tone==="orange",help:explanations[label]});
+};
+const pct = (n) => `${formatNumber(Number(n || 0),0)}%`;
 const dateShort = (iso) =>
   new Date(iso + "T12:00:00").toLocaleDateString("es-MX", {
     day: "numeric",
@@ -63,7 +64,7 @@ function attention(m) {
         h(
           "span",
           "left",
-          h("span", "iconball", icon),
+          h("span", "iconball", projectIcon(cls==="red" ? "warning" : cls==="green" ? "check" : "clock")),
           h(
             "span",
             "",
@@ -181,7 +182,7 @@ function attention(m) {
         "Sin hitos pendientes por validar.",
       ),
       section(
-        "green",
+        m.bloqueosCriticos ? "red" : "green",
         "✓",
         `${m.bloqueosCriticos} bloqueo${m.bloqueosCriticos === 1 ? "" : "s"} crítico${m.bloqueosCriticos === 1 ? "" : "s"}`,
         blocks,
@@ -375,7 +376,7 @@ export function renderPlanning(target, m, filters, actions) {
         kpi(
           "◔",
           "Avance",
-          m.avancePct + "%",
+          pct(m.avancePct),
           `${m.atiempo} cerrados a tiempo`,
           "purple",
         ),
@@ -423,4 +424,5 @@ export function renderPlanning(target, m, filters, actions) {
       activitiesTable(m, filters, actions),
     ),
   );
+  wrapAerPanorama(target,".aer-plan-top-kpis","Panorama de planeación");
 }

@@ -33,7 +33,7 @@ export const cats = [
 export const num = (n) =>
   n == null
     ? "NA"
-    : Number(n).toLocaleString("es-MX", { maximumFractionDigits: 2 });
+    : Number(n).toLocaleString("es-MX", { maximumFractionDigits: 0 });
 export const norm = (s) =>
   String(s || "")
     .normalize("NFD")

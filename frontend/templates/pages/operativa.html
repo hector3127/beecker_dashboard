@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
 {% load static %}
 {% block title %}Operativa{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/operativa.css' %}?v=20261118-progress-polish">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/operativa.css' %}?v=20261127-loading"><link rel="stylesheet" href="{% static 'app/styles/pages/operativa_roc.css' %}?v=20261127-roc-clean">{% endblock %}
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span id="portal-freshness-text">Cargando datos</span>{% endblock %}
 {% block content %}
 <div class="ops" id="ops-dashboard"
@@ -16,7 +16,7 @@
 <div class="ops-banner-title"><h1>Operativa</h1></div>
 <form class="ops-filters" method="get" action="{% url 'portal:operativa' %}">
 <label class="ops-filter"><svg class="ops-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3c0-5 12-5 12 0v3m2-15a3 3 0 0 1 0 6m1 4c3 0 4 2 4 5"/></svg><span>Servicio</span><select id="ops-service" name="servicio" aria-label="Filtrar portafolio por servicio"><option value="">Todos los servicios</option></select></label>
-<label class="ops-filter"><svg class="ops-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2m2 0h2m-6 4h2m2 0h2m-6 4h2m2 0h2m-5 6v-3h4v3"/></svg><span>Cuenta</span><select id="ops-client" name="cuenta" aria-label="Abrir detalle de cuenta"><option value="">Todas las cuentas</option></select></label>
+<a class="ops-profitability-link" href="{% url 'portal:profitability' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20V4m0 16h17M8 16v-5m5 5V7m5 9V3"/></svg><span>Rentabilidad de cuentas</span><span aria-hidden="true">›</span></a>
 </form>
 </header>
 
@@ -24,31 +24,32 @@
 <noscript><div class="err">Esta pantalla necesita JavaScript para mostrar los indicadores.</div></noscript>
 
 <section class="card ops-section" aria-labelledby="ops-overview-title">
-<div class="ops-head"><h2 id="ops-overview-title">Resumen</h2><div class="ops-summary-tools"><span id="ops-refresh-status" class="ops-refresh-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div>
-<div id="ops-metrics" class="ops-metrics"></div>
+<div class="ops-head"><h2 id="ops-overview-title">Resumen</h2><div id="ops-roc-summary-period" hidden></div><div class="ops-summary-tools"><span id="ops-refresh-status" class="ops-refresh-status" role="status" aria-live="polite" aria-atomic="true"></span></div></div>
+<div id="ops-metrics" class="ops-metrics" aria-busy="true">{% include "partials/operations_loading.html" with label="Cargando resumen…" %}</div>
 </section>
 
-<section class="card ops-health-card" id="ops-health" aria-labelledby="ops-health-title"></section>
+<section class="card ops-health-card" id="ops-health" aria-label="Avance del portafolio" aria-busy="true">{% include "partials/operations_loading.html" with label="Cargando portafolio…" %}</section>
 
-<section class="card ops-section" id="ops-managers" aria-labelledby="ops-managers-title">
+<section class="card ops-section" id="ops-managers" aria-labelledby="ops-managers-title" aria-busy="true">
 <div class="ops-head"><h2 id="ops-managers-title">Delivery manager</h2></div>
+{% include "partials/operations_loading.html" with label="Cargando delivery managers…" %}
 </section>
 
 <section class="card ops-section" id="ops-evas" aria-labelledby="ops-evas-title">
-<div class="ops-head"><span class="eva-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg></span><div class="eva-section-title"><h2 id="ops-evas-title">EVA</h2><p>Proyectos, desviación en días y avance en horas</p></div><a class="ops-section-action" href="{% url 'portal:eva1' %}">Ver análisis EVA →</a></div>
-<div id="ops-eva-cards" class="eva-grid"></div>
+<div class="ops-head"><span class="eva-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg></span><div class="eva-section-title"><h2 id="ops-evas-title">EVA</h2></div></div>
+<div id="ops-eva-cards" class="eva-grid" aria-busy="true">{% include "partials/operations_loading.html" with label="Cargando EVA…" %}</div>
 </section>
 
 <section class="card ops-section ops-billing-section" aria-labelledby="ops-support-title">
-<div class="ops-head"><span class="ops-billing-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 17v-5h3v5m3 0V4h3v13m3 0V8h3v9"/></svg></span><div class="ops-billing-heading-text"><h2 id="ops-support-title">Facturabilidad</h2><p>Utilización facturable y KPIs del equipo</p></div><label class="ops-billing-range"><span aria-hidden="true">▦</span><select id="ops-billing-range" aria-label="Meses de facturabilidad" disabled><option value="3">Últimos 3 meses</option><option value="6">Últimos 6 meses</option><option value="9" selected>Últimos 9 meses</option><option value="all">Todos los meses disponibles</option></select></label></div>
+<div class="ops-head"><span class="ops-billing-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 17v-5h3v5m3 0V4h3v13m3 0V8h3v9"/></svg></span><div class="ops-billing-heading-text"><h2 id="ops-support-title">Facturabilidad</h2></div><label class="ops-billing-range"><span aria-hidden="true">▦</span><select id="ops-billing-range" aria-label="Meses de facturabilidad" disabled><option value="3">Últimos 3 meses</option><option value="6">Últimos 6 meses</option><option value="9" selected>Últimos 9 meses</option><option value="all">Todos los meses disponibles</option></select></label></div>
 <div class="ops-strip ops-strip--two">
-<div id="facturability-summary" aria-busy="true"><p class="ops-muted">Cargando facturabilidad...</p></div>
+<div id="facturability-summary" aria-busy="true">{% include "partials/operations_loading.html" with label="Cargando facturabilidad…" %}</div>
 <div class="ops-links">
 <a class="ops-button" href="{% url 'portal:facturabilidad' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 21h18M5 17v-5h3v5m3 0V4h3v13m3 0V8h3v9"/></svg>Ver facturabilidad →</a>
-<a class="ops-button" href="{% url 'portal:facturabilidad_especialidad' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3c0-5 12-5 12 0v3m2-15a3 3 0 0 1 0 6m1 4c3 0 4 2 4 5"/></svg>Por especialidad →</a>
-<a class="ops-button" href="{% url 'portal:facturabilidad_recurso' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5M12 12 3 7m9 5v10"/></svg>Por recurso →</a>
-<a class="ops-button" href="{% url 'portal:kpis_dm' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3c0-7 16-7 16 0v3z"/></svg>KPIs de Delivery Managers →</a>
-{% now "Y-m" as investment_month %}<a class="ops-button" href="{% url 'portal:facturabilidad_area' %}?periodo=mes&amp;mes={{ investment_month }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 2v7h7a8 8 0 0 0-7-7z"/></svg>Facturabilidad por área →</a>
+
+
+
+{% now "Y-m" as investment_month %}
 </div>
 </div>
 </section>
@@ -56,10 +57,10 @@
 <section class="card ops-section ops-capacity-section" aria-labelledby="ops-capacity-title">
 <div class="ops-head"><span class="capacity-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="3"/><path d="M3 21v-4c0-5 12-5 12 0v4m2-17a3 3 0 0 1 0 6m1 4c3 0 4 2 4 6"/></svg></span><div class="capacity-section-title"><h2 id="ops-capacity-title">Capacidad del equipo</h2><p>Horas registradas y capacidad mensual</p></div><label class="capacity-month-label">Mes <input type="month" id="ops-capacity-select" aria-label="Mes de capacidad del equipo"></label><span id="ops-capacity-month" class="sr-only">Consultando periodo…</span></div>
 <div class="ops-strip">
-<div id="ops-capacity" class="ops-capacity"></div>
-<aside class="capacity-detail-panel"><h3>Detalle de horas</h3><div id="ops-capacity-details"></div><a class="ops-button capacity-detail-link" href="{% url 'portal:capacidad_detalle' %}">Ver capacidad instalada →</a></aside>
+<div id="ops-capacity" class="ops-capacity" aria-busy="true">{% include "partials/operations_loading.html" with label="Cargando capacidad…" %}</div>
+<aside class="capacity-detail-panel"><h3>Detalle de horas</h3><div id="ops-capacity-details">{% include "partials/operations_loading.html" with label="Cargando horas…" %}</div><a class="ops-button capacity-detail-link" href="{% url 'portal:capacidad_detalle' %}">Ver capacidad instalada →</a></aside>
 </div>
 </section>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/operativa/main.js' %}?v=20261118-installed-months"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/operativa/main.js' %}?v=20261127-roc-clean"></script>{% endblock %}

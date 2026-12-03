@@ -60,6 +60,8 @@ def execute(
         raise InvalidRequestError("Operación de acciones no válida.")
     aer, ixs = OPERATIONS[operation]
     args = arguments(operation, project, body)
+    if service == "ixs" and operation == "eliminar":
+        args = (body.get("uid"), project)
     if service == "aer" and operation.startswith("parte"):
         count, action, drive = ai_functions.FUNCTIONS[aer]
         return run_safely(

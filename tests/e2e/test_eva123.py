@@ -205,10 +205,18 @@ def test_eva3_reference_filters_export_and_layout(portal, evas, width):
         portal.locator(
             '#eva3-projects tr[data-project="AER.004"] [data-field="burn"]'
         )
-    ).to_have_text("20.25")
+    ).to_have_text("20")
+    totals = portal.locator("#eva3-projects tfoot")
+    expect(totals.locator('[data-total="fte"]')).to_have_text("6")
+    expect(totals.locator('[data-total="budget"]')).to_have_text("1,100")
+    expect(totals.locator('[data-total="burn"]')).to_have_text("390")
+    expect(totals.locator('[data-total="etc"]')).to_have_text("710")
     expect(portal.locator("#eva3-projects tbody tr:visible")).to_have_count(3)
     portal.get_by_role("button", name="T&M (1)", exact=True).click()
     expect(portal.locator("#eva3-projects tbody tr:visible")).to_have_count(1)
+    expect(totals.locator('[data-total="fte"]')).to_have_text("2")
+    expect(totals.locator('[data-total="budget"]')).to_have_text("1,000")
+    expect(totals.locator('[data-total="etc"]')).to_have_text("750")
     expect(portal.locator("#eva3-projects tbody")).to_contain_text(
         "TYM.AMK.010"
     )
@@ -238,6 +246,8 @@ def test_eva3_reference_filters_export_and_layout(portal, evas, width):
     menu.get_by_role("button", name="Aceptar", exact=True).click()
     expect(table.locator('tr[data-project="AER.003"]')).to_be_visible()
     expect(table.locator('tr[data-project="TYM.AMK.010"]')).to_be_hidden()
+    expect(totals.locator('[data-total="budget"]')).to_have_text("100")
+    expect(totals.locator('[data-total="etc"]')).to_have_text("-20")
     clear_columns()
     menu = menu_for("Nombre del proyecto")
     menu.locator("summary").filter(has_text="Filtrar por condición").click()
@@ -247,6 +257,7 @@ def test_eva3_reference_filters_export_and_layout(portal, evas, width):
     expect(portal.locator(".eva3-filter-empty")).to_contain_text(
         "No hay proyectos"
     )
+    expect(totals.locator('[data-total="budget"]')).to_have_text("0")
     clear_columns()
     menu = menu_for("Fin")
     menu.locator("summary").filter(has_text="Filtrar por condición").click()
@@ -283,8 +294,11 @@ def test_eva3_reference_paginates_without_losing_projects(
     )
     portal.goto(portal.base + "/operativa/eva-3/")
     expect(portal.locator("#eva3-projects tbody tr:visible")).to_have_count(25)
+    totals = portal.locator('#eva3-projects tfoot [data-total="budget"]')
+    expect(totals).to_have_text("11,000")
     portal.get_by_role("button", name="Página siguiente", exact=True).click()
     expect(portal.locator("#eva3-projects tbody tr:visible")).to_have_count(5)
+    expect(totals).to_have_text("11,000")
     portal.select_option("#eva3-page-size", "50")
     expect(portal.locator("#eva3-projects tbody tr:visible")).to_have_count(30)
 

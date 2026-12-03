@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% load static executive_numbers %}
+{% block title %}Finanzas · {{ group.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'app/styles/pages/account.css' %}"><link rel="stylesheet" href="{% static 'app/styles/pages/finance_review.css' %}">{% endblock %}
+{% block content %}
+<section class="account-page finance-group-page">
+<a class="portal-back" href="{% url 'portal:todas_cuentas' %}{{ request.get_full_path|cut:request.path }}">Regresar a cuentas</a>
+<header class="account-hero"><h1>{{ group.name }}</h1><span>USD · {{ group.projects }} proyectos</span></header>
+{% include 'partials/financial_period_form.html' %}
+<div class="financial-cards">
+<article class="financial-card"><header><b>Revenue</b></header><strong>{{ group.revenue|money_dollar }}</strong></article>
+<article class="financial-card"><header><b>Costo</b></header><strong>{{ group.cost|money_dollar }}{% if group.partial %}*{% endif %}</strong></article>
+<article class="financial-card"><header><b>Utilidad bruta</b></header><strong>{{ group.gross_profit|money_dollar }}{% if group.partial %}*{% endif %}</strong></article>
+<article class="financial-card"><header><b>Margen bruto</b></header><strong>{% if group.margin != None %}{{ group.margin|floatformat:0 }}%{% if group.partial %}*{% endif %}{% else %}—{% endif %}</strong></article>
+</div>
+{% if group.partial %}<p role="status">* Margen provisional: hay costos pendientes de completar.</p>{% endif %}
+<details class="finance-country-detail"><summary>Ver países · {{ group.rows|length }}</summary><div class="finance-group-table"><table><thead><tr><th>Cuenta</th><th>Revenue USD</th><th>Costo USD</th><th>Utilidad USD</th><th>Margen</th></tr></thead><tbody>
+{% for row in group.rows %}<tr><td><a href="{{ row.url }}">{{ row.name }}</a></td><td>{{ row.revenue|money_dollar }}</td><td>{{ row.cost|money_dollar }}{% if row.pending %}*{% endif %}</td><td>{{ row.gross_profit|money_dollar }}{% if row.pending %}*{% endif %}</td><td>{% if row.margin != None %}{{ row.margin|floatformat:0 }}%{% if row.pending %}*{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody><tfoot><tr><th>Total consolidado</th><td>{{ group.revenue|money_dollar }}</td><td>{{ group.cost|money_dollar }}{% if group.partial %}*{% endif %}</td><td>{{ group.gross_profit|money_dollar }}{% if group.partial %}*{% endif %}</td><td>{% if group.margin != None %}{{ group.margin|floatformat:0 }}%{% if group.partial %}*{% endif %}{% else %}—{% endif %}</td></tr></tfoot></table></div></details>
+</section>
+{% endblock %}

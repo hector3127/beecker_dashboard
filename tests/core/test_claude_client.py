@@ -4,33 +4,33 @@ import pytest
 import requests
 
 from core.integrations.claude_client import (
-    API_VERSION,
-    MESSAGES_URL,
     ClaudeClient,
     ClaudeConnectionError,
     text_blocks,
 )
 
 
-def test_create_message_sends_key_and_version():
+def test_legacy_import_sends_requests_to_gemini():
     session = MagicMock()
     session.post.return_value = MagicMock(
-        status_code=200, text='{"content":[]}'
+        status_code=200,
+        text='{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"ok"}]}}]}',
     )
 
     response = ClaudeClient("sk-test", session=session).create_message(
-        {"model": "m"},
+        {
+            "model": "gemini-test",
+            "messages": [{"role": "user", "content": "hola"}],
+        },
     )
 
     kwargs = session.post.call_args.kwargs
-    assert session.post.call_args.args == (MESSAGES_URL,)
-    assert kwargs["headers"] == {
-        "x-api-key": "sk-test",
-        "anthropic-version": API_VERSION,
-    }
-    assert kwargs["json"] == {"model": "m"}
+    assert session.post.call_args.args == (
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent",
+    )
+    assert kwargs["headers"] == {"x-goog-api-key": "sk-test"}
     assert response.status_code == 200
-    assert response.json() == {"content": []}
+    assert text_blocks(response.json()) == ["ok"]
 
 
 def test_connection_error_does_not_expose_the_key():

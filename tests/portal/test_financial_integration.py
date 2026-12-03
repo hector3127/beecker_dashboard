@@ -104,6 +104,10 @@ def test_financial_costs_use_filter_dates_and_existing_cr_task_rules(
     monkeypatch, pid
 ):
     reader = repository([revenue_row(pid=pid)])
+    # La prueba de alcance CR necesita una banda vigente en marzo; una
+    # banda de septiembre no acredita una tarifa histórica para ese trabajo.
+    reader.sheets["Bandas/rol"][0].append("marzo 2026")
+    reader.sheets["Bandas/rol"][1].append("B1")
     base = pid.split()[0]
     history = sheets(pid)
     history.pop("Historico_Proyectos")
@@ -140,7 +144,7 @@ def test_financial_costs_use_filter_dates_and_existing_cr_task_rules(
         assert result["complete"] is True
         assert result["scope_start"] == "2026-03-01"
         assert result["scope_end"] == "2026-03-31"
-        assert result["people"][0]["band_month"] == "septiembre 2026"
+        assert result["people"][0]["band_month"] == "marzo 2026"
         assert cache.get(revenue_costs.key(pid))["entries"] == {
             "correct": 10,
             "outside": 10,

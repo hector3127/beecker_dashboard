@@ -1,10 +1,10 @@
-import { renderEffort, effortResources } from "./ixs_effort_view.js";
+import { renderEffort, effortResources, renderEffortResources } from "./ixs_effort_view.js?v=20261127-consistency";
 import {
   renderClockify,
   activityModal,
   recordsModal,
 } from "./ixs_effort_clockify.js";
-import { excessDialog, renderExcess, excessCsv } from "./ixs_effort_excess.js";
+import { excessDialog, renderExcess, excessCsv } from "./ixs_effort_excess.js?v=20261127-consistency";
 import {
   currentWeek,
   activityRows,
@@ -143,7 +143,7 @@ export function createEffortController(api) {
   function paint() {
     paintExcess();
     if (target?.isConnected && lifecycle.current(data) && lifecycle.active())
-      renderClockify(target, state, filtered(), actions);
+      renderClockify(target, state, filtered(), actions, data);
   }
   function load() {
     if (state.cargando || Array.isArray(state.registros)) {
@@ -211,14 +211,14 @@ export function createEffortController(api) {
           ...currentWeek(),
           requestId: 0,
         };
-      renderEffort(node, project);
+      renderEffort(node, project, actions);
       const tasks = node.querySelector("#ixs-tasks-effort");
       const active = () =>
         node.isConnected && guards.current(project) && guards.active();
       api
         .tasks(id)
         .then((result) => {
-          if (active()) renderTasks(tasks, result);
+          if (active()) renderTasks(tasks, result, true);
         })
         .catch((error) => {
           if (active())
@@ -227,7 +227,7 @@ export function createEffortController(api) {
       load();
     },
     updateResources(node, project) {
-      node.replaceChildren(effortResources(project.filasRecursosCompleto));
+      renderEffortResources(node, project, value("ixs-effort-resource-search"));
     },
   };
 }

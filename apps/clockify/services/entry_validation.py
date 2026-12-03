@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from core.exceptions import DashboardError, describe_error
-from core.integrations.claude_client import ClaudeClient, text_blocks
+from core.integrations.ai_client import AiClient, text_blocks
 from core.sheets import sheet_names
 from core.sheets.protocols import SheetReader, SheetWriter
 from core.time_entries.models import TimeEntry
@@ -202,7 +202,7 @@ class AreaRuleContext:
     writer: SheetWriter
     api_key: str
     model: str
-    build_client: Callable[[], ClaudeClient]
+    build_client: Callable[[], AiClient]
     now: datetime
 
 

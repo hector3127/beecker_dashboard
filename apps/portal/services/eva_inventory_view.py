@@ -5,6 +5,7 @@ from typing import Any
 
 from django.conf import settings
 
+from apps.portal.services import operational_results
 from apps.portal.services.eva2 import build_eva2_view
 from apps.portal.services.eva_monthly_closes import is_closed_period
 from apps.portal.services.summary_inventory import inventory_rows
@@ -12,7 +13,16 @@ from apps.portal.services.summary_inventory import inventory_rows
 
 def load_inventory_eva(cut: date) -> dict[str, Any]:
     """EVA activo por épicas; Finish vencido conserva el atraso, no cierra."""
-    run, rows = inventory_rows(cut=cut, eva_active=True)
+    prepared = (
+        operational_results.eva1_inputs(cut)
+        if operational_results.enabled()
+        else None
+    )
+    run, rows = (
+        prepared
+        if prepared is not None
+        else inventory_rows(cut=cut, eva_active=True)
+    )
     state = ("fixed" if run else "pending") if is_closed_period(cut) else "live"
     if not settings.EVA_MONTHLY_CLOSES_ENABLED:
         state = "disabled"

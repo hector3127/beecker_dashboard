@@ -183,3 +183,18 @@ body.all-accounts-page #main-content{background:transparent}
 .all-accounts-page .account-row-menu.opens-below .account-row-menu-links{bottom:auto;top:100%}
 
 @media(max-width:650px){.all-accounts-page .accounts-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.all-accounts-page .account-search-field{grid-column:1/-1;width:100%;min-width:0}.all-accounts-page .accounts-controls select{width:100%;min-width:0}.all-accounts-page #account-clear{justify-self:end;font-size:10px;padding:0 10px}.all-accounts-page #account-count{font-size:10px}}
+
+/* Countries share their parent's columns and remain one visual group. */
+.all-accounts-page .accounts-scroll .account-group-open > td {background:#f2edfc;border-bottom-color:#d9cbf9;}
+.all-accounts-page .accounts-scroll .account-country-row > td {background:#fbfaff;padding-top:11px;padding-bottom:11px;font-variant-numeric:tabular-nums;}
+.all-accounts-page .accounts-scroll .account-country-row > td:first-child {padding-left:52px;border-left:3px solid #d6c5fa;}
+.all-accounts-page .accounts-scroll .account-country-row > td:first-child a {font-weight:500;}
+.all-accounts-page .accounts-scroll .account-country-row .detail-link {display:inline-flex;width:auto;align-items:center;justify-content:center;}
+.all-accounts-page .accounts-scroll .country-toggle {cursor:pointer;font-family:inherit;background:#fff;}
+.all-accounts-page .country-toggle[aria-expanded='true'] {background:#eae1ff;border-color:#c9b4f8;color:#4d21a5;}
+.all-accounts-page .country-toggle:focus-visible {outline:2px solid #7041d9;outline-offset:3px;}
+
+.all-accounts-page .account-row-menu-links button {font:inherit;font-size:11px;text-align:left;border:0;background:transparent;color:inherit;padding:9px 10px;border-radius:5px;cursor:pointer;}
+.all-accounts-page .account-row-menu-links button:hover {background:#f6f0ff;}
+
+.all-accounts-page .account-group-name {display:inline-flex;align-items:center;gap:15px;color:#5925df;font-weight:600;cursor:default;}

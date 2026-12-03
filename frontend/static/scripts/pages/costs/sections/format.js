@@ -3,10 +3,10 @@
 import { formatMoney } from '#app/lib/format.js';
 
 /** Numero con hasta dos decimales; vacio es «Pendiente». @param {number | null | undefined} v */
-export const fmt = (v) => (v === null || v === undefined ? 'Pendiente' : Number(v).toLocaleString('es-MX', { maximumFractionDigits: 2 }));
+export const fmt = (v) => (v === null || v === undefined ? 'Pendiente' : Number(v).toLocaleString('es-MX', { maximumFractionDigits: 0 }));
 /** Tarifa por hora con dos decimales. @param {number | null | undefined} v */
 export const moneyRate = (v) =>
-  v === null || v === undefined ? 'Pendiente' : `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  v === null || v === undefined ? 'Pendiente' : `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 export const money = formatMoney;
 
 /** Texto del margen de un proyecto: porcentaje, perdida en USD o la razon de que falte. @param {any} p */

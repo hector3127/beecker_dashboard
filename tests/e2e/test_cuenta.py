@@ -17,6 +17,38 @@ HOURS = "**/api/v1/screens/cuenta/consumos/**"
 FINANCE = "**/api/v1/screens/cuenta/finanzas/**"
 
 
+def test_account_margin_can_compare_with_and_without_investment(portal, served):
+    """El control cambia solo la comparación, sin modificar el corte."""
+    portal.route(
+        FINANCE,
+        lambda route: reply(
+            route,
+            {
+                "account": {
+                    "revenue": 1000,
+                    "margin": 40,
+                    "cost": 600,
+                    "pending": 0,
+                    "projects": 3,
+                    "collections_percent": 80,
+                    "collected": 800,
+                    "invoiced": 1000,
+                    "investment_cost": 100,
+                    "margin_without_investment": 50,
+                }
+            },
+        ),
+    )
+    portal.goto(portal.base + PAGE)
+    control = portal.get_by_role("checkbox", name="Incluir inversión IDs .000")
+    expect(control).to_be_checked()
+    expect(portal.locator("#account-finance-margin")).to_have_text("40%")
+    control.uncheck()
+    expect(portal.locator("#account-finance-margin")).to_have_text("50%")
+    control.check()
+    expect(portal.locator("#account-finance-margin")).to_have_text("40%")
+
+
 def project(pid, name, **extra):
     return {
         "id": pid,
@@ -122,17 +154,17 @@ def test_summary_kpis_charts_and_table(portal, served):
     ).to_be_visible()
     assert portal.locator("main").count() == 1
     kpis = portal.locator(".account-kpis .account-card")
-    expect(kpis).to_have_count(5)
-    expect(kpis.nth(2)).to_contain_text("3")  # total de proyectos
+    expect(kpis).to_have_count(4)
+    expect(kpis.nth(0)).to_contain_text("3")  # total de proyectos
     expect(portal.locator("#account-total-consumption")).to_have_text("77%")
     expect(portal.locator("#account-total-variance")).to_have_text(
-        "230 h de 300 h"
+        "230 h consumidas de 300 h presupuestadas"
     )
     expect(portal.locator(".model-row")).to_have_count(2)
     expect(portal.locator(".state-chart p")).to_have_count(3)
     expect(portal.locator(".account-alert")).to_have_count(2)
-    expect(portal.locator("#account-finance-revenue")).to_have_text("1.5M")
-    expect(portal.locator("#account-finance-margin")).to_have_text("42.5%*")
+    expect(portal.locator("#account-finance-revenue")).to_have_text("$1,500 k")
+    expect(portal.locator("#account-finance-margin")).to_have_text("43%*")
     expect(portal.locator("#account-finance-collections")).to_have_text("80%")
     assert portal.locator("#account-detail-modal").count() == 1
 
@@ -313,3 +345,53 @@ def test_limited_scope_cannot_open_a_foreign_account(
         assert response is not None and response.status == 404
     finally:
         DictProvider.GRANTS = {}
+
+
+@pytest.mark.parametrize("width", [1450, 390])
+def test_backlog_stage_presentation_and_filters(portal, served, width):
+    portal.route(
+        SUMMARY,
+        lambda route: reply(
+            route,
+            summary(
+                served,
+                opportunities=[
+                    {
+                        "account": "Clinica Sur",
+                        "name": "OP.1",
+                        "manager": "Ana",
+                        "stage": "Proposal Sent (Pipeline)",
+                        "close": "2026-06-08",
+                        "hours": 80,
+                    },
+                    {
+                        "account": "Clinica Sur",
+                        "name": "OP.2",
+                        "manager": "Ana",
+                        "stage": "Value Negotiation (Pipeline)",
+                        "close": "2026-07-01",
+                        "hours": 40,
+                    },
+                ],
+            ),
+        ),
+    )
+    portal.set_viewport_size({"width": width, "height": 1000})
+    portal.goto(portal.base + PAGE)
+    portal.locator("#backlog-more").click()
+    dialog = portal.locator("#account-detail-modal")
+    expect(dialog).to_contain_text("08/06/2026")
+    expect(dialog).not_to_contain_text("(Pipeline)")
+    expect(dialog.get_by_role("columnheader", name="Etapa")).to_be_visible()
+    dialog.get_by_label("Filtrar por etapa").select_option(
+        label="Proposal Sent"
+    )
+    expect(dialog.locator("tbody tr")).to_have_count(1)
+    expect(dialog.locator("tbody")).to_contain_text("OP.1")
+    dialog.get_by_label("Buscar en el detalle").fill("no existe")
+    expect(dialog).to_contain_text("Sin resultados para estos filtros.")
+    assert not portal.evaluate(
+        "document.documentElement.scrollWidth>innerWidth+1"
+    )
+    dialog.get_by_label("Cerrar", exact=True).click()
+    expect(dialog).to_be_hidden()

@@ -113,3 +113,15 @@ def test_sync_saves_present_sheets_in_one_call_and_drops_missing_ones():
         "MPB": 0,
         "Otra": 1,
     }
+
+
+def test_default_sync_includes_the_clients_sheet():
+    from core.sheets.store_read_cache import STORED_SHEETS
+
+    source = {"Clientes": [["Cliente"], ["Cuenta nueva"]]}
+    service = build_service(source)
+    repository = GoogleSheetRepository(service, "sheet-id")
+    assert "Clientes" in STORED_SHEETS
+    saved = sync_sheets(repository)
+    assert "Clientes" in saved
+    assert SheetSnapshot.objects.get(name="Clientes").rows == source["Clientes"]

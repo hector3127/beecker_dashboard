@@ -64,3 +64,217 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Four executive panels, with one shared type scale and spacing rhythm. */
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view { display:grid; gap:20px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view > section.ixs-card { padding:22px; margin:0; border:1px solid #e5ddf4; border-radius:14px; box-shadow:none; background:#fff; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-section-head { margin:0 0 20px; gap:16px; flex-wrap:wrap; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-section-head h3 { font-size:16px; font-weight:700; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-cutoff { font-size:12px; color:#716381; background:#f7f4fc; border-radius:6px; padding:7px 10px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis.ixs-exec-overview { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] #ixs-investment-alert:not([hidden]) { margin-top:16px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis .ixs-kpi { padding:16px; min-height:160px; border:1px solid #e1d5fa; border-bottom:2px solid #d4c2f4; border-radius:14px; background:linear-gradient(125deg,#fff,#fdfbff); box-shadow:0 2px 4px #48269210; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis .ixs-kpi.project-kpi-tile { background:var(--kpi-background); border:1px solid var(--kpi-border); border-bottom-width:2px; box-shadow:0 2px 3px #55339d10; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi.project-kpi-tile .ixs-icon { width:34px; height:34px; border-radius:50%; background:var(--kpi-icon-background); color:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .project-kpi-tile .exec-kpi-progress { accent-color:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .project-kpi-tile .exec-kpi-progress::-webkit-progress-value { background:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .project-kpi-tile .exec-kpi-progress::-moz-progress-bar { background:var(--kpi-accent); }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi .top { gap:8px; align-items:center; min-height:34px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi label { font-size:12px; line-height:1.4; font-weight:600; text-transform:none; letter-spacing:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi .ixs-icon { width:28px; height:28px; border-radius:8px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi .value { font-size:clamp(22px,2vw,29px); line-height:1.2; margin:16px 0 8px; font-variant-numeric:tabular-nums; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi .desc { font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi:has(.ixs-icon.red) .value { color:#b72a4d; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-followup-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:28px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-subheading { font-size:13px; font-weight:700; color:#655473; margin:0 0 14px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-summary { min-width:0; padding-right:24px; border-right:1px solid #eee8f6; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-sentence { font-size:13px; line-height:1.6; margin:0 0 12px; gap:8px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-sentence:last-child { margin:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-attn { display:grid; gap:10px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert { padding:12px 14px; border:0; border-left:3px solid #d6c8f0; background:#faf8fd; border-radius:0 8px 8px 0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert.red { border-left-color:#dc3c60; background:#fff7f9; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert.amber { border-left-color:#e3a62f; background:#fffcf5; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert b { font-size:13px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert p { font-size:12px; line-height:1.6; margin:4px 0 0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-section { margin:0 0 22px; padding:0 0 20px; border-top:0; border-bottom:1px solid #eee8f6; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-heading .exec-subheading { margin:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:24px; align-items:start; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-content { padding:0; border:0; background:none; text-align:left; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-content .ixs-listrow { padding:10px 0; border:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-content .ixs-listrow small { font-size:12px; margin-top:4px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-raid-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count { display:flex; flex-direction:column; gap:8px; padding:14px 10px; border-radius:8px; background:#f7f4fc; text-align:center; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count b { font-size:24px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count small { font-size:12px; line-height:1.4; color:#716381; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count.red { background:#fff1f4; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count.amber { background:#fff8e9; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-count.green { background:#eef9f4; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-budget-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:20px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-fact { display:flex; flex-direction:column; justify-content:center; gap:12px; padding:18px 14px; background:#f8f6fc; border-radius:8px; min-width:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-fact small { font-size:12px; color:#716381; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-fact b { font-size:26px; font-variant-numeric:tabular-nums; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-fact.red { color:#b72a4d; background:#fff1f4; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments { border-left:1px solid #eee8f6; padding-left:20px; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments .ixs-raid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); height:100%; gap:10px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments .box { display:flex; flex-direction:column-reverse; align-items:flex-start; justify-content:center; gap:12px; border-radius:8px; padding:18px 14px; background:#f8f6fc; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments .box b { font-size:26px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments .box small { font-size:12px; color:#716381; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-hitos-header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; align-items:start; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-group { padding:16px; border-radius:8px; background:#faf9fd; min-width:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-group h4 { font-size:13px; color:#655473; margin:0 0 10px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-group .ixs-listrow { padding:12px 0; font-size:13px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-group .ixs-listrow:last-child { border-bottom:0; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-group small { font-size:12px; line-height:1.5; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-note { grid-column:1/-1; display:flex; align-items:center; gap:8px; color:#786a87; font-size:12px; padding-top:4px; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-link { border:1px solid #dfd4ef; background:#fff; color:#5a2bc3; border-radius:7px; padding:9px 12px; min-height:38px; font:inherit; font-size:12px; cursor:pointer; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-link:hover { background:#f6f1fc; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view :is(button,summary):focus-visible { outline:2px solid #6734df; outline-offset:3px; }
+@media(max-width:1100px) {
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis.ixs-exec-overview { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-budget-layout { grid-template-columns:1fr; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-investments { border-left:0; padding-left:0; }
+}
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view > section.ixs-card { padding:18px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-section-head { margin-bottom:18px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis.ixs-exec-overview { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis .ixs-kpi { padding:14px; min-height:150px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpi .value { font-size:24px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-followup-columns,.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-layout { grid-template-columns:1fr; gap:20px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-summary { border-right:0; border-bottom:1px solid #eee8f6; padding:0 0 18px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-risk-section { margin-top:18px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-facts { grid-template-columns:1fr; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-exec-fact { flex-direction:row; align-items:center; justify-content:space-between; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-milestone-groups { grid-template-columns:1fr; }
+}
+
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-groups-1 { grid-template-columns:1fr; }
+.project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-groups-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(max-width:700px) { .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .exec-groups-2 { grid-template-columns:1fr; } }
+
+/* KPI explanations, pointer/keyboard/touch accessible. */
+@media(min-width:701px) {
+ .project-detail-page #view-container .ixs-exec-view .exec-kpi-tip { position:absolute; top:100%; right:0; width:270px; }
+ .project-detail-page #view-container .ixs-exec-view .ixs-kpi:first-child .exec-kpi-tip { right:auto; left:0; }
+}
+.project-detail-page #view-container .ixs-exec-view :is(.ixs-kpi,.ixs-exec-fact,.exec-count,.exec-investments .box) { position:relative; overflow:visible; }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi .top { padding-right:30px; }
+.project-detail-page #view-container .ixs-exec-view :is(.ixs-exec-fact,.exec-count,.exec-investments .box) { padding-top:28px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info { position:absolute; top:8px; right:8px; z-index:2; font-size:12px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info:is(:hover,[open],:focus-within) { z-index:20; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info summary { display:grid; place-items:center; box-sizing:border-box; width:30px; height:30px; padding:0; cursor:pointer; list-style:none; color:#6b4aa3; background:#ffffffb3; border:1px solid #d9cbed; border-radius:50%; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info summary::-webkit-details-marker { display:none; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info summary > svg { display:block; width:18px; height:18px; flex:none; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info:is(:hover,[open]) summary { background:#ede5fb; border-color:#b49adf; color:#5626b5; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info summary:focus-visible { outline:2px solid #7440d7; outline-offset:3px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-tip { display:none; box-sizing:border-box; padding:16px; color:#35214d; background:#fff; border:1px solid #ddd1ed; border-radius:10px; box-shadow:0 8px 28px #25134126; text-align:left; font-size:12px; line-height:1.6; letter-spacing:normal; word-spacing:normal; text-transform:none; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-tip b { font-size:13px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-tip p { margin:8px 0 0; font-size:12px; font-weight:400; color:#655572; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details .exec-kpi-tip p { white-space:pre-line; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details .value { cursor:help; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details:has(.exec-kpi-info[open]) { z-index:21; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details > .exec-kpi-info { position:static; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details > .exec-kpi-info > summary { position:absolute; top:8px; right:8px; }
+@media(min-width:701px) {
+ .project-detail-page #view-container .ixs-exec-view .exec-kpi-hover-details .exec-kpi-tip { top:100%; right:0; width:min(310px,calc(100vw - 32px)); }
+}
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info[open] .exec-kpi-tip,
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-info:has(summary:focus-visible) .exec-kpi-tip { display:block; }
+@media(hover:hover) { .project-detail-page #view-container .ixs-exec-view .exec-kpi-info:hover .exec-kpi-tip { display:block; } }
+.project-detail-page #view-container .ixs-exec-view details.exec-kpi-info[data-dismissed] .exec-kpi-tip { display:none; }
+@media(max-width:700px) {
+ .project-detail-page #view-container .ixs-exec-view .exec-kpi-info summary { width:44px; height:44px; }
+ .project-detail-page #view-container .ixs-exec-view .ixs-kpi .top { padding-right:42px; }
+ .project-detail-page #view-container .ixs-exec-view .exec-kpi-tip { position:fixed; inset:auto 16px 16px; width:auto; max-height:45dvh; overflow:auto; }
+}
+
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi > .top { position:static; z-index:auto; }
+
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-progress { display:block; width:100%; height:5px; margin-top:14px; border:0; border-radius:99px; overflow:hidden; background:#eee8f7; accent-color:#7440d7; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-progress::-webkit-progress-bar { background:#eee8f7; border-radius:99px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-progress::-webkit-progress-value { background:#7440d7; border-radius:99px; }
+.project-detail-page #view-container .ixs-exec-view .exec-kpi-progress::-moz-progress-bar { background:#7440d7; border-radius:99px; }
+
+@media(max-width:520px) {
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-kpis.ixs-exec-overview { grid-template-columns:1fr; }
+}
+
+/* Resumen orientado a costo, tiempo y calidad. */
+.project-detail-page #view-container .ixs-exec-view .exec-pillar { padding:14px 0; border-bottom:1px solid #eee8f6; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar:first-of-type { padding-top:0; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar:last-child { border-bottom:0; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar-heading { display:flex; flex-direction:column; gap:6px; margin-bottom:6px; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar-heading b { color:#6b597c; font-size:12px; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar-heading strong { font-size:16px; line-height:1.4; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar.red strong { color:#b72a4d; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar.green strong { color:#13845b; }
+.project-detail-page #view-container .ixs-exec-view .exec-pillar small { color:#746583; line-height:1.5; }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi .desc small { display:block; font:inherit; color:inherit; line-height:1.6; }
+.project-detail-page #view-container .ixs-exec-view .exec-registered-followup { margin-top:16px; border-top:1px solid #eee8f6; padding-top:16px; font-size:12px; color:#746583; }
+.project-detail-page #view-container .ixs-exec-view .exec-record { padding:12px 0; border-bottom:1px solid #eee8f6; }
+.project-detail-page #view-container .ixs-exec-view .exec-record-heading { display:flex; gap:8px; align-items:baseline; color:#30214b; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info { position:relative; margin:0; padding:0; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info > summary { display:inline-flex; padding:0; margin:0; border:0; border-bottom:1px dotted currentColor; background:transparent; color:inherit; font:inherit; list-style:none; cursor:help; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info > summary::-webkit-details-marker { display:none; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info > summary:focus-visible { outline:2px solid #7440d7; outline-offset:4px; border-radius:3px; }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi:has(.exec-state-info[open]) { z-index:21; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info[open] .exec-kpi-tip { display:block; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info .exec-kpi-tip { margin-top:10px; white-space:pre-line; }
+.project-detail-page #view-container .ixs-exec-view .exec-state-info[data-dismissed] .exec-kpi-tip { display:none; }
+@media(max-width:700px) {
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view :is(.ixs-exec-fact,.exec-count,.exec-investments .box) { padding-top:60px; }
+ .project-detail-page #view-container[data-project-section="Ejecutivo"] .ixs-exec-view .ixs-alert { flex-wrap:wrap; }
+}
+.project-detail-page .project-kpi-tile[data-tone="gray"] { --kpi-background:#f5f6f8; --kpi-border:#e0e3e8; --kpi-icon-background:#e8ebef; --kpi-accent:#657080; }
+.project-detail-page .exec-record-type.risk { background:#fff0f4; color:#b62455; }
+.project-detail-page .exec-record-type.issue { background:#fff3d8; color:#855200; }
+.project-detail-page .exec-record-type.action { background:#edf3ff; color:#285db0; }
+.exec-original-plan-button { margin-top:10px; padding:7px 9px; border:1px solid #ded2f7; border-radius:8px; background:white; color:#5925bc; font:inherit; font-size:12px; cursor:pointer; }
+.original-plan-dialog { width:min(560px,calc(100vw - 32px)); box-sizing:border-box; max-height:90vh; overflow:auto; padding:24px; border:1px solid #e4dcf7; border-radius:16px; color:#29204e; background:white; }
+.original-plan-dialog::backdrop { background:#21133466; }
+.original-plan-dialog h2 { margin:0; font-size:22px; }
+.original-plan-dialog label { display:grid; gap:7px; margin:14px 0; font-size:14px; }
+.original-plan-dialog input,.original-plan-dialog textarea { box-sizing:border-box; min-width:0; width:100%; padding:10px; border:1px solid #d8cef0; border-radius:8px; font:inherit; color:inherit; }
+.original-plan-dates { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.original-plan-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:20px; }
+.original-plan-actions button { min-height:44px; }
+.original-plan-note,.original-plan-history { font-size:13px; line-height:1.6; color:#6c6085; }
+.original-plan-error { color:#b62455; }
+.original-plan-dialog :focus-visible,.exec-original-plan-button:focus-visible { outline:2px solid #6734df; outline-offset:3px; }
+@media(max-width:350px) { .original-plan-dates { grid-template-columns:1fr; gap:0; } }
+.original-plan-phase { margin:16px 0; padding:8px 14px; border:1px solid #e5ddf3; border-left:4px solid #8b4ee8; border-radius:10px; min-width:0; }
+.original-plan-phase.development { border-left-color:#3e73df; }
+.original-plan-phase.deployment { border-left-color:#159981; }
+.original-plan-phase legend { padding:0 7px; font-size:14px; font-weight:700; }
+.original-plan-phase label { margin:8px 0; }
+
+.project-finance-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; color:#78658c; font-size:12px; }
+.project-finance-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.project-finance-fact { display:flex; flex-direction:column; gap:12px; padding:20px; background:#f8f5fc; border:1px solid #e9e1f6; border-radius:12px; min-width:0; }
+.project-finance-fact span { color:#736081; font-size:13px; }
+.project-finance-fact strong { color:#21154e; font-size:26px; line-height:1.25; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.project-finance-fact small { color:#78658c; font-size:12px; line-height:1.6; }
+.project-finance-fact.danger { background:#fff2f5; border-color:#ffd5e0; }
+.project-finance-fact.danger strong { color:#bf2555; }
+.project-finance-fact.success { background:#effaf5; border-color:#d5eee2; }
+.project-finance-fact.success strong { color:#147b5a; }
+.project-finance-fact.warning { background:#fff8e9; border-color:#f5dfaf; }
+.project-finance-note { margin:16px 0 0; color:#5e4a77; font-size:13px; line-height:1.6; }
+@media(max-width:600px) { .project-finance-grid { grid-template-columns:1fr; } .project-finance-toolbar { align-items:flex-start; flex-wrap:wrap; } }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi > .exec-progress-tip { position:absolute; top:calc(100% + 8px); left:0; width:min(330px,calc(100vw - 32px)); z-index:30; white-space:pre-line; }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi:has(.exec-progress-info[open]) > .exec-progress-tip { display:block; }
+.project-detail-page #view-container .ixs-exec-view .ixs-kpi:has(.exec-progress-info[data-dismissed]) > .exec-progress-tip { display:none; }
+@media(max-width:700px) {
+ .project-detail-page #view-container .ixs-exec-view .ixs-kpi > .exec-progress-tip { position:fixed; inset:auto 16px 16px; width:auto; max-height:45dvh; overflow:auto; }
+}
+
+.project-detail-page #view-container #ixs-investment-alert:not([hidden]) {display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #efd394;border-left:4px solid #d59b28;border-radius:10px;background:#fff9ec;color:#785215;}
+#ixs-investment-alert > svg {width:23px;height:23px;flex:none;}
+#ixs-investment-alert .investment-alert-copy {display:grid;gap:4px;min-width:0;}
+#ixs-investment-alert .investment-alert-copy strong {font-size:13px;color:#704b10;}
+#ixs-investment-alert .investment-alert-copy span {font-size:12px;line-height:1.5;}
+#ixs-investment-alert .investment-alert-amount {margin-left:auto;flex:none;font-size:21px;color:#8b5c10;background:#ffedc6;border-radius:8px;padding:8px 12px;white-space:nowrap;}
+@media(max-width:600px){.project-detail-page #view-container #ixs-investment-alert:not([hidden]) {flex-wrap:wrap;}#ixs-investment-alert .investment-alert-copy {flex:1;}#ixs-investment-alert .investment-alert-amount {margin-left:36px;font-size:18px;}}

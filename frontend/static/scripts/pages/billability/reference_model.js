@@ -15,4 +15,4 @@ export const number = (value) => {
 export const fmt = (value, digits = 1) =>
   value == null || !Number.isFinite(Number(value))
     ? "—"
-    : Number(value).toLocaleString("es-MX", { maximumFractionDigits: digits });
+    : Number(value).toLocaleString("es-MX", { maximumFractionDigits: 0 });

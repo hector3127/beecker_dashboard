@@ -1,0 +1,4 @@
+<nav class="financial-view-tabs" aria-label="Vista financiera">
+{% if financial_view == 'opportunities' %}<span class="financial-view-tab" aria-current="page">Oportunidades</span>{% else %}<a class="financial-view-tab" href="{{ financial_opportunities_url }}" data-financial-view>Oportunidades</a>{% endif %}
+{% if financial_view == 'projects' %}<span class="financial-view-tab" aria-current="page">Proyectos</span>{% else %}<a class="financial-view-tab" href="{{ financial_projects_url }}" data-financial-view>Proyectos</a>{% endif %}
+</nav>

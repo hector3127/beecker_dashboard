@@ -205,6 +205,7 @@ def test_capacity_card_maps_the_team_summary(monkeypatch):
     cache.clear()
     team = {
         "diasHabiles": 22,
+        "filas": [{"idProyecto": "AER.1", "total": 8925.06}],
         "resumen": {
             "personas": 68,
             "conHoras": 52,
@@ -221,7 +222,7 @@ def test_capacity_card_maps_the_team_summary(monkeypatch):
     ):
         value = legacy_capacity("2026-10")
 
-    assert value == {
+    expected = {
         "month": "2026-10",
         "people": 68,
         "registered_people": 52,
@@ -233,6 +234,12 @@ def test_capacity_card_maps_the_team_summary(monkeypatch):
         "over": 14,
         "pending": 0,
     }
+    assert {key: value[key] for key in expected} == expected
+    assert (
+        sum(category["hours"] for category in value["categories"])
+        == value["consumed"]
+    )
+    assert value["through"] is None and value["cutoff"] is None
 
 
 def test_clockify_mpb_dates_use_full_eva_layout():

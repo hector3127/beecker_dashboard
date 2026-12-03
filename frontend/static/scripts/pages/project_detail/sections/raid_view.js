@@ -153,7 +153,7 @@ export function paintHealth(root, rows) {
         ...h.counts.map((x) => {
           const dot = el("i");
           dot.style.background = String(x[2]);
-          return el("div", {}, dot, el("span", { text: x[0] === "Cerrados" ? "Cerrados" : typeOf({tipo:x[0]}).label }), el("b", { text: String(x[1]) }), el("small", { text: `${rows.length ? (100 * Number(x[1]) / rows.length).toLocaleString("es-MX",{maximumFractionDigits:1}) : "0"}%` }));
+          return el("div", {}, dot, el("span", { text: x[0] === "Cerrados" ? "Cerrados" : typeOf({tipo:x[0]}).label }), el("b", { text: String(x[1]) }), el("small", { text: `${rows.length ? (100 * Number(x[1]) / rows.length).toLocaleString("es-MX",{maximumFractionDigits:0}) : "0"}%` }));
         }),
       ),
     ),

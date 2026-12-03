@@ -62,7 +62,6 @@ def test_all_tabs_are_independent(portal, project_detail, monkeypatch, service):
         else [
             "Planeación",
             "Esfuerzo",
-            "Recursos",
             "Gestión RAID",
             "Acciones",
             "Cliente",

@@ -1,0 +1,25 @@
+/* Selector compartido: controles estables y panel de áreas independiente. */
+.ds .mf.billability-filterbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0 22px;padding:14px;background:#fff;border:1px solid #e6ddfa;border-radius:14px}
+.billability-filterbar>.bii-d77876{flex:1 1 340px;font-size:12px;line-height:1.6}
+.billability-filterbar .pf{margin:0}
+.billability-filterbar .role-filter{position:relative;flex:0 1 auto;min-width:0}
+.billability-filterbar .role-filter>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:10px 14px;background:#faf7ff;border:1px solid #dfd3f6;border-radius:10px;color:#5932b6;font-size:13px;font-weight:600;list-style:none;cursor:pointer;box-sizing:border-box}
+.role-filter>summary::-webkit-details-marker{display:none}
+.role-filter-selection{font-size:11px;font-weight:500;color:#8066a5;background:#eee7fb;border-radius:6px;padding:3px 7px}
+.role-filter-chevron{margin-left:auto;transition:transform .15s}
+.role-filter[open] .role-filter-chevron{transform:rotate(180deg)}
+.billability-filterbar .role-filter-panel{position:absolute;top:calc(100% + 9px);left:0;z-index:30;box-sizing:border-box;width:360px;max-width:calc(100vw - 48px);padding:18px;background:#fff;border:1px solid #e4daf7;border-radius:14px;box-shadow:0 12px 32px #4420781a}
+.role-filter-heading{font-size:14px;font-weight:700;color:#302053;margin-bottom:12px}
+.billability-filterbar .role-filter .rfl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;background:none;border-radius:0;margin:0;padding:0;min-width:0;position:static}
+.billability-filterbar .role-filter .rfl label,.role-filter-roc{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid #ece5f8;border-radius:9px;color:#44355d;font-size:13px;box-sizing:border-box;cursor:pointer}
+.billability-filterbar .role-filter .rfl label:has(input:checked){background:#f5efff;border-color:#cdb9f2;color:#5830ad}
+.billability-filterbar .role-filter input[type=checkbox]{width:17px;height:17px;flex:none;margin:0;accent-color:#7950cd}
+.billability-filterbar .role-filter-roc{margin-top:14px;padding:12px;background:#faf7ff;border-color:#dfd3f6;flex-wrap:wrap;font-weight:600}
+.role-filter-roc small{font-size:11px;font-weight:400;margin-left:auto;color:#8066a5}
+.billability-filterbar .role-filter .rfb{position:static;display:flex;justify-content:space-between;gap:12px;border-top:1px solid #eee7f8;padding-top:14px;margin-top:14px;align-items:center}
+.billability-filterbar .role-filter .rfb button{min-height:42px;padding:9px 22px;font-size:13px;background:#6540bd;border-radius:9px}
+.billability-filterbar .role-filter .rfb a{font-size:12px;text-decoration:none;color:#6540bd;min-height:42px;display:inline-flex;align-items:center}
+.billability-filterbar .billability-audit-trigger{margin-left:auto;min-height:44px;padding:10px 16px;border:1px solid #dfd3f6;border-radius:10px;background:#fff;color:#6540bd;font-size:13px;font-weight:600;cursor:pointer}
+.role-filter>summary:focus-visible,.role-filter-panel :focus-visible{outline:2px solid #7950cd;outline-offset:3px}
+@media(max-width:650px){.ds .mf.billability-filterbar{gap:10px;padding:12px}.billability-filterbar .role-filter{flex:1 1 100%}.billability-filterbar .role-filter-panel{width:100%;max-width:100%}.billability-filterbar .billability-audit-trigger{margin-left:0;width:100%}.role-filter-selection{margin-left:auto}.role-filter-roc small{margin-left:27px;width:100%}}
+@media(prefers-reduced-motion:reduce){.role-filter-chevron{transition:none}}

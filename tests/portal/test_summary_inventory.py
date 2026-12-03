@@ -166,6 +166,7 @@ def test_local_replay_links_cr_summary_without_provider_calls(
     inventory, number, spelling, tree_code, tree_finish
 ):
     source = inventory.evaazuresource_set.get(azure_id="one")
+    source.payload = source.resolved_payload()
     summary = source.payload["summary"]
     header = (
         f"CHANGE REQUEST {number} / {spelling} 1" if number else "SPRINT #1 CR"

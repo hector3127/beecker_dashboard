@@ -33,3 +33,24 @@ imponer otro diseño. Regresión final completa de tests/portal: 1691 aprobadas
 en 89.13 s (advertencias conocidas de estáticos y librerías). Ruff, mypy de
 pages.py y manage.py check aprobados. Módulo EVA versionado para evitar
 controladores de caché anteriores. Sin push.
+
+## Recuperación automática de proyectos nuevos en Clockify (26/11/2026)
+
+El inventario complementa el catálogo remoto con las identidades ID/nombre de
+los reportes guardados del workspace configurado. Se mantiene la prioridad
+del catálogo oficial; una identidad ambigua no se vincula automáticamente.
+La asignación por S#/CR#, fechas, Billable y la regla de no duplicar horas
+son las mismas. No exige editar Sheets ni mantener otro catálogo manual.
+
+Si el detalle remoto falla, sólo se utiliza el reporte local de un mes con
+`ClockifyMonthSync`; registros aislados sin esa marca no acreditan un total.
+El respaldo local utilizado queda en `eva_evidence.clockify_local_fallbacks`.
+La lectura también recupera vínculos antes ausentes con los datos locales:
+actualizar horas mediante `sync_datastore` invalida la revisión y permite
+resolverlos sin esperar una nueva extracción Summary. No hace peticiones a
+proveedores al abrir la pantalla ni modifica cierres mensuales guardados.
+
+`sync_summary_inventory --from-local` puede persistir estos vínculos sin
+consultar proveedores; conserva el inventario anterior y la fecha original
+de observación de Azure. El código no puede resolver identidades duplicadas,
+meses sin sincronizar o periodos inválidos: esos casos siguen pendientes.

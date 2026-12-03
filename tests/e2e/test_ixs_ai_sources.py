@@ -200,10 +200,10 @@ def test_modular_panels_safe_text_and_resource_navigation(
       try {ixsIAPintar();} finally {view.render=render;}
     }""")
     assert portal.evaluate("window.panelCalls") == 1
-    portal.get_by_role("button", name="Ver recursos", exact=True).click()
+    portal.get_by_role("button", name="Ver esfuerzo", exact=True).click()
     expect(
         portal.locator(".ixs-nav").get_by_role(
-            "button", name="Recursos", exact=True
+            "button", name="Esfuerzo", exact=True
         )
     ).to_have_class("active")
 

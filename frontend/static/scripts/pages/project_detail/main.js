@@ -1,6 +1,6 @@
 // @ts-check
 // The project route owns its state, controllers and startup.
-import { createProjectData } from "./data.js";
+import { createProjectData } from "./data.js?v=20261130-cost-breakdown";
 import { createClockifyRange } from "./sections/project_clockify_range.js";
 import { createGenericSources } from "./sections/generic_sources.js";
 import { createGenericRisk } from "./sections/generic_risk.js";
@@ -36,10 +36,10 @@ import { createAerRuntime } from "./sections/project_aer_runtime.js";
 import { createIxsTools } from "./sections/project_ixs_tools.js";
 import { actionsModel } from "./sections/actions_model.js";
 import { createActionsController } from "./sections/actions.js";
-import { createAerPlanning } from "./sections/aer_planning.js";
-import { createAerEffort } from "./sections/aer_effort.js";
-import { createAerRisks } from "./sections/aer_risks.js";
-import { createAerResources } from "./sections/aer_resources.js";
+import { createAerPlanning } from "./sections/aer_planning.js?v=20261127-aer-refresh";
+import { createAerEffort } from "./sections/aer_effort.js?v=20261127-aer-refresh";
+import { createAerRisks } from "./sections/aer_risks.js?v=20261127-aer-refresh";
+import { createAerResources } from "./sections/aer_resources.js?v=20261127-aer-refresh";
 import { createAerAiSources } from "./sections/aer_ai_sources.js";
 import { createAerAiPresentation } from "./sections/aer_ai_presentation.js";
 import { createAerAiActions } from "./sections/aer_ai_actions.js";
@@ -59,8 +59,8 @@ import { createAzureController } from "./sections/ixs_azure.js";
 import { createAzureGroupsController } from "./sections/ixs_azure_groups.js";
 import { renderSummary } from "./sections/ixs_azure_summary.js";
 import { createAzureTab } from "./sections/ixs_azure_tab.js";
-import { renderAerExecutive } from "./sections/aer_executive.js";
-import { createEffortController } from "./sections/ixs_effort.js";
+import { renderAerExecutive } from "./sections/aer_executive.js?v=20261201-finance-review";
+import { createEffortController } from "./sections/ixs_effort.js?v=20261127-consistency";
 import { createResourcesController } from "./sections/ixs_resources.js";
 import { createCommuniqueController } from "./sections/communique.js";
 import { prependDataNotice } from "./sections/data_notice.js";
@@ -70,15 +70,15 @@ import { createRaidCreator } from "./sections/raid_create.js";
 import { createRaidController } from "./sections/raid.js";
 import { createMilestoneController } from "./sections/milestones.js";
 import { createPlanningEditor } from "./sections/ixs_planning_editor.js";
-import { createPlanningController } from "./sections/ixs_planning.js";
+import { createPlanningController } from "./sections/ixs_planning.js?v=20261127-phase-plan";
 import {
   mountIxsExecutive,
   updateTimeline,
   resourceTable,
-} from "./sections/ixs_executive.js";
+} from "./sections/ixs_executive.js?v=20261201-finance-review";
 import { el } from "#app/lib/dom.js";
 import { watchLoadingMessages } from "#app/ui/portal-loading.js";
-import { mountProjectPresentation } from "./presentation.js";
+import { mountProjectPresentation } from "./presentation.js?v=20261130-cost-breakdown";
 
 mountProjectPresentation();
 

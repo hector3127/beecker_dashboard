@@ -31,7 +31,6 @@ export function renderTabs(urls, query) {
     tab(urls.especialidad, "Facturabilidad por especialidad"),
     tab(urls.recurso, "Facturabilidad por recurso"),
     tab(urls.kpis, "KPIs de Delivery Managers", true),
-    tab(urls.area, "Facturabilidad por área"),
   );
 }
 

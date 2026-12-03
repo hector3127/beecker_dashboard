@@ -39,7 +39,9 @@ def unique_opportunities(rows: Any) -> Any:
     return list(selected.values())
 
 
-def build_commercial_context(params: Any) -> Any:
+def build_commercial_context(
+    params: Any, *, reader: Any = None, rates_loader: Any = None
+) -> Any:
     """Arma filtros, totales y paginas comerciales."""
     today = timezone.localdate()
     context: dict[str, Any] = {
@@ -53,7 +55,9 @@ def build_commercial_context(params: Any) -> Any:
     }
     try:
         data = commercial_rows(
-            build_sheet_repository().read_values("Backlog_Proyectos")
+            (reader or build_sheet_repository()).read_values(
+                "Backlog_Proyectos"
+            )
         )
     except (DashboardError, ValueError) as error:
         context["error"] = str(error)
@@ -70,7 +74,7 @@ def build_commercial_context(params: Any) -> Any:
         row["moneda"].strip().upper() not in {"", "USD"} for row in all_rows
     ):
         try:
-            fx = load_rates(today)
+            fx = (rates_loader or load_rates)(today)
         except (
             requests.RequestException,
             ValueError,

@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 
 from apps.portal.services.executive_period import bounds, contains, query_string
-from apps.portal.services.revenue import INVOICE_STATUSES
+from apps.portal.services.revenue import REVENUE_STATUSES
 from apps.portal.services.revenue_costs import cached_project_cost
 from core.sheets.factory import build_sheet_repository
 from core.utils.dates import to_datetime
@@ -27,7 +27,7 @@ def account_profitability(reader: Any = None) -> Any:
             for c in row[:7]
         ):
             continue
-        if str(row[0]).strip().casefold() not in INVOICE_STATUSES:
+        if str(row[0]).strip().casefold() not in REVENUE_STATUSES:
             continue
         day = to_datetime(row[6])
         name = str(row[1] or "").strip()
@@ -82,14 +82,25 @@ def account_profitability(reader: Any = None) -> Any:
                 },
             )
             item["ids"].add(pid)
+    investment_entries: defaultdict[str, dict[str, float]] = defaultdict(dict)
     entry_owners = defaultdict(set)
     for name, account in accounts.items():
         for pid in account["ids"]:
-            result = cached_project_cost(pid)
+            from apps.portal.services.roc_allocation import account_scope
+
+            result = account_scope(
+                cached_project_cost(pid), pid, account["name"], reader
+            )
             if not result or not result["complete"]:
                 account["pending"] += 1
             if result:
                 for entry_id, amount in result["entries"].items():
+                    from apps.portal.services.investment_accounts import (
+                        is_investment,
+                    )
+
+                    if is_investment(pid):
+                        investment_entries[name][entry_id] = amount
                     account["entries"][entry_id] = amount
                     entry_owners[entry_id].add(name)
     healthy, unhealthy, pending = [], [], []
@@ -112,6 +123,35 @@ def account_profitability(reader: Any = None) -> Any:
             + ("&" + query_string() if query_string() else ""),
             "revenue": round(revenue, 2),
             "cost": cost,
+            "investment_cost": round(
+                sum(
+                    investment_entries[normalize_name(account["name"])].values()
+                ),
+                2,
+            ),
+            "cost_without_investment": round(
+                cost
+                - sum(
+                    investment_entries[normalize_name(account["name"])].values()
+                ),
+                2,
+            ),
+            "margin_without_investment": round(
+                (
+                    revenue
+                    - cost
+                    + sum(
+                        investment_entries[
+                            normalize_name(account["name"])
+                        ].values()
+                    )
+                )
+                / revenue
+                * 100,
+                2,
+            )
+            if revenue > 0
+            else None,
             "gross_profit": profit,
             "margin": margin,
             "pending": account["pending"],
@@ -147,6 +187,34 @@ def account_profitability(reader: Any = None) -> Any:
     def order(row: Any) -> Any:
         return (-row["revenue"], row["name"])
 
+    # The account margin uses the same financial scope as its opportunities.
+    from apps.portal.services.opportunity_profitability import (
+        build_opportunities,
+    )
+
+    totals = {
+        normalize_name(r["account"]): r
+        for r in build_opportunities(reader)["accounts"]
+    }
+    for item in all_accounts:
+        detail = totals.get(normalize_name(item["name"]))
+        if detail:
+            item.update(
+                {
+                    "margin": detail["actual_margin"],
+                    "revenue": detail["period_revenue"],
+                    "gross_profit": round(
+                        (detail["period_revenue"] or 0) - (detail["cost"] or 0),
+                        2,
+                    ),
+                    "cost": detail["cost"] or 0,
+                    "investment_cost": detail.get("investment_cost"),
+                    "margin_without_investment": detail.get(
+                        "margin_without_investment"
+                    ),
+                    "pending": int(detail["cost_partial"]),
+                }
+            )
     return rank_financial_accounts(all_accounts)
 
 
@@ -227,4 +295,8 @@ def load_account_profitability(refresh: Any = False) -> Any:
     prepared = cached_financial_snapshot().get("accounts")
     if prepared is not None and not refresh:
         return prepared
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        return account_profitability(operational_results.reader())
     return account_profitability()

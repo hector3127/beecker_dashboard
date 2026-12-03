@@ -12,7 +12,7 @@ export function actionDistributionView(m) {
   return div('aer-action-strip',node('h4','',icon('donut'),' Distribución por estado'),
     div('action-state-layout',donut,div('action-state-legend',...buckets.map(b=>{
       const dot=node('i','');dot.style.background=b.color;
-      return div('',dot,node('span','',b.label),node('b','',String(b.count)),node('small','',`${total?(100*b.count/total).toLocaleString('es-MX',{maximumFractionDigits:1}):0}%`));
+      return div('',dot,node('span','',b.label),node('b','',String(b.count)),node('small','',`${total?(100*b.count/total).toLocaleString('es-MX',{maximumFractionDigits:0}):0}%`));
     }))));
 }
 export function actionResponsibleView(m) {

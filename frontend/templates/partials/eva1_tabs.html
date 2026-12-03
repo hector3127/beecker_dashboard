@@ -1,0 +1,4 @@
+<nav class="tabs" aria-label="Vistas de EVA 1">
+  <a href="{% url 'portal:eva1' %}{% if request.GET.corte %}?corte={{ request.GET.corte|urlencode }}{% endif %}"{% if active == 'eva1' %} class="on" aria-current="page"{% endif %}>EVA 1</a>
+  <a href="{% url 'portal:kpis_dm' %}{% if request.GET.corte %}?corte={{ request.GET.corte|urlencode }}{% endif %}"{% if active == 'kpis' %} class="on" aria-current="page"{% endif %}>KPIs de Delivery Managers</a>
+</nav>

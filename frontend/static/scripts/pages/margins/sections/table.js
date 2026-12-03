@@ -3,11 +3,13 @@
 import { el } from '#app/lib/dom.js';
 import { formatMoney, plain } from '#app/lib/format.js';
 import { marginIcon } from './summary.js';
+import {columnPicker} from './columns.js';
+import {reviewControl} from './reviews.js';
 
 const PENDING = 'Pendiente';
 /** @param {number | null | undefined} value @param {string} [unit] */
 const twoDecimals = (value, unit = '%') =>
-  value === null || value === undefined ? PENDING : `${value.toFixed(2)}${unit}`;
+  value === null || value === undefined ? PENDING : `${value.toFixed(0)}${unit}`;
 /** Clase segun el signo: negativo malo, positivo bueno. @param {number | null} value */
 const tone = (value) => (value !== null && value < 0 ? 'bad' : value !== null && value > 0 ? 'good' : '');
 /** @param {boolean} partial */
@@ -20,24 +22,25 @@ function costCell(o) {
 }
 
 /** @param {any} p @param {string} account */
-function linkedProject(p, account) {
+function linkedProject(p, account, opportunity, canReview) {
   let margin = PENDING;
   if (p.margin !== null) margin = twoDecimals(p.margin);
   else if (p.gross_profit !== null) margin = formatMoney(p.gross_profit);
   else if (p.shared) margin = 'Sin costo consultado';
-  const issues = p.issues.length ? p.issues.map((/** @type {string} */ i) => el('small', { text: i })) : ['Costo completo'];
+  const issues = p.issues.length ? p.issues.map((/** @type {string} */ i) => el('small', { text: i })) : [p.partial ? 'Costos parciales*' : 'Costo completo'];
   return [
     el(
       'tr',
       {},
       el('td', {}, el('strong', { text: p.id })),
-      el('td', { text: p.hours === null ? PENDING : String(p.hours) }),
+      el('td', {}, p.hours == null ? PENDING : String(p.hours),
+        ...(p.scope_months?.length ? [el('small',{text:'Meses exclusivos: '+p.scope_months.join(', ')})] : [])),
       el('td', {}, `${formatMoney(p.cost)}${p.partial && p.cost !== null ? '*' : ''}`,
-        ...(p.shared ? [el('small', { class: 'margin-data-status', text: 'Total del ID compartido' })] : [])),
+        ...(canReview && p.shared ? [el('small', { class: 'margin-data-status', text: 'Asignación pendiente por oportunidad' })] : [])),
       el('td', { text: formatMoney(p.period_revenue) }),
       el('td', { class: tone(p.gross_profit),
         text: `${margin}${p.partial && p.gross_profit !== null ? '*' : ''}` }),
-      el('td', {}, ...issues),
+      el('td', {}, ...issues, ...(canReview ? [reviewControl(account,opportunity,p.id)] : [])),
     ),
     el(
       'tr',
@@ -47,7 +50,7 @@ function linkedProject(p, account) {
         { colspan: 6 },
         el(
           'details',
-          { class: 'opportunity-people', dataset: { project: p.id, account } },
+          { class: 'opportunity-people', dataset: { project: p.id, account, opportunity } },
           el('summary', { text: 'Ver personas y tarifas' }),
           el('div', { class: 'opportunity-people-content', text: 'Abre para consultar el desglose.' }),
         ),
@@ -57,9 +60,9 @@ function linkedProject(p, account) {
 }
 
 /** @param {any} o @param {number} index */
-function panel(o, index) {
+function panel(o, index, canReview) {
   const title = el('h3', {}, el('span', { class: 'link-symbol', 'aria-hidden': 'true', text: '↗' }), `${o.name} · IDs ligados${o.partial ? ' · Parcial*' : ''}`);
-  const heads = ['Project ID', 'Horas', 'Costo', 'Ingresos contratados del periodo', 'Margen bruto (% / importe)', 'Estado / error'];
+  const heads = ['Project ID', 'Horas', 'Costo', 'Revenue del periodo', 'Margen bruto (% / importe)', 'Estado / error'];
   return el(
     'tr',
     { id: `opportunity-panel-${index}`, class: 'opportunity-panel-row', hidden: true },
@@ -75,7 +78,7 @@ function panel(o, index) {
           'table',
           {},
           el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { text: h })))),
-          el('tbody', {}, ...o.projects.flatMap((/** @type {any} */ p) => linkedProject(p, o.account))),
+          el('tbody', {}, ...o.projects.flatMap((/** @type {any} */ p) => linkedProject(p, o.account, o.name, canReview))),
         ),
       ),
     ),
@@ -83,7 +86,7 @@ function panel(o, index) {
 }
 
 /** @param {any} o @param {number} index */
-function row(o, index) {
+function row(o, index, canReview) {
   const toggle = el('button', {
     type: 'button',
     'data-opportunity-toggle': `opportunity-panel-${index}`,
@@ -104,14 +107,14 @@ function row(o, index) {
     ),
     number(
       o.bookings !== null ? formatMoney(o.bookings) : PENDING,
-      el('small', { text: `Ingresos contratados del periodo: ${formatMoney(o.period_revenue)}` }),
+      el('small', { text: `Revenue del periodo: ${formatMoney(o.period_revenue)}` }),
     ),
     number(formatMoney(o.operated_revenue)),
     number(formatMoney(o.invoiced)),
     number(formatMoney(o.collected)),
-    number(costCell(o), ...(o.allocation_pending
+    number(costCell(o), ...(canReview && o.allocation_pending
       ? [el('small', { class: 'margin-data-status', text: 'Referencia compartida' })] : [])),
-    el('td', {}, twoDecimals(o.sold_margin), ...(o.sold_margin > 100
+    el('td', {}, twoDecimals(o.sold_margin), ...(canReview && o.sold_margin > 100
       ? [el('small', { class: 'margin-data-status margin-source-warning', text: 'Validar dato de origen (>100%)' })] : [])),
     el('td', { text: `${twoDecimals(o.actual_margin)}${o.actual_margin !== null ? star(o.partial) : ''}` }),
     el(
@@ -121,7 +124,10 @@ function row(o, index) {
     ),
     el('td', { class: 'opportunity-detail-action' }, toggle),
   );
-  return { main, panel: panel(o, index), toggle, account: o.account };
+  ['bookings','operated_revenue','invoiced','collected','cost'].forEach((key,index)=>{
+    if (o[key] != null) main.children[index+1].setAttribute('title',Number(o[key]).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' USD');
+  });
+  return { main, panel: panel(o, index, canReview), toggle, account: o.account, value: o };
 }
 
 /**
@@ -129,9 +135,17 @@ function row(o, index) {
  * @param {any[]} [accounts]
  * @returns {HTMLElement}
  */
-export function renderResults(opportunities, accounts = []) {
-  const heads = ['Cuenta / oportunidad', 'Ingresos contratados', 'Ingresos operados', 'Facturado', 'Cobrado', 'Costos', 'Margen vendido', 'Margen real', 'Desviación (pp)', 'Detalle'];
-  const rows = opportunities.map((o, i) => row(o, i + 1));
+export function renderResults(opportunities, accounts = [], canReview = true) {
+  const heads = ['Cuenta / oportunidad', 'Bookings', 'Revenue operado', 'Facturado', 'Cobrado', 'Costos', 'Margen vendido', 'Margen real', 'Desviación (pp)', 'Detalle'];
+  const rows = opportunities.map((o, i) => row(o, i + 1, canReview));
+  let sortKey = '', descending = false;
+  const keys = ['name','bookings','operated_revenue','invoiced','collected','cost','sold_margin','actual_margin','deviation_pp'];
+  const sortButtons = [];
+  const compare = (a,b) => {
+    if (a == null) return b == null ? 0 : 1;
+    if (b == null) return -1;
+    return (typeof a === 'number' && typeof b === 'number' ? a-b : String(a).localeCompare(String(b),'es',{numeric:true,sensitivity:'base'})) * (descending ? -1 : 1);
+  };
   // Los totales vienen del mismo corte del servidor, con costos deduplicados.
   const groups = new Map();
   for (const r of rows) {
@@ -151,6 +165,7 @@ export function renderResults(opportunities, accounts = []) {
       'aria-expanded': 'false', 'aria-controls': `account-opportunities-${index}`,
       text: 'Ver oportunidades' });
     const totals = accounts.find(a => a.account === group.account);
+    group.totals = totals || {};
     const moneyCell = (value, partial = false) => el('td', { class: 'number' },
       `${formatMoney(value)}${value !== null && partial ? '*' : ''}`);
     const percentCell = (value, partial = false) => el('td', { class: 'number' },
@@ -160,13 +175,21 @@ export function renderResults(opportunities, accounts = []) {
       moneyCell(totals.invoiced), moneyCell(totals.collected),
       moneyCell(totals.cost, totals.cost_partial),
       percentCell(totals.sold_margin, totals.sold_partial),
-      percentCell(totals.actual_margin, totals.cost_partial),
+      percentCell(totals.actual_margin, totals.cost_partial || totals.revenue_partial),
       el('td', { class: `deviation-cell ${tone(totals.deviation_pp)}` },
         el('span', { class: 'deviation-value', text:
           `${twoDecimals(totals.deviation_pp, ' pp')}${totals.deviation_pp !== null && totals.partial ? '*' : ''}` })),
     ] : Array.from({ length: 8 }, () => el('td', { text: PENDING }));
-    if (totals?.sold_source_warning) cells[5].append(el('small', {
+    if (totals?.investment_cost != null) {
+      cells[4].append(el('small',{text:`Inversión IDs .000: ${formatMoney(totals.investment_cost)}`}));
+      cells[6].append(el('small',{text:`Sin inversión: ${twoDecimals(totals.margin_without_investment)}`}));
+    }
+    if (canReview && totals?.sold_source_warning) cells[5].append(el('small', {
       class: 'margin-data-status margin-source-warning', text: 'Validar dato de origen',
+    }));
+    if (totals?.revenue_unlinked_projects?.length) cells[0].append(el('small', {
+      class: 'margin-data-status margin-source-warning',
+      text: `Costo sin ID en revenue: ${totals.revenue_unlinked_projects.join(', ')}`,
     }));
     group.header = el('tr', { class: 'account-group-row',
       title: 'Totales de la cuenta para el rango seleccionado' },
@@ -180,9 +203,23 @@ export function renderResults(opportunities, accounts = []) {
   const search = /** @type {HTMLInputElement} */ (
     el('input', { id: 'opportunity-search', type: 'search', 'aria-label': 'Buscar cuenta, oportunidad o proyecto', placeholder: 'Buscar cuenta, oportunidad o Project ID…' })
   );
-  const count = el('small', { id: 'opportunity-count' });
+  const count = el('small', { id: 'opportunity-count', class:'sr-only', role:'status', 'aria-live':'polite' });
 
   function draw() {
+    if (sortKey) {
+      const ordered = [...groups.values()].sort((a,b)=>compare(sortKey==='name'?a.account:a.totals[sortKey],sortKey==='name'?b.account:b.totals[sortKey]));
+      for (const group of ordered) {
+        group.rows.sort((a,b)=>compare(a.value[sortKey],b.value[sortKey]));
+        group.section.replaceChildren(...group.rows.flatMap(r=>[r.main,r.panel]));
+        const table = group.section.parentElement;
+        table?.append(group.header.parentElement,group.section);
+      }
+      for (const button of sortButtons) {
+        const active = button.dataset.marginSort === sortKey;
+        button.closest('th').setAttribute('aria-sort',active?(descending?'descending':'ascending'):'none');
+        button.querySelector('span').textContent=active?(descending?' ↓':' ↑'):' ↕';
+      }
+    }
     let shown = 0;
     for (const group of groups.values()) {
       let matches = 0;
@@ -226,10 +263,19 @@ export function renderResults(opportunities, accounts = []) {
   const card = el(
     'div',
     { class: 'opportunity-card opportunity-results' },
-    el('div', { class: 'opportunity-search-field' }, marginIcon('search'), search),
+    el('div', { class: 'margins-table-toolbar' },el('div', { class: 'opportunity-search-field' }, marginIcon('search'), search)),
     count,
-    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { text: h })))), ...body)),
+    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((label,index) => {
+      if (!keys[index]) return el('th',{text:label});
+      const key=keys[index];
+      const button=el('button',{type:'button',class:'margin-sort-button','data-margin-sort':key,
+        onclick:()=>{descending=sortKey===key?!descending:false;sortKey=key;draw();}},label,el('span',{'aria-hidden':'true',text:' ↕'}));
+      sortButtons.push(button);
+      return el('th',{'aria-sort':'none'},button);
+    }))), ...body)),
   );
+  const table=card.querySelector('.scroll > table');
+  card.querySelector('.margins-table-toolbar').append(columnPicker(table,heads));
   draw();
   return card;
 }

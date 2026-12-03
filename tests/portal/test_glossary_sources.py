@@ -61,7 +61,7 @@ def test_executive_links_to_one_glossary_without_repeated_inline_glossaries(
 def test_the_glossary_api_serves_concepts_and_groups(client):
     body = client.get("/api/v1/reference/glossary/").json()
 
-    assert body["meta"]["definitions_date"] == "2026-11-18"
+    assert body["meta"]["definitions_date"] == "2026-12-01"
     names = {c["name"] for c in body["data"]["concepts"]}
     assert len(body["data"]["concepts"]) == len(CONCEPTS)
     for group in body["data"]["groups"]:

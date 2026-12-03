@@ -118,6 +118,12 @@ export function createProjectData(get = apiGet, send = apiSend) {
       ).data,
     clockifyRange: (id) =>
       read(`screens/proyectos/${encodeURIComponent(id)}/clockify-rango/`),
+    consumedCost: (id) =>
+      read(`screens/proyectos/${encodeURIComponent(id)}/costo-consumido/`),
+    consumedCostDetail: (id) =>
+      read(`screens/proyectos/${encodeURIComponent(id)}/costo-consumido/detalle/`),
+    financialBudget: (id) =>
+      read(`screens/proyectos/${encodeURIComponent(id)}/presupuesto-financiero/`),
     client: (id) =>
       read(`screens/proyectos/${encodeURIComponent(id)}/cliente/`),
     aiAnalysis: (id) =>

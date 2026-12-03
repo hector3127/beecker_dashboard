@@ -3,8 +3,6 @@
 from typing import Any
 
 from apps.aer import rpc
-from apps.daily.services.ixs_functions import fill_args
-from apps.daily.services.ixs_store import run_safely
 from apps.portal.api.project_client import with_project
 from apps.portal.api.project_detail import ProjectMilestoneWriteView
 from core.exceptions import InvalidRequestError
@@ -52,9 +50,8 @@ def execute(
     """Lista cerrada de operaciones; reglas intactas en apps.aer.services."""
     if operation not in OPERATIONS:
         raise InvalidRequestError("Operación de planeación AER no válida.")
-    count, action = rpc.FUNCTIONS[OPERATIONS[operation]]
     args = arguments(operation, project, body)
-    return run_safely(lambda: action(rpc.build_store(), fill_args(args, count)))
+    return rpc.execute(OPERATIONS[operation], args)
 
 
 class AerPlanningWriteView(ProjectMilestoneWriteView):

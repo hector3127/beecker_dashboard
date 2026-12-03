@@ -43,6 +43,34 @@ class CapacityDailyView(OperationsScreen):
         month, workday = _month(request), _workday(request)
         try:
             data = build_team_capacity(build_sheet_repository(), month, workday)
+            from apps.portal.services.operations_live import (
+                capacity_category,
+                team_at_report_day,
+            )
+
+            if data.get("ok"):
+                data = team_at_report_day(data)
+                data = {
+                    **data,
+                    "filas": [
+                        {**row, "categoriaHoras": capacity_category(row)}
+                        for row in data["filas"]
+                    ],
+                }
         except DashboardError as error:
             return self.body({"ok": False, "error": describe_error(error)})
         return self.body(data)
+
+
+class RocCapacityDailyView(OperationsScreen):
+    """Mismo contrato visual, fuente exclusiva de la base ROC."""
+
+    def get(self, request: Request) -> Response:
+        """Lee únicamente el corte ROC persistido."""
+        from apps.portal.services.roc_installed import installed_roc
+
+        return self.body(
+            installed_roc(
+                _month(request), request.query_params.get("categoria", "")
+            )
+        )

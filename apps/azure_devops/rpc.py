@@ -17,6 +17,7 @@ from apps.azure_devops.services.project_raid import build_project_raid
 from apps.daily.constants import SHEET_DAILY_PENDING
 from apps.daily.services.azure_connection import ConnectionStore
 from apps.daily.services.ixs_functions import fill_args
+from apps.portal.services.service_results import service_store
 from core.exceptions import DashboardError
 from core.rpc.registry import register_rpc
 from core.sheets import sheet_names
@@ -77,6 +78,12 @@ def get_project_raid(*args: object) -> JsonObject:
         El mismo objeto que obtenerRaidProyectoEjecutivoAzure().
     """
     (project_id,) = fill_args(args, 1)
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.portal.services.project_azure_results import read
+
+        return read("executive_raid", project_id)
     repository = build_sheet_repository()
 
     def pending_rows() -> list[SheetRow]:
@@ -115,8 +122,14 @@ def build_raid_loader(
 
 def active_daily_project() -> str:
     """Proyecto activo del panel Daily (solo lectura)."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.daily.rpc import build_store
+
+        return build_store().active_project()
     return ConnectionStore(
-        cache,
+        service_store("daily_azure", cache),
         settings.AZURE_DEVOPS_ORGANIZATION,
         settings.AZURE_DEVOPS_PAT,
         settings.AZURE_DEVOPS_PROJECT,

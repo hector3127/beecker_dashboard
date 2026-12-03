@@ -17,7 +17,12 @@ from apps.datastore.models import (
     EvaExtraction,
     EvaScopeSnapshot,
 )
+from apps.datastore.services.clockify_catalog import (
+    include_report_projects,
+    read_projects,
+)
 from apps.datastore.services.clockify_store import store_state
+from apps.datastore.services.evidence_store import source_storage
 from apps.portal.constants import EVA1_EXCLUDED_AZURE_PROJECTS
 from apps.portal.services.azure_history import attach_history, feed_identity
 from apps.portal.services.eva_azure_source import BUSINESS_ID, candidate_rows
@@ -56,20 +61,34 @@ def extract_summaries(
         gateway = None if from_local else AzureDevOpsGateway()
         if from_local:
             catalog = [
-                s.payload["summary"]
-                for s in EvaAzureSource.objects.filter(extraction=previous)
+                s.resolved_payload()["summary"]
+                for s in EvaAzureSource.objects.filter(
+                    extraction=previous
+                ).select_related("payload_document")
             ]
         else:
             assert gateway is not None
             catalog = gateway.create_client().list_summary_projects()
         clock_context = None
+        local_projects = []
+        if with_eva and from_local and settings.CLOCKIFY_STORE_ENABLED:
+            workspace = settings.CLOCKIFY_WORKSPACE_ID
+            local_projects = read_projects(workspace)
+            if local_projects is None:
+                local_projects = include_report_projects([], workspace)
         if with_eva and not from_local:
             try:
                 workspace = settings.CLOCKIFY_WORKSPACE_ID
                 client = ClockifyClient(settings.CLOCKIFY_API_KEY)
                 _, months = store_state()
+                try:
+                    projects = client.list_projects(workspace)
+                except DashboardError:
+                    if not settings.CLOCKIFY_STORE_ENABLED:
+                        raise
+                    projects = read_projects(workspace) or []
                 clock_context = (
-                    client.list_projects(workspace),
+                    include_report_projects(projects, workspace),
                     workspace,
                     frozenset(m for m in months if m < run.cut.replace(day=1)),
                 )
@@ -213,8 +232,22 @@ def extract_summaries(
                         row["metrics_observed_date"] = old_evidence.get(
                             "observed_date", ""
                         )
-                    at_cut(rows, old_evidence, run.cut)
-                    evidence = old_evidence
+                    at_cut(rows, old_evidence, run.cut, projects=local_projects)
+                    evidence = {
+                        **old_evidence,
+                        "clockify_mapping": {
+                            r["scope"]: r["eva_metrics"].get(
+                                "clockify_project_id"
+                            )
+                            for r in rows
+                        },
+                        "clockify_dedicated": {
+                            r["scope"]: r["eva_metrics"].get(
+                                "clockify_dedicated_scope", False
+                            )
+                            for r in rows
+                        },
+                    }
                 else:
                     evidence["observed_date"] = run.cut.isoformat()
                     evidence["clockify_mapping"] = {
@@ -231,7 +264,7 @@ def extract_summaries(
                     extraction=run,
                     azure_id=project["id"],
                     name=project["name"],
-                    payload={"summary": summary},
+                    **source_storage({"summary": summary}),
                 )
                 # Keep storage identities distinct if candidate scopes repeat.
                 # Parser conflicts remain pending, with raw Summary evidence.
@@ -332,7 +365,9 @@ def inventory_rows(
         # Group sibling scopes so one billable entry cannot fill two rows.
         source_rows: dict[int, list[dict[str, Any]]] = {}
         scope_query = EvaScopeSnapshot.objects.filter(source__extraction=run)
-        source_query = EvaAzureSource.objects.filter(extraction=run)
+        source_query = EvaAzureSource.objects.filter(
+            extraction=run
+        ).select_related("payload_document")
         if eva_active:
             for excluded in EVA1_EXCLUDED_AZURE_PROJECTS:
                 source_query = source_query.exclude(name__iexact=excluded)
@@ -354,20 +389,31 @@ def inventory_rows(
             scope_query = scope_query.filter(source_id__in=eligible_sources)
         sources = {s.pk: s for s in source_query}
         blocks = list(scope_query.order_by("source__name", "pk"))
+        clockify_projects = None
+        if settings.CLOCKIFY_STORE_ENABLED and any(
+            bool(metric := block.row.get("eva_metrics"))
+            and not metric.get("clockify_project_id")
+            for block in blocks
+        ):
+            workspace = settings.CLOCKIFY_WORKSPACE_ID
+            clockify_projects = read_projects(workspace)
+            if clockify_projects is None:
+                clockify_projects = include_report_projects([], workspace)
         for block in blocks:
             source_rows.setdefault(block.source_id, []).append(dict(block.row))
         for source_id, grouped in source_rows.items():
             source = sources[source_id]
             updated_blocks = iteration_blocks(
-                source.payload["summary"].get("iteration_tree", {})
+                source.resolved_payload()["summary"].get("iteration_tree", {})
             )
             for row in grouped:
                 if updated_blocks.get(row["scope"]):
                     row["stages"] = updated_blocks[row["scope"]]
             at_cut(
                 grouped,
-                source.payload["summary"].get("eva_evidence", {}),
+                source.resolved_payload()["summary"].get("eva_evidence", {}),
                 cut or timezone.localdate(),
+                projects=clockify_projects,
             )
             if cut is not None:
                 attach_history(source, grouped, cut, history_feed)
@@ -426,7 +472,9 @@ def inventory_rows(
                 else None
             )
             row["azure_name"] = source.name
-            row["azure_state"] = source.payload["summary"].get("state", "")
+            row["azure_state"] = source.resolved_payload()["summary"].get(
+                "state", ""
+            )
             row["display_id"] = block.project_id
             if row.get("scope") != "BASE" and not block.project_id.endswith(
                 "_" + row["scope"]

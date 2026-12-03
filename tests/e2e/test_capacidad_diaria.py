@@ -111,6 +111,50 @@ def test_indicators_follow_people_days_and_workday(portal, daily):
     assert len(daily) == 1  # la jornada se recalcula sin volver a leer
 
 
+@pytest.mark.parametrize("width", [1450, 390])
+def test_monthly_summary_resource_and_daily_drilldown(portal, daily, width):
+    def source(month):
+        training = row(
+            "Ana Perez", "Dev", "B2", "Onboarding Training", {"2026-10-02": 2}
+        )
+        training["proyecto"] = "Onboarding Training"
+        return payload(
+            month,
+            rows=[
+                row("Ana Perez", "Dev", "B2", "P1", {"2026-10-01": 8}),
+                training,
+                row("Luis", "QA", "B1", "P2", {"2026-10-01": 8}),
+            ],
+        )
+
+    daily.state["factory"] = source
+    portal.set_viewport_size({"width": width, "height": 1000})
+    portal.goto(portal.base + "/capacidad-instalada/?mes=2026-10")
+    ready(portal)
+    expect(
+        portal.get_by_role("button", name="Resumen mensual", exact=True)
+    ).to_have_class("ci-btn primary")
+    portal.get_by_label("Recurso", exact=True).select_option("Ana Perez")
+    table = portal.get_by_role(
+        "region", name="Proyectos y actividades del recurso"
+    )
+    expect(table.locator("tbody tr")).to_have_count(2)
+    expect(
+        table.get_by_role("rowheader", name="Onboarding Training", exact=True)
+    ).to_have_count(1)
+    expect(table.locator("tfoot")).to_contain_text("10 h")
+    portal.get_by_role("button", name="Ver desglose diario", exact=True).click()
+    expect(portal.locator("#ci-person-heading")).to_have_text("Ana Perez")
+    portal.get_by_role("button", name="← Regresar al listado").click()
+    expect(table).to_be_visible()
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    path = Path(f"tmp/capacity-summary/{width}.png")
+    path.parent.mkdir(exist_ok=True)
+    portal.screenshot(path=str(path), full_page=True)
+
+
 def test_filters_and_csv_use_the_visible_rows(portal, daily, tmp_path):
     portal.goto(portal.base + "/capacidad-instalada/?mes=2026-10")
     ready(portal)
@@ -158,6 +202,7 @@ def test_missing_delivery_manager_is_stated_and_idle_people_listed(
     portal.goto(portal.base + "/capacidad-instalada/?mes=2026-10")
     ready(portal)
 
+    portal.get_by_role("button", name="Matriz diaria", exact=True).click()
     first = portal.locator(".ci-table tbody tr").first.locator("td")
     expect(first.nth(3)).to_have_text("-")  # sin DM confirmado
     expect(first.nth(6)).to_have_text("15/09/2026")
@@ -182,6 +227,105 @@ def test_change_month_reads_that_month(portal, daily):
 
     expect(portal.locator("#ci-status")).to_contain_text("Mes 2026-09")
     assert [month for month, _ in daily] == ["2026-10", "2026-09"]
+
+
+@pytest.mark.parametrize("width", [1450, 390])
+def test_category_links_and_column_menus_filter_all_pages(
+    portal, daily, width, tmp_path, enforced_csp
+):
+    rows = [row("Ana Perez", "Dev", "B2", f"P{i:02}", {}) for i in range(31)]
+    rows += [
+        row("Luis", "QA", "B1", name, {"2026-10-01": hours})
+        for name, hours in [
+            ("Continuous Improvement", 3),
+            ("Internal Improvement", 5),
+        ]
+    ]
+    rows[-1]["inicio"] = "2026-10-01"
+    daily.state["factory"] = lambda month: payload(month, rows=rows)
+    portal.set_viewport_size({"width": width, "height": 1000})
+    errors = []
+    portal.on("pageerror", lambda error: errors.append(str(error)))
+    portal.on(
+        "console",
+        lambda message: (
+            errors.append(message.text)
+            if "Content Security" in message.text
+            else None
+        ),
+    )
+    portal.goto(
+        portal.base
+        + "/capacidad-instalada/?mes=2026-10&categoria=Improvement&vista=matriz"
+    )
+    ready(portal)
+    expect(portal.locator("#ci-category")).to_have_value("Improvement")
+    expect(portal.locator(".ci-table tbody tr")).to_have_count(2)
+    portal.locator('[data-resource-name="Luis"]').first.click()
+    expect(portal.locator(".ci-person-total")).to_contain_text("8 h")
+    expect(portal.locator(".ci-person-detail tbody tr")).to_have_count(2)
+    portal.get_by_role(
+        "button", name="← Regresar al listado", exact=True
+    ).click()
+    portal.locator("#ci-category").select_option("")
+    expect(portal.locator(".ci-table tbody tr")).to_have_count(30)
+    trigger = portal.get_by_role(
+        "button", name="Filtrar y ordenar Rol", exact=True
+    )
+    trigger.click()
+    menu = portal.get_by_role("dialog", name="Opciones de Rol", exact=True)
+    expect(menu).to_be_visible()
+    Path("tmp/capacity-columns").mkdir(parents=True, exist_ok=True)
+    portal.screenshot(path=f"tmp/capacity-columns/menu-{width}.png")
+    bounds = menu.bounding_box()
+    assert (
+        bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
+    )
+    menu.get_by_role("checkbox", name="Dev", exact=True).uncheck()
+    menu.get_by_role("button", name="Aceptar", exact=True).click()
+    expect(portal.locator(".ci-table tbody tr")).to_have_count(2)
+    expect(portal.locator(".ci-foot")).to_contain_text("Página 1 de 1")
+    expect(portal.locator("#ci-content [data-column=rol]")).to_be_focused()
+    portal.get_by_role(
+        "button", name="Filtrar y ordenar Inicio", exact=True
+    ).click()
+    menu = portal.get_by_role("dialog", name="Opciones de Inicio", exact=True)
+    menu.get_by_text("Filtrar por condición", exact=True).click()
+    menu.get_by_label("Condición", exact=True).select_option("gte")
+    menu.get_by_label("Valor de la condición", exact=True).fill("2026-10-01")
+    menu.get_by_role("button", name="Aceptar", exact=True).click()
+    expect(portal.locator(".ci-table tbody tr")).to_have_count(1)
+    expect(portal.locator(".ci-table tbody")).to_contain_text(
+        "Internal Improvement"
+    )
+    with portal.expect_download() as download:
+        portal.locator("#ci-export").click()
+    path = tmp_path / "filtrado.csv"
+    download.value.save_as(path)
+    contents = path.read_text(encoding="utf-8-sig")
+    assert "Internal Improvement" in contents
+    assert "Continuous Improvement" not in contents
+    portal.get_by_role(
+        "button", name="Filtrar y ordenar Proyecto", exact=True
+    ).click()
+    menu = portal.get_by_role("dialog", name="Opciones de Proyecto", exact=True)
+    portal.keyboard.press("Escape")
+    expect(menu).not_to_be_visible()
+    portal.get_by_role("button", name="Limpiar filtros de columnas").click()
+    expect(portal.locator(".ci-foot")).to_contain_text("33 filas")
+    portal.get_by_role(
+        "button", name="Filtrar y ordenar Recurso", exact=True
+    ).click()
+    menu = portal.get_by_role("dialog", name="Opciones de Recurso", exact=True)
+    menu.get_by_role("button", name="Ordenar Z a la A", exact=True).click()
+    expect(portal.locator(".ci-table tbody tr").first).to_contain_text("Luis")
+    expect(portal.locator("#ci-content [data-column=nombre]")).to_be_focused()
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    assert not errors
+    Path("tmp/capacity-columns").mkdir(parents=True, exist_ok=True)
+    portal.screenshot(path=f"tmp/capacity-columns/{width}.png", full_page=True)
 
 
 def test_failed_read_can_be_retried(portal, daily):
@@ -216,6 +360,7 @@ def test_names_are_plain_text_and_pages_are_numbered(portal, daily):
     portal.goto(portal.base + "/capacidad-instalada/?mes=2026-10")
     ready(portal)
 
+    portal.get_by_role("button", name="Matriz diaria", exact=True).click()
     expect(portal.locator(".ci-table tbody tr")).to_have_count(30)
     expect(portal.locator(".ci-foot")).to_contain_text("Página 1 de 2")
     expect(portal.locator(".ci-table tbody b")).to_have_count(

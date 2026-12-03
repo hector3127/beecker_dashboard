@@ -208,6 +208,28 @@ def test_operations_roster_excludes_other_roles_and_prorates_departure(
     assert ana["daily"] == {"2026-10-01": 5}
 
 
+def test_records_csv_respects_matrix_scope_and_rejects_bad_filters(
+    client, clockify_capacity
+):
+    import json
+
+    url = reverse("portal:capacidad_csv")
+    response = client.get(
+        url,
+        {
+            "mes": "2026-10",
+            "filas": json.dumps([["Ana", "Ana", "Administrative Activities"]]),
+        },
+    )
+    assert response.status_code == 200
+    text = response.content.decode("utf-8-sig")
+    assert "Administrative Activities" in text
+    assert "TYM.NYB.009" not in text and "ROC.AIN.001" not in text
+    empty = client.get(url, {"mes": "2026-10", "filas": "[]"})
+    assert len(empty.content.decode("utf-8-sig").splitlines()) == 1
+    assert client.get(url, {"mes": "2026-10", "filas": "{}"}).status_code == 400
+
+
 def test_missing_roster_never_falls_back_to_everyone(clockify_capacity):
     clockify_capacity.rows[0] = ["Nombre", "ROL", "ID Clockify"]
     result = capacity_report("2026-10")

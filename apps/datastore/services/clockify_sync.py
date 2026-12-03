@@ -256,10 +256,19 @@ def save_month(
         if entry.month == month
     ]
     with transaction.atomic():
+        from apps.portal.services.roc_entry_storage import (
+            freeze_before_general_replace,
+            relink_equal_observations,
+        )
+
+        freeze_before_general_replace(
+            ClockifyTimeEntry.objects.filter(month=month).values("entry_id")
+        )
         ClockifyTimeEntry.objects.filter(month=month).delete()
         ClockifyTimeEntry.objects.bulk_create(
             entries, batch_size=INSERT_BATCH_SIZE, ignore_conflicts=True
         )
+        relink_equal_observations([entry.entry_id for entry in entries])
         ClockifyMonthSync.objects.update_or_create(
             month=month,
             defaults={

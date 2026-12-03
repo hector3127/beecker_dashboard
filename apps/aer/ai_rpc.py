@@ -12,7 +12,9 @@ from apps.aer.services.ai_functions import FUNCTIONS, Action
 from apps.daily.services.ixs_drive import GoogleDriveFolders
 from apps.daily.services.ixs_functions import fill_args
 from apps.daily.services.ixs_store import run_safely
-from core.integrations.claude_client import DEFAULT_MODEL, ClaudeClient
+from apps.portal.services.service_results import service_store
+from core.integrations.ai_factory import api_key as ai_api_key
+from core.integrations.ai_factory import build_ai_client, configured_model
 from core.rpc.registry import register_rpc
 from core.sheets.client import build_drive_service
 from core.sheets.factory import build_sheet_repository, get_credentials
@@ -26,9 +28,14 @@ JsonObject = dict[str, Any]
 
 
 def build_context(with_drive: bool) -> AerAiContext:
-    """Hojas, Claude (.env), cache de Django y, si hace falta, Drive."""
-    repository = build_sheet_repository()
-    api_key = settings.ANTHROPIC_API_KEY
+    """Fuentes y respuestas persistidas; Drive real sólo si se necesita."""
+    from apps.portal.services.ai_sheet_sources import build_ai_repository
+    from apps.portal.services.operational_results import enabled
+
+    repository = (
+        build_ai_repository() if enabled() else build_sheet_repository()
+    )
+    api_key = ai_api_key()
     drive = (
         GoogleDriveFolders(
             build_drive_service(
@@ -44,9 +51,9 @@ def build_context(with_drive: bool) -> AerAiContext:
         writer=repository,
         now=timezone.now(),
         api_key=api_key,
-        model=settings.CLAUDE_MODEL or DEFAULT_MODEL,
-        build_client=lambda: ClaudeClient(api_key),
-        cache=cache,
+        model=configured_model(),
+        build_client=build_ai_client,
+        cache=service_store("project_ai", cache),
         new_uid=lambda: str(uuid.uuid4()),
         drive=drive,
     )

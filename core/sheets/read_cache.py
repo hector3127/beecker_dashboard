@@ -35,10 +35,12 @@ class CacheStore(Protocol):
 
 
 def django_cache() -> CacheStore:
-    """La cache de Django, importada al usarla para no exigirla antes."""
+    """Reutilización en base; backend heredado sólo en modo compatible."""
     from django.core.cache import cache
 
-    django_store: CacheStore = cache
+    from apps.portal.services.service_results import service_store
+
+    django_store: CacheStore = service_store("sheets_reader", cache)
 
     return django_store
 

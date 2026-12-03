@@ -101,6 +101,7 @@ from apps.portal.services.manager_detail import (
     build_manager_detail,
     find_manager,
 )
+from apps.portal.services.operations_live import eva_insights, renewal_insights
 from apps.portal.services.operations_summary import (
     build_operations_summary,
 )
@@ -200,7 +201,7 @@ def actualizacion_ejecutiva(request: HttpRequest) -> HttpResponse:
     return response
 
 
-def _ops_project_ids(request):
+def _ops_project_ids(request: Any) -> set[str]:
     return {
         value.strip().casefold()
         for value in request.GET.get("proyectos", "").split(",")
@@ -225,7 +226,7 @@ def _operativa_key(request: Any) -> str:
         # Cada alcance tiene su propio corte: nunca se comparte con otro.
         filters += "|" + scope.signature()
     return (
-        "portal:operativa:snapshot:v25:"
+        "portal:operativa:snapshot:v26:"
         + timezone.localdate().isoformat()
         + ":"
         + hashlib.sha256(filters.encode()).hexdigest()
@@ -248,16 +249,20 @@ def _operativa_fresh_key(request: Any, block: str) -> str:
 
 def _operativa_is_fresh(request: Any) -> bool:
     """Solo omite la actualizacion cuando todos los bloques estan vigentes."""
+    from apps.portal.services.operational_pages import storage
+
+    cache = storage()
     keys = [_operativa_fresh_key(request, block) for block in _OPS_BLOCKS]
     markers = cache.get_many(keys)
     return all(markers.get(key) for key in keys)
 
 
-def _operations_summary_key() -> str:
+def _operations_summary_key(team: str = "") -> str:
     """Identifica el resumen por el mes en curso."""
     return (
-        "portal:ops:summary-data:v5:"
-        + timezone.localdate().strftime("%Y-%m")
+        "portal:ops:summary-data:v7:"
+        + timezone.localdate().isoformat()
+        + (":ROC" if team == "ROC" else "")
     )
 
 
@@ -347,6 +352,9 @@ def _scoped_eva4(request: Any) -> dict[str, Any]:
 
 def _cached_capacity(previous: Any = None) -> dict[str, Any]:
     """Recupera el mes actual sin consultar fuentes ni recalcular."""
+    from apps.portal.services.operational_pages import storage
+
+    cache = storage()
     month = timezone.localdate().strftime("%Y-%m")
     candidates = [
         cache.get("portal:ops:capacity:v12"),
@@ -375,6 +383,11 @@ def _cached_capacity(previous: Any = None) -> dict[str, Any]:
 
 def _operativa_snapshot(request: Any) -> dict[str, Any] | None:
     """Compone bloques independientes sin perder respuestas paralelas."""
+    from apps.portal.services import operational_pages, operational_results
+
+    if operational_results.enabled() and not operational_pages.active():
+        return operational_pages.snapshot(request)
+    cache = operational_pages.storage()
     key = _operativa_key(request)
     saved = cache.get(key)
     if saved is None:
@@ -395,6 +408,10 @@ def _operativa_snapshot(request: Any) -> dict[str, Any] | None:
 
 def operativa_context(request: Any) -> dict[str, Any]:
     """Corte guardado de Operativa; la plantilla y la API lo comparten."""
+    from apps.portal.services import operational_pages, operational_results
+
+    if operational_results.enabled():
+        return operational_pages.context(request)
     context = _operativa_snapshot(request)
     if context is None:
         from apps.portal.schemas import EvaCard
@@ -429,7 +446,9 @@ def operativa_context(request: Any) -> dict[str, Any]:
     context["async_operativa"] = not (
         context.get("loaded_at") and _operativa_is_fresh(request)
     )
-    summary_key = _operations_summary_key()
+    summary_key = _operations_summary_key(
+        "ROC" if request.GET.get("servicio") == "ROC" else ""
+    )
     context["operations_summary"] = cache.get(summary_key)
     context["summary_fresh"] = bool(
         context["operations_summary"] and cache.get(summary_key + ":fresh")
@@ -486,6 +505,11 @@ def operativa_block_context(request: Any) -> dict[str, Any]:
         El contexto con los indicadores y los Delivery Managers.
     """
     from apps.portal.schemas import EvaCard
+    from apps.portal.services import operational_pages, operational_results
+
+    if operational_results.enabled() and not operational_pages.active():
+        return operational_pages.block(request)
+    cache = operational_pages.storage()
 
     block = request.GET.get("bloque", "")
     saved = _operativa_snapshot(request)
@@ -539,6 +563,7 @@ def operativa_block_context(request: Any) -> dict[str, Any]:
                     "block_error": aer.error or ixb.error,
                 }
             context["eva3_card"] = build_eva1_card(aer)
+            context["eva3_insights"] = renewal_insights(aer.view.projects)
             from apps.portal.services.operational_sources import eva_projects
 
             population = filter_projects(
@@ -565,6 +590,7 @@ def operativa_block_context(request: Any) -> dict[str, Any]:
                 time_cost=ixb.view.time_cost,
             )
             context["eva2_card"] = context["eva1_card"]
+            context["eva1_insights"] = eva_insights(ixb.view.projects)
         block_error = _operativa_block_error(context, block)
         if block_error:
             return {
@@ -588,7 +614,9 @@ def operativa_block_context(request: Any) -> dict[str, Any]:
                 "health",
                 "donut",
                 "eva3_card",
+                "eva3_insights",
                 "eva1_card",
+                "eva1_insights",
                 "eva2_card",
                 "consumption_pending",
                 "project_details",
@@ -647,6 +675,8 @@ def operativa_block_context(request: Any) -> dict[str, Any]:
             "project_details": projects,
             "selected_projects": sorted(_ops_project_ids(request)),
             "has_projects": bool(projects),
+            "eva1_insights": eva_insights(ixb.view.projects),
+            "eva3_insights": renewal_insights(aer.view.projects),
             "eva1_card": EvaCard(
                 available=not ixb.error,
                 total_projects=ixb.view.total_projects,
@@ -819,7 +849,10 @@ class ManagerUnavailableError(Exception):
 
 def _dm_base(slug: str, scope: AccessScope) -> dict[str, Any]:
     """Paso 1: proyectos y estados del Delivery Manager (sin Clockify)."""
+    from apps.portal.services.operational_pages import storage
     from apps.portal.services.operational_sources import eva_projects
+
+    cache = storage()
 
     ixb, aer = load_eva2(current=True), load_eva1()
     load = PortfolioLoad(
@@ -959,6 +992,11 @@ def dm_state(
         Http404: Ningun proyecto visible tiene a ese Delivery Manager.
         ManagerUnavailableError: Las fuentes no respondieron.
     """
+    from apps.portal.services import operational_pages, operational_results
+
+    if operational_results.enabled() and not operational_pages.active():
+        return operational_pages.manager_state(slug, stage, scope)
+    cache = operational_pages.storage()
     from apps.portal.services.operational_sources import (
         manager_monthly_history,
     )
@@ -1060,6 +1098,19 @@ def eva3_data() -> dict[str, Any]:
         "error": load.error,
         "eva": load.view,
         "renewal_average": average(p.renewal_days for p in load.view.projects),
+        "renewal_projects": [
+            p
+            for p in load.view.projects
+            if p.renewal_days is not None and p.renewal_days <= 30
+        ],
+        "fte_aer": sum(
+            p.fte or 0 for p in load.view.projects if p.service.upper() == "AER"
+        ),
+        "fte_tym": sum(
+            p.fte or 0
+            for p in load.view.projects
+            if p.service.upper() in {"TYM", "T&M"}
+        ),
     }
 
 
@@ -1297,8 +1348,16 @@ def capacidad_instalada_csv(request: HttpRequest) -> HttpResponse:
             or p["role"].lower() == request.GET["rol"].lower()
         )
         and (not request.GET.get("banda") or p["band"] == request.GET["banda"])
+        and (
+            not request.GET.get("persona")
+            or p["name"] == request.GET["persona"]
+        )
     ]
-    if request.GET.get("rol") or request.GET.get("banda"):
+    if (
+        request.GET.get("rol")
+        or request.GET.get("banda")
+        or request.GET.get("persona")
+    ):
         from django.db.models import Q
 
         eligible = Q(pk__in=[])
@@ -1359,6 +1418,29 @@ def capacidad_instalada_csv(request: HttpRequest) -> HttpResponse:
             rows = rows.none()
     if request.GET.get("proyecto"):
         rows = rows.filter(project_id=request.GET["proyecto"])
+    if "filas" in request.GET:
+        # El enlace de categorías y los menús sólo acotan los registros ya
+        # autorizados; no aceptan importes ni sustituyen las fuentes.
+        import json
+
+        from django.db.models import Q
+
+        try:
+            scope = json.loads(request.GET["filas"])
+            if not isinstance(scope, list) or any(
+                not isinstance(item, list)
+                or len(item) != 3
+                or any(not isinstance(value, str) for value in item)
+                for item in scope
+            ):
+                raise ValueError
+        except (ValueError, TypeError):
+            return HttpResponse("Filtro de filas inválido.", status=400)
+        selected = Q(pk__in=[])
+        for user_id, name, project in scope:
+            person = Q(user_id=user_id) if user_id else Q(user_name=name)
+            selected |= person & Q(project_name=project)
+        rows = rows.filter(selected)
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
@@ -1505,6 +1587,11 @@ def _facturability_context(month: str, tab: str) -> dict[str, object]:
 
 def facturabilidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
     """Facturabilidad de enero al mes elegido, por mes y del periodo."""
+    from apps.portal.services import roc_billability
+
+    if roc_billability.selected(request):
+        return roc_billability.context(request, period, specialty=False)
+
     keys = year_months(period.end_month)
     published = (
         published_months(GENERAL, keys)
@@ -1516,7 +1603,7 @@ def facturabilidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
         if published
         else load_year_sources(period.end_month)
     )
-    scope, role_options = _role_scope(request, sources)
+    scope, role_options = _role_scope(request, sources, include_roc=True)
     live = {
         item.month: build_month_facturability(
             item.month,
@@ -1524,7 +1611,7 @@ def facturabilidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
             item.error,
             scope
             if item.gse.get("capacidadHistorica")
-            else _role_scope(request, [item])[0],
+            else _role_scope(request, [item], include_roc=True)[0],
         )
         for item in sources
     }
@@ -1568,6 +1655,11 @@ def facturabilidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
 
 def especialidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
     """Cierres por especialidad, comparación mensual y acumulados."""
+    from apps.portal.services import roc_billability
+
+    if roc_billability.selected(request):
+        return roc_billability.context(request, period, specialty=True)
+
     today = timezone.localdate()
     params = request.GET
     range_params = {
@@ -1797,7 +1889,14 @@ def especialidad_data(request: HttpRequest, period: Period) -> dict[str, Any]:
 
 def recurso_data(request: HttpRequest, period: Period) -> dict[str, Any]:
     """Facturabilidad de cada persona, de enero al mes elegido."""
-    sources = load_year_sources(period.end_month)
+    keys = list(period.months)
+    if request.GET.get("ventana") == "3":
+        index = int(period.end_month[:4]) * 12 + int(period.end_month[5:7]) - 1
+        keys = [
+            f"{n // 12:04d}-{n % 12 + 1:02d}"
+            for n in range(index - 2, index + 1)
+        ]
+    sources = [load_month_sources(key) for key in keys]
     scope, role_options = _role_scope(request, sources)
     rows = build_resources([(item.month, item.gse) for item in sources], scope)
     personnel = request.GET.get("personal", "todos")
@@ -1818,7 +1917,43 @@ def recurso_data(request: HttpRequest, period: Period) -> dict[str, Any]:
         build_month_facturability(item.month, {}).short_label
         for item in sources
     ]
+    month_params = request.GET.copy()
+    month_params["periodo"] = "mes"
+    month_params["mes"] = period.end_month
+    month_params.pop("ventana", None)
+    window_params = month_params.copy()
+    window_params["ventana"] = "3"
+    hours_params = request.GET.copy()
+    hours_params["vista"] = "horas"
+    percent_params = request.GET.copy()
+    percent_params.pop("vista", None)
+    hours_view = request.GET.get("vista") == "horas"
+    hours_rows = []
+    if hours_view:
+        from apps.portal.services.resource_billable_hours import monthly_rows
+
+        hours_rows = monthly_rows(rows, keys)
+        for row, percent_row in zip(hours_rows, rows, strict=True):
+            for item, percent in zip(
+                row["months"], percent_row.percents, strict=True
+            ):
+                item["percent"] = percent
+            row["average"] = percent_row.average
+            values = [m["hours"] for m in row["months"]]
+            row["total"] = (
+                round(sum(v for v in values if v is not None), 2)
+                if any(v is not None for v in values)
+                else None
+            )
+            row["partial"] = any(v is None for v in values)
     return {
+        "hours_view": hours_view,
+        "hours_rows": hours_rows,
+        "resource_months": keys,
+        "hours_query": "?" + hours_params.urlencode(),
+        "percent_query": "?" + percent_params.urlencode(),
+        "resource_month_query": "?" + month_params.urlencode(),
+        "resource_window_query": "?" + window_params.urlencode(),
         "labels": labels,
         "workdays": [count_business_days(item.month) for item in sources],
         "rows": rows,
@@ -1994,7 +2129,12 @@ def _role_scope(
             if role_key(name) in allowed
         )
     else:
-        chosen = allowed - {"roc"} if include_roc else allowed
+        chosen = default_role_keys(available)
+        if include_lab:
+            chosen |= allowed & LAB_KEYS
+
+    if include_roc and "roc" in chosen:
+        chosen = frozenset({"roc"})
 
     options = [
         RoleOption(
@@ -2011,21 +2151,35 @@ def _role_scope(
     return (chosen, None), options
 
 
-def operations_summary_data(refresh: bool = False) -> Any:
+def operations_summary_data(refresh: bool = False, *, team: str = "") -> Any:
     """Serie mensual del mismo origen que Capacidad instalada y el Resumen."""
+    from apps.portal.services import operational_results
     from apps.portal.services.capacity_range import (
         installed_month_facturability,
     )
 
     today = timezone.localdate()
     month = today.strftime("%Y-%m")
-    key = _operations_summary_key()
-    cached = cache.get(key)
+    key = _operations_summary_key(team)
+    durable = operational_results.enabled()
+    cached = None if durable else cache.get(key)
     if cached is not None and cache.get(key + ":fresh") and not refresh:
         return cached
-    months = [installed_month_facturability(key) for key in year_months(month)]
+    keys = year_months(month)
+    if team == "ROC":
+        from apps.portal.services.roc_billability import month_metric
+
+        months = [month_metric(key) for key in keys]
+    else:
+        closed = published_months(GENERAL, [key for key in keys if key < month])
+        months = [
+            general_metric(key, closed[key])
+            if key in closed
+            else installed_month_facturability(key)
+            for key in keys
+        ]
     summary = build_operations_summary(months, month_closed=False)
-    if months and not summary.errors:
+    if not durable and months and not summary.errors:
         cache.set(key, summary, 86400)
         cache.set(key + ":fresh", True, _OPS_FRESH_SECONDS)
     return summary
@@ -2120,6 +2274,8 @@ def costos_revenue(request: HttpRequest) -> HttpResponse:
     """Devuelve costos preparados o calcula el desglose de un proyecto."""
     from django.http import JsonResponse
 
+    from apps.portal.services.finance_review import presentation
+    from apps.portal.services.financial_sources import financial_reader
     from apps.portal.services.revenue_costs import (
         calculate_project_cost,
         cost_summary,
@@ -2142,6 +2298,13 @@ def costos_revenue(request: HttpRequest) -> HttpResponse:
         return JsonResponse({"error": "Sin acceso a costos"}, status=403)
 
     def prepare_missing(summary: Any) -> Any:
+        from apps.portal.services import financial_results
+
+        if (
+            financial_results.enabled()
+            and financial_results.read_snapshot().get("loaded_at")
+        ):
+            return {**summary, "preparing": False}
         if any(
             p.get("cost") is None and not p.get("future")
             for p in summary.get("projects", [])
@@ -2174,21 +2337,44 @@ def costos_revenue(request: HttpRequest) -> HttpResponse:
             summary_key,
         )
 
+        opportunity = request.GET.get("oportunidad", "").strip()
+        if pid and opportunity:
+            from apps.portal.services.opportunity_cost_scope import (
+                load_opportunity_detail,
+            )
+
+            if not account:
+                return JsonResponse(
+                    {"error": "Falta la cuenta de la oportunidad"}, status=400
+                )
+            detail = load_opportunity_detail(
+                financial_reader(), pid, account, opportunity
+            )
+            if detail is None:
+                return JsonResponse(
+                    {
+                        "error": "El ID no pertenece a la oportunidad "
+                        "y periodo seleccionados"
+                    },
+                    status=400,
+                )
+            return JsonResponse(presentation(request, detail))
         if not pid and request.GET.get("actualizar") != "1":
             prepared = prepared_summary(account or None)
             if prepared is not None:
-                return JsonResponse(prepare_missing(prepared))
+                return JsonResponse(
+                    presentation(request, prepare_missing(prepared))
+                )
         if pid:
             prepared = prepared_detail(pid, account or None)
             if prepared is not None:
-                return JsonResponse(prepared)
+                return JsonResponse(presentation(request, prepared))
         if pid and account:
             from apps.portal.services.revenue_costs import project_ids
-            from core.sheets.factory import build_sheet_repository
 
             if pid.casefold() not in {
                 p.casefold()
-                for p in project_ids(build_sheet_repository(), account)
+                for p in project_ids(financial_reader(), account)
             }:
                 return JsonResponse(
                     {"error": "El proyecto no pertenece a esta cuenta"},
@@ -2202,23 +2388,38 @@ def costos_revenue(request: HttpRequest) -> HttpResponse:
         from apps.portal.services.project_profitability import (
             add_project_revenue,
         )
-        from core.sheets.factory import build_sheet_repository
 
+        if pid and account and pid.upper().startswith("ROC."):
+            from apps.portal.services.revenue_costs import account_project_cost
+
+            scoped = account_project_cost(pid, account)
+            if scoped:
+                result = {
+                    k: v
+                    for k, v in scoped.items()
+                    if k not in {"entries", "entry_months", "entry_details"}
+                }
         result = add_project_revenue(
-            result, build_sheet_repository(), account or None
+            result, financial_reader(), account or None
         )
         if pid:
             remember(result, account or None)
-            cache.delete(summary_key(account or None))
+            from apps.portal.services import financial_results
+
+            if not financial_results.enabled():
+                cache.delete(summary_key(account or None))
         else:
             result = prepare_missing(remember_summary(result, account or None))
-        return JsonResponse(result)
+        return JsonResponse(presentation(request, result))
     except (DashboardError, ValueError) as error:
         message = (
             error.detail if isinstance(error, DashboardError) else str(error)
         )
         if request.GET.get("id"):
-            cache.set(key(request.GET["id"]) + ":error", message, 300)
+            from apps.portal.services import financial_results
+
+            if not financial_results.enabled():
+                cache.set(key(request.GET["id"]) + ":error", message, 300)
         return JsonResponse({"error": message}, status=502)
 
 
@@ -2236,7 +2437,10 @@ def costos_detalle(request: HttpRequest) -> HttpResponse:
         raise PermissionDenied
     if _needs_login(request):
         return redirect_to_login(request.get_full_path())
-    from apps.portal.services.return_navigation import account_back_url
+    from apps.portal.services.return_navigation import (
+        account_back_url,
+        financial_view_links,
+    )
 
     account = request.GET.get("nombre", "").strip()
     back = account_back_url(account)
@@ -2248,6 +2452,7 @@ def costos_detalle(request: HttpRequest) -> HttpResponse:
             "active": "ejecutiva",
             "loaded_at": timezone.localtime(),
             "cost_account": account,
+            **financial_view_links(account, navigation["back_url"]),
             "cost_back": navigation["back_url"],
             "cost_back_label": navigation["back_label"],
             "executive_label": period.label
@@ -2296,6 +2501,12 @@ def todas_cuentas(request: HttpRequest) -> HttpResponse:
             "error": "No se pudo consultar Google Sheets. Intenta nuevamente.",
         }
     context["executive_query"] = executive_query_string()
+    from apps.portal.services.financial_groups import available, grouped_rows
+
+    context["financial_groups"] = available(resolve(request).scope)
+    context["accounts"] = grouped_rows(
+        context["accounts"], context["financial_groups"]
+    )
     period = executive_period()
     context["executive_label"] = period.label if period else ""
     context["loaded_at"] = timezone.localtime()

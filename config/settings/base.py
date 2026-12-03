@@ -125,6 +125,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.portal.services.capture_actor.CaptureActorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.frontend.CspMiddleware",
@@ -303,6 +304,34 @@ CLOCKIFY_WORKSPACE_ID = os.getenv("CLOCKIFY_WORKSPACE_ID", "").strip()
 # ya sincronizados; los demas siguen consultando Clockify.
 CLOCKIFY_STORE_ENABLED = os.getenv("CLOCKIFY_STORE_ENABLED", "").strip() == "1"
 
+FINANCIAL_PREPARED_ENABLED = (
+    os.getenv(
+        "FINANCIAL_PREPARED_ENABLED",
+        "1"
+        if all(
+            (CLOCKIFY_STORE_ENABLED, SHEETS_STORE_ENABLED, AZURE_STORE_ENABLED)
+        )
+        else "0",
+    ).strip()
+    == "1"
+)
+
+PROJECT_CAPTURES_DATABASE_ENABLED = (
+    os.getenv("PROJECT_CAPTURES_DATABASE_ENABLED", "0").strip() == "1"
+)
+
+OPERATIONAL_PREPARED_ENABLED = (
+    os.getenv(
+        "OPERATIONAL_PREPARED_ENABLED",
+        "1"
+        if all(
+            (CLOCKIFY_STORE_ENABLED, SHEETS_STORE_ENABLED, AZURE_STORE_ENABLED)
+        )
+        else "0",
+    ).strip()
+    == "1"
+)
+
 AZURE_DEVOPS_ORGANIZATION = os.getenv(
     "AZURE_DEVOPS_ORGANIZATION",
     "",
@@ -334,9 +363,9 @@ GOOGLE_OAUTH_ALLOWED_DOMAINS = [
 # send: envia el correo directamente.
 GMAIL_DELIVERY_MODE = os.getenv("GMAIL_DELIVERY_MODE", "draft").strip().lower()
 
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
-
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "").strip()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+DASHBOARD_AI_BACKEND = os.getenv("DASHBOARD_AI_BACKEND", "gemini").strip().lower()
 
 LOGGING = {
     "version": 1,
@@ -351,3 +380,6 @@ LOGGING = {
         "level": "INFO",
     },
 }
+
+# Corte opcional con zona horaria; limita reportes sin borrar las fuentes.
+OPERATIONS_CAPACITY_CUTOFF = os.getenv("OPERATIONS_CAPACITY_CUTOFF", "")

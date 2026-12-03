@@ -1,4 +1,5 @@
 import { apiGet } from '#app/data/api-client.js';
+import { loadingSection } from './loading.js?v=20261127-sections';
 
 function openMonthlyDetail(month) {
   const body = el('div', {class: 'ops-month-detail-body', text: 'Cargando registros…'});
@@ -44,7 +45,7 @@ import {
   hours,
   meterPercent,
   ratio,
-} from "./capacity_model.js";
+} from "./capacity_model.js?v=20261124-capacity-restore";
 /**
  * @param {string} label
  * @param {any} value
@@ -66,10 +67,10 @@ export function stat(label, value, note, tone) {
  * @param {string} note
  * @param {string} glyph
  */
-export function detail(label, value, note, glyph) {
+export function detail(label, value, note, glyph, href = '') {
   return el(
-    "div",
-    { class: "capacity-detail-row" },
+    href ? "a" : "div",
+    { class: "capacity-detail-row", ...(href ? {href, 'aria-label': `Ver registros de ${label}`} : {}) },
     el("span", { class: "capacity-detail-icon" }, icon(glyph, 20)),
     el("span", { text: label }),
     el(
@@ -85,182 +86,61 @@ export function detail(label, value, note, glyph) {
  * @param {Record<string, any>|null} capacity
  */
 export function renderCapacity(root, capacity) {
+  root.setAttribute('aria-busy', String(Boolean(capacity?.loading && !capacity?.error)));
   const section = root.closest(".ops-capacity-section");
   const details = section?.querySelector("#ops-capacity-details");
   const period = section?.querySelector("#ops-capacity-month");
-  details?.replaceChildren();
-  if (capacity === null) {
-    root.replaceChildren(
-      el("p", { class: "ops-muted capacity-message", text: RESTRICTED }),
-    );
-    if (period) period.textContent = "Acceso limitado";
+  if (period) period.textContent = capacity?.month || 'Consultando periodo…';
+  if (!capacity) {
+    details?.replaceChildren();
+    root.replaceChildren(el('p', {class:'ops-muted', text:RESTRICTED}));
     return;
   }
-  if (/^\d{4}-\d{2}$/.test(capacity.month || '')) {
-    const button = el('button', {type: 'button', class: 'ops-button', text: 'Ver horas por persona'});
-    button.addEventListener('click', () => openMonthlyDetail(capacity.month));
-    details?.append(button);
+  if (capacity.loading && !capacity.error) {
+    root.replaceChildren(loadingSection('Cargando capacidad…'));
+    details?.replaceChildren(loadingSection('Cargando horas…'));
+    return;
   }
-  if (period) {
-    const valid = /^\d{4}-\d{2}$/.test(capacity.month || "");
-    const date = valid
-      ? new Date(
-          Number(capacity.month.slice(0, 4)),
-          Number(capacity.month.slice(5, 7)) - 1,
-          1,
-        )
-      : null;
-    const text = date
-      ? date.toLocaleDateString("es-MX", { month: "long", year: "numeric" })
-      : "Periodo pendiente";
-    period.textContent = text[0].toUpperCase() + text.slice(1);
-  }
-  section?.classList.toggle("capacity-clockify", capacity.source === "clockify");
-  const available = !capacity.error && known(capacity.available);
-  const left = el(
-    "div",
-    { class: "capacity-main" },
-    el(
-      "div",
-      { class: "capacity-main-heading" },
-      el("span", { class: "capacity-main-icon" }, icon("team", 25)),
-      el("h3", { text: "Saldo de capacidad" }),
-      el("span", {
-        class: "capacity-info",
-        title:
-          "Capacidad base del mes menos las horas registradas en Clockify.",
-        text: "ⓘ",
-      }),
-    ),
-    el("strong", {
-      class: "capacity-main-value",
-      text: available ? formatNumber(capacity.available, 0) : NO_VALUE,
-    }),
-    el("p", {
-      class: "capacity-main-caption",
-      text: capacity.loading ? "Calculando…" : capacity.error ? "Datos no disponibles" : "horas disponibles",
-    }),
-    el("p", {
-      class: "capacity-main-period",
-      text: capacity.loading
-        ? ""
-        : `${capacity.month || "Periodo pendiente"} · ${capacity.people ?? "—"} personas vigentes · ${capacity.registered_people ?? "—"} con horas`,
-    }),
-  );
+  const left = el('div', {class:'capacity-main'},
+    el('div', {class:'capacity-main-heading'},
+      el('span', {class:'capacity-main-icon'}, icon('team',25)),
+      el('h3', {text:'Saldo de capacidad'}),
+      el('span', {class:'capacity-info', title:'Capacidad al corte menos horas registradas.', text:'ⓘ'})),
+    el('strong', {class:'capacity-main-value', text:known(capacity.available) ? formatNumber(capacity.available,0) : NO_VALUE}),
+    el('div', {class:'capacity-cut-summary'},
+      el('span',{text:'Capacidad al corte'}),
+      el('strong',{text:hours(capacity.base)})),
+    el('p', {class:'capacity-main-period', text:`${capacity.month || ''} · ${capacity.people ?? '—'} personas vigentes · ${capacity.registered_people ?? '—'} con horas`}));
   if (capacity.loading || capacity.error) {
-    root.replaceChildren(
-      left,
-      el("p", {
-        class: "ops-muted capacity-message",
-        text: capacity.loading
-          ? "Calculando capacidad y horas registradas…"
-          : capacity.error,
-      }),
-    );
+    details?.replaceChildren();
+    root.replaceChildren(left, el('p', {class:'ops-muted capacity-message',text:capacity.error || 'Calculando capacidad y horas registradas…'}));
     return;
   }
-  const usageKnown =
-    known(capacity.consumed) && known(capacity.base) && capacity.base > 0;
-  const percent = usageKnown
-    ? meterPercent(capacity.consumed, capacity.base)
-    : 0;
+  const usageKnown = known(capacity.consumed) && known(capacity.base) && capacity.base > 0;
   const actualPercent = usageKnown ? Math.round(capacity.consumed / capacity.base * 100) : 0;
-  const meter = el(
-    "div",
-    {
-      class: "ops-meter",
-      role: "img",
-      "aria-label": usageKnown
-        ? `Horas registradas respecto a capacidad base: ${actualPercent}%`
-        : "Uso de capacidad pendiente",
-    },
-    el("i"),
-  );
-  meter.firstElementChild.style.width = `${Math.min(100, actualPercent)}%`;
-  const baseText =
-    `Capacidad base del mes: ${hours(capacity.base, 0)} (suma de horas disponibles por persona). ${capacity.over ?? "—"} personas sobre jornada.`;
-  const center = el(
-    "div",
-    { class: "capacity-usage" },
-    el(
-      "h3",
-      {},
-      "Uso de la capacidad del equipo ",
-      el("span", {
-        class: "capacity-info",
-        title:
-          "Horas registradas en Clockify divididas entre la capacidad base del mes. El medidor se limita a 0–100%.",
-        text: "ⓘ",
-      }),
-    ),
-    el(
-      "div",
-      { class: "capacity-meter-row" },
-      meter,
-      el(
-        "div",
-        { class: "capacity-meter-value" },
-        el("strong", { text: usageKnown ? `${actualPercent}%` : NO_VALUE }),
-        el("span", { text: "utilizado" }),
-      ),
-    ),
-    el(
-      "div",
-      { class: "capacity-stats" },
-      stat(
-        "Horas facturables",
-        capacity.billable,
-        ratio(capacity.billable, capacity.base),
-        "capacity-stat-billable",
-      ),
-      stat(
-        "Horas disponibles",
-        capacity.available,
-        ratio(capacity.available, capacity.base),
-        "capacity-stat-available",
-      ),
-      stat(
-        "Horas registradas",
-        capacity.consumed,
-        "Facturables y no facturables",
-        "capacity-stat-estimated",
-      ),
-    ),
-    el(
-      "div",
-      { class: "capacity-notes" },
-      el("span", { "aria-hidden": "true", text: "ⓘ" }),
-      el(
-        "div",
-        {},
-        el("p", {
-          text: capacity.refresh_error
-            ? `Último resultado disponible. No se pudo actualizar: ${capacity.refresh_error}`
-            : "Horas reales de Clockify de las personas con banda vigente en el mes, facturables o no y sin Comida.",
-        }),
-        el("p", { text: baseText }),
-      ),
-    ),
-  );
-  details?.replaceChildren(
-    detail(
-      "Consumo actual (Clockify)",
-      capacity.consumed,
-      capacity.clockify_month ? `${formatNumber(capacity.clockify_month.entries)} registros · ${capacity.clockify_month.people} personas con horas` : ratio(capacity.consumed, capacity.base),
-      "pause",
-    ),
-    detail(
-      "Horas facturables",
-      capacity.billable,
-      ratio(capacity.billable, capacity.base),
-      "chart",
-    ),
-    detail(
-      "Capacidad base del mes",
-      capacity.base,
-      "Suma de la capacidad del mes por persona",
-      "target",
-    ),
-  );
+  const center = el('div', {class:'capacity-usage'},
+    el('h3', {}, 'Uso de la capacidad del equipo ', el('span', {class:'capacity-info',title:'Horas registradas divididas entre capacidad al corte.',text:'ⓘ'})),
+    el('div', {class:'capacity-meter-row'},
+      el('progress', {class:'ops-meter',max:100,value:Math.min(100,actualPercent),role:'img','aria-label':usageKnown ? `Horas registradas respecto a capacidad base: ${actualPercent}%` : 'Uso de capacidad pendiente'}),
+      el('div', {class:'capacity-meter-value'},el('strong',{text:usageKnown ? `${actualPercent}%` : NO_VALUE}),el('span',{text:'utilizado'}))),
+    el('div',{class:'capacity-stats'},
+      stat('Horas facturables',capacity.billable,ratio(capacity.billable,capacity.base),'capacity-stat-billable'),
+      stat('Horas no facturables',known(capacity.nonbillable) ? capacity.nonbillable : capacity.consumed - capacity.billable,ratio(known(capacity.nonbillable) ? capacity.nonbillable : capacity.consumed - capacity.billable,capacity.base),'capacity-stat-available'),
+      stat('Horas registradas',capacity.consumed,'Facturables y no facturables','capacity-stat-estimated')),
+    el('div',{class:'capacity-notes'},el('span',{'aria-hidden':'true',text:'ⓘ'}),
+      el('div',{},el('p',{text:capacity.refresh_error || 'Horas reales de Clockify de las personas con banda vigente en el mes, facturables o no y sin Comida.'}),
+        el('p',{text:`Capacidad ${capacity.through ? 'al '+capacity.through.split('-').reverse().join('/') : 'base del mes'}: ${hours(capacity.base,0)}${capacity.cutoff ? ' · corte '+capacity.cutoff.slice(11,16) : ''}. Horas registradas: ${hours(capacity.consumed)}.`}))));
+  details?.replaceChildren(...(capacity.categories || []).map(row => {
+    const params = new URLSearchParams({mes: capacity.month, categoria: row.label, vista: 'matriz'});
+    const item = detail(row.label, row.hours, '', 'chart', '/capacidad-instalada/?' + params);
+    item.title = (row.projects || []).map(p => `${p.name}: ${hours(p.hours)}`).join('\n');
+    return item;
+  }));
+  const leftContent = el('div', {class:'capacity-centered-content'}, ...[...left.children].slice(0,-1));
+  left.prepend(leftContent);
+  const usageContent = el('div', {class:'capacity-centered-content'}, ...[...center.children].slice(0,-1));
+  center.prepend(usageContent);
+  left.classList.add('capacity-vertically-centered');
+  center.classList.add('capacity-vertically-centered');
   root.replaceChildren(left, center);
 }

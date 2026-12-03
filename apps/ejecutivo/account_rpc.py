@@ -33,6 +33,12 @@ JsonObject = dict[str, Any]
 @register_rpc("obtenerVistaCuentaBeecker")
 def get_account_view(client: object = None) -> JsonObject:
     """Proyectos, ROC, MPB y oportunidades de la cuenta."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.entity_prepared import account
+
+        return account(str(client or "").strip())
     backup_key = (
         "account-view:2026:v3:"
         + hashlib.sha256(
@@ -77,6 +83,12 @@ def get_account_view(client: object = None) -> JsonObject:
 @register_rpc("obtenerOportunidadesCuentaBeecker")
 def get_account_opportunities(client: object = None) -> JsonObject:
     """Oportunidades abiertas de la cuenta en el backlog."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.entity_prepared import opportunities
+
+        return opportunities(str(client or "").strip())
     try:
         data = account_view.load_opportunities(
             build_sheet_repository(),
@@ -95,6 +107,15 @@ def save_account_opportunity(
     payload: object = None,
 ) -> JsonObject:
     """Agrega una oportunidad al backlog de la cuenta."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.account_source_actions import save_opportunity
+
+        try:
+            return save_opportunity(client, payload)
+        except DashboardError as error:
+            return {"ok": False, "error": describe_error(error)}
     try:
         repository = build_sheet_repository()
         return account_actions.save_opportunity(
@@ -115,6 +136,12 @@ def get_account_consumption(
     pending_ids: object = None,
 ) -> JsonObject:
     """Horas de Clockify de un lote de proyectos MPB de la cuenta."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.account_batch_results import load
+
+        return load(client, offset, limit, pending_ids)
     try:
         repository = build_sheet_repository()
         loaders: list[ClockifyTimeEntryLoader] = []

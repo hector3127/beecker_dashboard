@@ -9,6 +9,7 @@ import {
   resourceDetail,
   selectedPeople,
   selectedRows,
+  scopedData,
 } from "../../frontend/static/scripts/pages/capacity_daily/model.js";
 
 const data = {
@@ -41,6 +42,9 @@ test("filters match name, project, manager and role/band", () => {
   assert.deepEqual(find({ q: "PORTAL" }).map((r) => r.nombre), ["Ana"]);
   assert.deepEqual(find({ rol: "QA" }).map((r) => r.nombre), ["Luis"]);
   assert.equal(find({ banda: "B9" }).length, 0);
+  assert.deepEqual(find({person:"Ana"}).map(r=>r.nombre),["Ana"]);
+  assert.equal(find({person:"Ana",rol:"QA"}).length,0);
+  assert.ok(!csv(data,find({person:"Ana"})).includes('"Luis"'));
   assert.equal(selectedPeople(data, { q: "luis", rol: "", banda: "" }).length, 1);
   assert.deepEqual(options(data, "rol"), ["Dev", "QA"]);
 });
@@ -62,4 +66,35 @@ test("person detail keeps every row, weekends are flagged and dates are short", 
   assert.equal(isWeekend("2026-10-02"), false);
   assert.equal(date("2026-10-03"), "03/10");
   assert.equal(date(""), "—");
+});
+
+test("column filters combine dates, blank values and categories before sorting/export", () => {
+  const source = {...data, filas: [
+    {...data.filas[0], inicio: '2026-09-01', categoriaHoras: 'Improvement'},
+    {...data.filas[0], nombre: 'Zoe', inicio: '2026-10-01', categoriaHoras: 'Improvement'},
+    {...data.filas[0], nombre: 'Otra', inicio: '', categoriaHoras: 'Proyectos'},
+  ]};
+  const state = {category: 'Improvement', columnFilters: new Map([
+    ['inicio', {condition: 'gte', first: '2026-10-01'}],
+    ['dm', {values: new Set(['Dora'])}],
+  ])};
+  assert.deepEqual(selectedRows(source, state).map(r => r.nombre), ['Zoe']);
+  assert.ok(!csv(source, selectedRows(source, state)).includes('"Ana"'));
+  state.columnFilters.clear();
+  state.columnSort = {key: 'nombre', direction: -1};
+  assert.deepEqual(selectedRows(source, state).map(r => r.nombre), ['Zoe', 'Ana']);
+  assert.equal(source.filas[0].nombre, 'Ana');
+  assert.equal(selectedRows({...source, roc: true}, {category: 'TYM'}).length, 3);
+});
+
+test("category person detail totals only the selected activities without changing team KPIs", () => {
+  const source = {...data, filas: [
+    {...data.filas[0], categoriaHoras: 'Improvement', total: 8, facturables: 3, noFacturables: 5},
+    {...data.filas[0], categoriaHoras: 'Proyectos', total: 192},
+  ]};
+  const scoped = scopedData(source, {category: 'Improvement'});
+  assert.equal(resourceDetail(scoped, 'Ana').rows.length, 1);
+  assert.equal(resourceDetail(scoped, 'Ana').person.total, 8);
+  assert.equal(indicators(source, 8).registered, 200);
+  assert.equal(data.personas[0].total, 200);
 });

@@ -50,6 +50,7 @@ def _process(row: dict[str, Any]) -> dict[str, Any]:
 
 def _renewal(row: dict[str, Any]) -> dict[str, Any]:
     return {
+        "client": row.get("client", ""),
         "manager": row["manager"],
         "account_manager": row["account_manager"],
         "project_id": row["project_id"],
@@ -131,14 +132,15 @@ def _health(health: Any) -> dict[str, int]:
     }
 
 
-def _eva_card(card: Any) -> dict[str, Any]:
-    """Tarjeta EVA 1 o 3: proyectos, desviacion en dias y avance en horas."""
+def _eva_card(card: Any, insights=None) -> dict[str, Any]:
+    """Tarjetas EVA con métricas compatibles y desglose ejecutivo vigente."""
     cost = card.time_cost
     return {
         "available": bool(card.available),
         "total_projects": card.total_projects,
         "time_days": cost.time_days,
         "cost_percent": cost.cost_percent,
+        **(insights or {}),
     }
 
 
@@ -179,6 +181,8 @@ def _investment(investment: Any) -> dict[str, Any]:
 
 
 _CAPACITY_FIELDS = (
+    "categories",
+    "through",
     "roster_source",
     "recorded_people",
     "source",
@@ -223,14 +227,70 @@ def _capacity(capacity: Any) -> dict[str, Any]:
     }
 
 
-def _eva4_card(report: Any) -> dict[str, Any]:
+def _eva4_card(report: Any, *, unrestricted: bool = True) -> dict[str, Any]:
     data = report if isinstance(report, dict) else {}
     available = bool(data.get("available"))
+    from django.utils import timezone
+
+    from apps.datastore.models import SheetSnapshot
+    from apps.portal.services.roc_monthly_capacity import monthly_summary
+
+    month = data.get("month") or timezone.localdate().strftime("%Y-%m")
+    from apps.portal.services.roc_summary import build_summary
+
+    roc_summary = None
+    if unrestricted and str(month).startswith("2026-"):
+        keys = [
+            f"2026-{number:02d}" for number in range(1, int(month[5:7]) + 1)
+        ]
+        roc_summary = build_summary(
+            month, {key: services_catalog(key) for key in keys}
+        )
+
+    reference = (
+        SheetSnapshot.objects.filter(name="ROC_Capacidad_Referencia_Diana")
+        .values_list("rows", flat=True)
+        .first()
+        if unrestricted
+        else None
+    )
     return {
         "available": available,
         "active": data.get("active") if available else None,
         "suspended": data.get("suspended") if available else None,
         "renewal_count": data.get("renewal_count") if available else None,
+        "report": eva4_screen(data)["data"] if available else None,
+        "planning_reference": reference,
+        "capacity_summary": roc_summary,
+        "team_month": monthly_summary(month) if unrestricted else None,
+        "services_catalog": services_catalog(month) if unrestricted else None,
+    }
+
+
+def services_catalog(month: Any) -> dict[str, Any] | None:
+    """Catálogo de servicios; sus columnas mensuales no son horas vendidas."""
+    from apps.portal.services.roc_consumption import current_mapping
+
+    if not isinstance(month, str) or not month.startswith("2026-"):
+        return None
+    try:
+        index = int(month[5:7]) - 1
+    except ValueError:
+        return None
+    if not 0 <= index < 12:
+        return None
+    mapping = current_mapping()
+    if mapping is None:
+        return None
+    return {
+        "month": month,
+        "committed": None,
+        "services": {
+            service: None for service in sorted(set(mapping.values()))
+            if service
+        },
+        "projects": mapping,
+        "pending": sum(not service for service in mapping.values()),
     }
 
 
@@ -312,9 +372,17 @@ def operativa_screen(
         ],
         "investment": _investment(investment),
         "eva": {
-            "eva1": _eva_card(context["eva1_card"]) if unrestricted else None,
-            "eva3": _eva_card(context["eva3_card"]) if unrestricted else None,
-            "eva4": _eva4_card(context.get("eva4")),
+            "eva1": _eva_card(
+                context["eva1_card"], context.get("eva1_insights")
+            )
+            if unrestricted
+            else None,
+            "eva3": _eva_card(
+                context["eva3_card"], context.get("eva3_insights")
+            )
+            if unrestricted
+            else None,
+            "eva4": _eva4_card(context.get("eva4"), unrestricted=unrestricted),
         },
         "capacity": _capacity(context.get("capacity_live"))
         if unrestricted
@@ -338,12 +406,16 @@ def operativa_screen(
 def billing_screen(summary: Any) -> dict[str, Any]:
     """Facturabilidad global por mes: el mes destacado y las barras."""
     selected = summary.selected
+    from apps.portal.services.capacity_cutoff import cutoff_for
+
+    cutoff = cutoff_for(selected.month) if selected else None
     return {
         "data": {
             "target": summary.target,
             "month": selected.month if selected else None,
             "month_label": summary.month_label,
             "month_closed": summary.month_closed,
+            "cutoff": cutoff.isoformat() if cutoff else None,
             "partial": bool(summary.errors),
             "errors": list(summary.errors),
             "gap": summary.gap,
@@ -429,6 +501,7 @@ def margins_screen(result: dict[str, Any], account: str) -> dict[str, Any]:
             "end": result["end"],
             "excluded": result["excluded"],
             "preparing": result["preparing"],
+            "can_review": result.get("can_review", True),
         },
     }
 

@@ -81,6 +81,8 @@ class IxsAzure:
     cache: DailyCache
     load_progress: Callable[[], dict[str, JsonObject]]
     use_store: bool = False
+    local_only: bool = False
+    scoped_refresh: bool = False
 
 
 def normalize_upper(value: object) -> str:
@@ -306,6 +308,11 @@ def load_raw_items(
                 ],
                 "obtenidoEn": int(snapshot.synced_at.timestamp() * 1000),
             }, ""
+        if azure.local_only:
+            raise PanelError(
+                "Falta sincronizar el panel Azure completo de "
+                f"{azure_project}. No se mostrarán datos parciales."
+            )
     key = "ixs_panel_azure_v96_" + cache_text(
         f"{azure.organization}_{azure_project}_{project_id}",
     )
@@ -325,7 +332,12 @@ def load_raw_items(
                 azure.build_client(), azure_project
             )
             if azure_store.has_project(azure_project):
-                azure_panel_store.save(azure_project, total, items)
+                azure_panel_store.save(
+                    azure_project,
+                    total,
+                    items,
+                    invalidate_global=not azure.scoped_refresh,
+                )
             selected = filter_project_items(items, project_id, azure_project)
             raw = {
                 "totalTeamProject": total,

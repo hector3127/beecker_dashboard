@@ -56,7 +56,7 @@ def test_resource_drilldown_and_return(portal, daily, width):
 
 
 @pytest.mark.parametrize("width", [1450, 900, 390])
-def test_ixs_planning_shows_stored_work_plan(
+def test_ixs_planning_omits_stored_work_plan(
     portal, project_detail, client_actions, width
 ):
     portal.set_viewport_size({"width": width, "height": 1000})
@@ -85,16 +85,13 @@ def test_ixs_planning_shows_stored_work_plan(
     portal.locator(".ixs-nav").get_by_role(
         "button", name="Planeación", exact=True
     ).click()
-    expect(
-        portal.locator("[data-work-plan]").get_by_role(
-            "link", name="Abrir Roadmap aprobado"
-        )
-    ).to_have_attribute("href", "https://example.com/plan")
+    expect(portal.locator("[data-work-plan]")).to_have_count(0)
+    expect(portal.locator(".plan-document-links")).to_have_count(0)
     assert portal.evaluate(
         "document.documentElement.scrollWidth <= innerWidth + 1"
     )
     Path("tmp/demo-requests").mkdir(parents=True, exist_ok=True)
-    portal.locator("[data-work-plan]").screenshot(
+    portal.locator("#ixs-tab-contenido").screenshot(
         path=f"tmp/demo-requests/ixs-plan-{width}.png"
     )
 

@@ -67,6 +67,13 @@ def resolve_project(project_id: str, active_project: str) -> str:
 
 def build_ixs_azure() -> IxsAzure:
     """Configuracion del .env, resolver de proyectos y cache."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.portal.services import operational_results
+        from apps.portal.services.project_azure_results import Sheets, context
+
+        return context(Sheets(operational_results.reader()), live=True)
     organization = settings.AZURE_DEVOPS_ORGANIZATION
     personal_access_token = settings.AZURE_DEVOPS_PAT
 
@@ -96,6 +103,12 @@ def get_ixs_panel(
     force_refresh: object = False,
 ) -> JsonObject:
     """Work items del proyecto con avance y alertas de seguimiento."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.portal.services.project_azure_results import read
+
+        return read("panel", project_id, bool(force_refresh))
     return load_panel(build_ixs_azure(), project_id, force_refresh, now_ms())
 
 
@@ -104,6 +117,12 @@ def list_raid(
     project_id: object = "", force_refresh: object = False
 ) -> JsonObject:
     """Risks, Issues y Opportunities del proyecto con su detalle."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        from apps.portal.services.project_azure_results import read
+
+        return read("raid", project_id, bool(force_refresh))
     return ixs_raid.list_raid(
         build_ixs_azure(),
         project_id,
@@ -149,6 +168,13 @@ def create_raid_record(
     )
 
     if result.get("ok"):
+        from apps.portal.services.operational_results import enabled
+
+        if enabled():
+            from apps.datastore.services.azure_panel_store import invalidate
+
+            invalidate(azure.resolve_project(str(project_id).strip()) or None)
+            return result
         # Como _limpiarCacheAzureDevOps(): las tarjetas del Daily se
         # vuelven a consultar con el registro nuevo.
         with contextlib.suppress(DashboardError):
@@ -176,13 +202,34 @@ def sheet_rpc(
     """Registra una funcion de las hojas IXS con el manejo de errores."""
 
     def handler(*args: object) -> JsonObject:
-        return run_safely(
-            lambda: call_action(action, build_store_sheets(), args),
-        )
+        return execute_sheet(name, args)
 
     handler.__name__ = name
     handler.__doc__ = action.__doc__
     register_rpc(name)(handler)
+
+
+def execute_sheet(name: str, args: tuple[Any, ...]) -> JsonObject:
+    """Keep native sheet actions while DB mode owns copies and projections."""
+    from apps.portal.services import operational_results
+
+    action = SHEET_FUNCTIONS[name]
+    if operational_results.enabled():
+        from apps.portal.services.ixs_project_results import READS, read
+        from apps.portal.services.ixs_source_actions import execute
+
+        return run_safely(
+            lambda: (
+                read(READS[name], args)
+                if name in READS
+                else execute(
+                    lambda native, values: call_action(action, native, values),
+                    args,
+                    managed=not name.startswith("ixsRecursos"),
+                )
+            )
+        )
+    return run_safely(lambda: call_action(action, build_store_sheets(), args))
 
 
 for _name, _action in SHEET_FUNCTIONS.items():

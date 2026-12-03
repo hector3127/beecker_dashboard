@@ -7,6 +7,18 @@ import { readParams, writeParams } from '#app/data/url-state.js';
 import { watchLoadingMessages } from '#app/ui/portal-loading.js';
 watchLoadingMessages();
 const byId = id => document.getElementById(id);
+const countryDetails = new Map([...document.querySelectorAll('.country-toggle')].map(button => {
+  const parent = button.closest('tr');
+  const details = [...document.querySelectorAll(`[data-country-group="${button.getAttribute('aria-controls')}"]`)];
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Ocultar países' : 'Ver países';
+    parent.classList.toggle('account-group-open', open);
+    details.forEach(row => { row.hidden = !open; });
+  });
+  return [parent, details];
+}));
 const rows = [...document.querySelectorAll('tr[data-name]')];
 const originalOrder = new Map(rows.map((row,index)=>[row,index]));
 const search = byId('account-search');
@@ -16,16 +28,16 @@ const body = byId('accounts-body');
 const empty = byId('accounts-empty');
 let page = 1, size = 15, sortIndex = -1, ascending = true;
 
-for (const [index,row] of rows.entries()) {
-  const name = row.dataset.name;
+for (const [index,row] of [...document.querySelectorAll('tr[data-name], tr.account-country-row')].entries()) {
+  const name = row.dataset.name || row.cells[0].textContent.trim();
   const initials = name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-  row.cells[0].querySelector('a').prepend(el('span',{class:`account-avatar avatar-${index%5}`,'aria-hidden':'true',text:initials}));
+  if(row.dataset.name)row.cells[0].querySelector('a, .account-group-name').prepend(el('span',{class:`account-avatar avatar-${index%5}`,'aria-hidden':'true',text:initials}));
   const accountLink=row.cells[0].querySelector('a'),costLink=row.querySelector('.detail-link');
   const menu=el('details',{class:'account-row-menu'},
     el('summary',{'aria-label':`Acciones de ${name}`,title:`Acciones de ${name}`,text:'⋮'}),
     el('div',{class:'account-row-menu-links'},
-      el('a',{href:accountLink.getAttribute('href'),text:'Abrir cuenta'}),
-      el('a',{href:costLink.getAttribute('href'),text:'Ver detalle de costos'})
+      ...(countryDetails.has(row) ? [el('button',{type:'button',text:'Mostrar / ocultar países',onclick:()=>{costLink.click();menu.open=false;costLink.focus();}})] : [el('a',{href:accountLink.getAttribute('href'),text:'Abrir cuenta'}),
+      el('a',{href:costLink.getAttribute('href'),text:'Ver detalle de costos'})])
     )
   );
   menu.addEventListener('toggle',()=>{
@@ -89,7 +101,7 @@ function draw() {
   const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages);
   writeParams({buscar:search.value.trim(),clasificacion:filter.value,estado:state.value,pagina:page>1?page:'',tamano:size!==15?size:'',orden:sortIndex>=0?sortIndex:'',sentido:sortIndex>=0?ascending?'asc':'desc':''});
   const visible=new Set(filtered.slice((page-1)*size,page*size));
-  for(const row of rows){row.hidden=!visible.has(row);body.insertBefore(row,empty);
+  for(const row of rows){row.hidden=!visible.has(row);body.insertBefore(row,empty); const countryDetail=countryDetails.get(row);if(countryDetail){for(const child of countryDetail){body.insertBefore(child,empty);child.hidden=row.hidden || row.querySelector('.country-toggle').getAttribute('aria-expanded')!=='true';for(const link of child.querySelectorAll('a')){const url=new URL(link.dataset.baseHref || link.getAttribute('href'),location.href);link.dataset.baseHref ||= link.getAttribute('href');url.searchParams.set('volver',location.pathname+location.search);link.setAttribute('href',url.pathname+url.search);}}}
     for(const link of row.querySelectorAll('a')){const url=new URL(link.dataset.baseHref,location.href);url.searchParams.set('volver',location.pathname+location.search);link.setAttribute('href',url.pathname+url.search);}
   }
   byId('account-count').textContent=`${filtered.length} de ${rows.length} cuentas`;

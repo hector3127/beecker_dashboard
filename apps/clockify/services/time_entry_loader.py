@@ -253,7 +253,9 @@ class ClockifyTimeEntryLoader:
             load_costing_rate_by_resource(self._reader),
         )
 
-    def load_project_hours(self, internal_id: str) -> ProjectHours:
+    def load_project_hours(
+        self, internal_id: str, date_range: ProjectDateRange | None = None
+    ) -> ProjectHours:
         """
         Horas del proyecto en su rango con el nombre en Clockify.
 
@@ -262,6 +264,7 @@ class ClockifyTimeEntryLoader:
 
         Args:
             internal_id: ID interno del proyecto.
+            date_range: Rango autorizado del bloque; evita recurrir a Sheets.
 
         Returns:
             Los registros, el proyecto de Clockify y el rango.
@@ -269,12 +272,17 @@ class ClockifyTimeEntryLoader:
         Raises:
             ClockifyProjectError: Cuando falta el rango o el proyecto.
         """
-        date_range = ProjectDateRangeResolver(
+        explicit_range = date_range is not None
+        date_range = date_range or ProjectDateRangeResolver(
             self._reader,
             self._today,
         ).resolve(internal_id)
         lookups = self._load_lookups()
-        plan = self._plan_report(internal_id, date_range, lookups)
+        plan = (
+            plan_report(internal_id, date_range, lookups)
+            if explicit_range
+            else self._plan_report(internal_id, date_range, lookups)
+        )
         project = next(
             (
                 item

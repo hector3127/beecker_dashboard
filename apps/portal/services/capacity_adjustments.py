@@ -10,7 +10,6 @@ from apps.portal.services.holidays import count_business_days
 PERMANENT = {
     norm("Claudia Ximena Mazon Vera"): {"capacidad_horas": 0},
     norm("Luis Enrique Garcia Rivera"): {"capacidad_horas": 0},
-    norm("Jhoan Ahumada Rivera"): {"rol": "DEV"},
     norm("Johan Ortiz Hernandez"): {"rol": "DEV"},
 }
 
@@ -37,7 +36,9 @@ SEPTEMBER = {
 
 OCTOBER = {
     norm("Jhoan Ahumada Rivera"): {
-        "capacidad_horas": count_business_days("2026-10", date(2026, 10, 19))
+        "rol": "DEV",
+        "capacidadFin": "2026-10-15",
+        "capacidad_horas": count_business_days("2026-10", date(2026, 10, 15))
         * 8,
     },
     norm("Nicolas Alejandro Espitia Delgado"): {"capacidad_horas": 168},
@@ -55,11 +56,26 @@ def apply_capacity_adjustments(
         "2026-08": AUGUST,
         "2026-09": SEPTEMBER,
         "2026-10": OCTOBER,
+        "2026-11": {
+            norm("Ulises Reyes Altamirano"): {
+                "capacidadInicio": "2026-11-16",
+                "capacidad_horas": (
+                    count_business_days("2026-11")
+                    - count_business_days("2026-11", date(2026, 11, 15))
+                )
+                * 8,
+            }
+        },
     }.get(month, {})
     permanent = PERMANENT
     if month < "2026-10":
         permanent = {
-            **PERMANENT,
+            **permanent,
+            norm("Jhoan Ahumada Rivera"): {"rol": "DEV"},
+        }
+    if month < "2026-10":
+        permanent = {
+            **permanent,
             norm("Enrique Yael Badillo Gutierrez"): {"capacidad_horas": 0},
         }
     return [

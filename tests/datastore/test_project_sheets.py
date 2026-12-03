@@ -77,9 +77,11 @@ def test_cada_hoja_admitida_se_guarda_sin_transformar(name):
     assert rows == before
 
 
-def test_el_alcance_manual_no_cambia_las_hojas_automaticas():
+def test_el_comando_manual_conserva_su_alcance_tras_integrar_sync_normal():
     assert len(service.PROJECT_SHEETS) == 12
-    assert not set(service.PROJECT_SHEETS) & set(STORED_SHEETS)
+    assert set(service.PROJECT_SHEETS) - set(STORED_SHEETS) == {
+        "Pendientes_Minutas"
+    }
 
 
 def test_seleccion_repetida_no_descarga_dos_veces():

@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.datastore.models import EvaExtraction, EvaScopeSnapshot
 from apps.ejecutivo.services.mpb_values import parse_mpb_number
+from apps.portal.services import operational_results
 from apps.portal.services.executive_period import bounds, cache_suffix, current
 from apps.portal.services.kpi_sources import load_kpi_sources
 from core.sheets.factory import build_sheet_repository
@@ -37,10 +38,15 @@ def population(reader: SheetReader | None = None) -> list[dict[str, Any]]:
         + today.isoformat()
         + cache_suffix()
     )
-    cached: list[dict[str, Any]] | None = cache.get(cache_key)
+    durable = operational_results.enabled()
+    cached = (
+        operational_results.population() if durable else cache.get(cache_key)
+    )
     if cached is not None:
         return cached
-    reader = reader or build_sheet_repository()
+    reader = reader or (
+        operational_results.reader() if durable else build_sheet_repository()
+    )
     selected_start, selected_end = bounds()
     sources = load_kpi_sources(reader, today, include_history=False)
     projects: dict[str, dict[str, Any]] = {}
@@ -115,5 +121,10 @@ def population(reader: SheetReader | None = None) -> list[dict[str, Any]]:
             "Azure DevOps",
         )
     result = list(projects.values())
-    cache.set(cache_key, result, 300)
+    if durable:
+        state = operational_results.draft()
+        if state is not None:
+            state.population = result
+    else:
+        cache.set(cache_key, result, 300)
     return result

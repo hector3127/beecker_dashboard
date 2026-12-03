@@ -8,6 +8,30 @@ SUFFIX = re.compile(r"^(.*?)[_\s-]+(S\d+)$", re.I)
 TOKEN = re.compile(r"(?<![A-Z0-9])(S\d+)(?![A-Z0-9])", re.I)
 
 
+def validate_legacy_financial_scope(pid: str, loader: Any) -> None:
+    """Un alcance SP#/bolsa sin identificar no hereda las horas del padre."""
+    if not re.search(
+        r"[_\s-]+(?:SP\d+|Bolsa(?:[_\s]+de)?[_\s]+horas)$",
+        pid.strip(),
+        re.I,
+    ):
+        return
+    from apps.clockify.services.project_matcher import (
+        find_unique_prefix_match,
+        normalize_clockify_name,
+    )
+
+    project = loader.find_clockify_project(pid)
+    if project and find_unique_prefix_match(
+        normalize_clockify_name(pid), [project]
+    ):
+        return
+    raise ValueError(
+        f"Vínculo pendiente para {pid}: no hay proyecto Clockify con ese "
+        "ID completo. No se asignan las horas del proyecto padre."
+    )
+
+
 def variant(project_id: Any) -> Any:
     """Return the base ID and S# suffix, when present."""
     match = SUFFIX.fullmatch(project_id.strip())

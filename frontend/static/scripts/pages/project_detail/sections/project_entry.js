@@ -89,10 +89,19 @@ export function createProjectEntry(api) {
         document.getElementById("f-proyecto")?.selectedOptions?.[0];
       if (target) view.loading(target, selected?.textContent || id);
       const active = () => token === request && (!target || target.isConnected);
-      const kind = family(id, env.metadata());
+      let kind = family(id, env.metadata());
       try {
         const data = await api.dashboard(id, kind === "aer");
-        if (active()) env.render[kind](data);
+        if (!active()) return;
+        // New Summary blocks may not yet exist in the Sheets filter catalog.
+        const service = data?.proyecto?.servicio;
+        if (service && kind === "executive") {
+          env.metadata({...env.metadata(), [id]:{
+            ...env.metadata()[id], id, servicio:service,
+          }});
+          kind = family(id, env.metadata());
+        }
+        env.render[kind](data);
       } catch (error) {
         if (active() && target)
           view.failure(target, error, () => controller.load(env));

@@ -38,6 +38,12 @@ def load_portfolio() -> PortfolioLoad:
     Returns:
         Los proyectos, o una lista vacia y el motivo si no se pudo leer.
     """
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.entity_prepared import portfolio
+
+        return PortfolioLoad(**portfolio())
     now = timezone.localtime()
     cached = cache.get(PORTFOLIO_CACHE_KEY)
 

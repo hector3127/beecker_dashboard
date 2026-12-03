@@ -78,9 +78,29 @@ def test_endpoint_validates_month_and_forwards_roles(client, monkeypatch):
     )
     url = "/api/v1/screens/facturabilidad/desglose/"
     assert client.get(url, {"mes": "invalid"}).status_code == 400
-    response = client.get(url, {"mes": "2026-10", "roles": "1", "rol": "ROC"})
+    response = client.get(url, {"mes": "2026-10", "roles": "1", "rol": "DEV"})
     assert response.status_code == 200
-    assert calls == [("2026-10", frozenset({"roc"}))]
+    assert calls == [("2026-10", frozenset({"dev"}))]
+
+
+@pytest.mark.django_db
+def test_roc_audit_uses_its_own_persisted_group(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "apps.portal.services.roc_billability.audit_month",
+        lambda month: calls.append(month) or {"ok": True, "team": "ROC"},
+    )
+    monkeypatch.setattr(
+        "apps.portal.services.facturability_audit.audit_month",
+        lambda *args: pytest.fail("ROC has a separate source"),
+    )
+    response = client.get(
+        "/api/v1/screens/facturabilidad/desglose/",
+        {"mes": "2026-10", "roles": "1", "rol": "ROC"},
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["team"] == "ROC"
+    assert calls == ["2026-10"]
 
 
 @pytest.mark.django_db

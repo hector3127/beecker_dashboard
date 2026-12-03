@@ -1,3 +1,4 @@
+import { formatRole } from "#app/lib/format.js";
 import { el } from "#app/lib/dom.js";
 import { icon } from "./ixs_icons.js";
 import { num, dateText } from "./ixs_executive_model.js";
@@ -143,7 +144,7 @@ export function renderExcess(
               "summary",
               "",
               h("span", "ex-avatar", icon("people")),
-              div("ex-person", b(p.name), small(p.role)),
+              div("ex-person", b(p.name), small(formatRole(p.role))),
               metric("clock", "Estimadas", p.budget),
               metric("clock", "Consumidas", p.used),
               metric(

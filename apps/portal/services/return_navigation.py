@@ -67,3 +67,27 @@ def account_back_url(account: str) -> str:
     if current():
         back += ("&" if "?" in back else "?") + query_string()
     return back
+
+
+def financial_view_links(account: str, back: str) -> dict[str, str]:
+    """Switch financial views without losing the selected scope or return."""
+    from urllib.parse import urlencode
+
+    from apps.portal.services.executive_period import query_string
+
+    values = {"volver": back}
+    if account:
+        values["nombre"] = account
+    query = urlencode(values)
+    if query_string():
+        query += "&" + query_string()
+    return {
+        "financial_opportunities_url": reverse(
+            "portal:oportunidades_financieras"
+        )
+        + "?"
+        + query,
+        "financial_projects_url": reverse("portal:costos_detalle")
+        + "?vista=proyectos&"
+        + query,
+    }

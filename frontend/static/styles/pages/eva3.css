@@ -390,3 +390,7 @@ body.eva3-page main.page{max-width:1680px;padding:20px 28px 36px;margin:auto}
 .eva3-page table.eva3-history-table td:nth-child(n+9){text-align:center}
 @media(max-width:650px){.eva3-page #eva3-closed-box>summary .eva3-history-arrow{display:none}}
 
+.eva3-page #eva3-projects tfoot :is(th,td){background:#f1eafd;color:#35217d;font-weight:700;border-top:2px solid #d9c9f3;padding:13px 7px;font-variant-numeric:tabular-nums}
+.eva3-page #eva3-projects tfoot th{position:static;width:auto;text-align:left;font-size:11px}
+.eva3-page #eva3-projects tfoot td{white-space:nowrap}
+

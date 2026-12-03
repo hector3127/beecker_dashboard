@@ -14,8 +14,11 @@ from core.utils.text import normalize_name
 
 def account_names(fallback: Sequence[str] = ()) -> list[str]:
     """Reuse financial accounts without querying Clockify on navigation."""
+    from apps.portal.services import operational_results
+
+    durable = operational_results.enabled()
     key = "portal:account-options:v1:" + timezone.localdate().isoformat()
-    saved: list[str] | None = cache.get(key)
+    saved: list[str] | None = None if durable else cache.get(key)
     if saved is not None:
         return saved
     try:
@@ -27,5 +30,6 @@ def account_names(fallback: Sequence[str] = ()) -> list[str]:
         name = account["name"]
         names.setdefault(normalize_name(name), name)
     result = sorted(names.values(), key=normalize_name)
-    cache.set(key, result, 300)
+    if not durable:
+        cache.set(key, result, 300)
     return result

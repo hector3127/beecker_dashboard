@@ -30,12 +30,35 @@ def test_month_and_default_workday_reach_the_service(client, monkeypatch):
 
 
 def test_workday_is_forwarded(client, monkeypatch):
-    source = Mock(return_value={"ok": True})
+    source = Mock(return_value={"ok": True, "mes": "2026-10", "filas": []})
     monkeypatch.setattr(SERVICE, source)
 
     client.get(BASE, {"mes": "2026-10", "jornada": "6.5"})
 
     source.assert_called_once_with("lector", "2026-10", 6.5)
+
+
+def test_category_metadata_uses_the_same_rule_as_operations(
+    client, monkeypatch
+):
+    rows = [
+        {"idProyecto": name, "proyecto": name, "concepto": "", "total": hours}
+        for name, hours in [
+            ("Continuous Improvement", 3),
+            ("Internal Improvement", 5),
+        ]
+    ]
+    monkeypatch.setattr(
+        SERVICE,
+        Mock(return_value={"ok": True, "mes": "2026-10", "filas": rows}),
+    )
+    result = client.get(BASE, {"mes": "2026-10"}).json()["data"]
+    assert [r["categoriaHoras"] for r in result["filas"]] == [
+        "Improvement",
+        "Improvement",
+    ]
+    assert sum(r["total"] for r in result["filas"]) == 8
+    assert all("categoriaHoras" not in row for row in rows)
 
 
 @pytest.mark.parametrize(

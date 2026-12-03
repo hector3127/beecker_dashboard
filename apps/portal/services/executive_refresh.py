@@ -6,12 +6,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from typing import Any
+from uuid import UUID
 
 from django.core.cache import cache
 from django.db import close_old_connections
 from django.test import RequestFactory
 
 from apps.access.checks import trust
+from apps.portal.services import refresh_state
 from apps.portal.services.executive_period import cache_suffix, query_string
 
 logger = logging.getLogger(__name__)
@@ -31,6 +33,8 @@ def status_key() -> str:
 
 def refresh_status() -> dict[str, Any]:
     """Read status without consulting any external source."""
+    if refresh_state.enabled():
+        return refresh_state.status(status_key())
     return cache.get(status_key()) or {"state": "idle"}
 
 
@@ -40,6 +44,8 @@ def request_refresh(force: bool = False) -> dict[str, Any]:
     query = query_string()
     if force:
         query += ("&" if query else "") + "forzar_fuentes=1"
+    if refresh_state.enabled():
+        return _request_persisted(key, query)
     with _lock:
         if key in _pending:
             return refresh_status()
@@ -66,7 +72,28 @@ def request_refresh(force: bool = False) -> dict[str, Any]:
     return refresh_status()
 
 
-def _run(key: str, query: str) -> None:
+def _request_persisted(key: str, query: str) -> dict[str, Any]:
+    """Database owns admission; the executor only runs accepted local work."""
+    with _lock:
+        token, state = refresh_state.claim(key, STATUS_SECONDS, MAX_PENDING)
+        if token is None:
+            return state
+        _pending.add(key)
+        try:
+            _executor.submit(copy_context().run, _run, key, query, token)
+        except Exception as error:
+            _pending.discard(key)
+            refresh_state.transition(key, token, "failed", STATUS_SECONDS)
+            if not isinstance(error, RuntimeError):
+                raise
+            logger.warning(
+                "La precarga no pudo iniciarse durante el reinicio del servidor"
+            )
+            return {"state": "failed"}
+    return refresh_status()
+
+
+def _run(key: str, query: str, token: UUID | None = None) -> None:
     """Prepare a new cut, preserving existing valid snapshots on failures."""
     from urllib.parse import parse_qs
 
@@ -78,12 +105,28 @@ def _run(key: str, query: str) -> None:
     started = time.perf_counter()
     try:
         close_old_connections()
-        cache.set(key, {"state": "running"}, STATUS_SECONDS)
+        if token is not None:
+            if not refresh_state.transition(
+                key, token, "running", STATUS_SECONDS
+            ):
+                return
+        else:
+            cache.set(key, {"state": "running"}, STATUS_SECONDS)
         partial = _prepare(query)
-        cache.set(key, {"state": "ready", "partial": partial}, STATUS_SECONDS)
+        if token is not None:
+            refresh_state.transition(
+                key, token, "ready", STATUS_SECONDS, partial=partial
+            )
+        else:
+            cache.set(
+                key, {"state": "ready", "partial": partial}, STATUS_SECONDS
+            )
     except Exception:
         logger.exception("No se pudo actualizar Ejecutiva en segundo plano")
-        cache.set(key, {"state": "failed"}, STATUS_SECONDS)
+        if token is not None:
+            refresh_state.transition(key, token, "failed", STATUS_SECONDS)
+        else:
+            cache.set(key, {"state": "failed"}, STATUS_SECONDS)
     finally:
         force_sources.reset(force_token)
         try:
@@ -101,6 +144,7 @@ def _run(key: str, query: str) -> None:
 def _prepare(query: str) -> bool:
     """Reuse financial/Operations caches, then prepare the page context."""
     from apps.portal import views
+    from apps.portal.services import financial_results, operational_results
     from apps.portal.services.executive_commercial import (
         warm_commercial_summary,
     )
@@ -108,7 +152,9 @@ def _prepare(query: str) -> bool:
     from apps.portal.services.financial_cache import warm_financial
     from core.utils.source_refresh import force_sources
 
-    if force_sources.get():
+    if force_sources.get() and not (
+        financial_results.enabled() and operational_results.enabled()
+    ):
         from django.conf import settings
 
         from apps.clockify.provider import (

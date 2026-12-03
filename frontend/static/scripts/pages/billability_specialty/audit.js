@@ -1,7 +1,7 @@
 import { apiGet, apiSend } from '#app/data/api-client.js';
 import { el } from '#app/lib/dom.js';
 
-const format = new Intl.NumberFormat('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const format = new Intl.NumberFormat('es-MX', {minimumFractionDigits: 0, maximumFractionDigits: 0});
 const hours = value => value == null ? '—' : format.format(value);
 
 export function bindAudit() {
@@ -12,7 +12,7 @@ export function bindAudit() {
   let active = 0;
   let sequence = 0;
   const filters = [new Map(), new Map()];
-  const title = el('h2', {id: 'audit-title', text: 'Personas y proyectos · Facturabilidad'});
+  const title = el('h2', {id: 'audit-title', text: trigger.dataset.roc ? 'Personas y proyectos · Facturabilidad ROC' : 'Personas y proyectos · Facturabilidad'});
   const month = el('select', {'aria-label': 'Mes del desglose'}, ...months.map(key => el('option', {value: key, text: key})));
   month.value = months.at(-1) || '';
   const search = el('input', {type: 'search', placeholder: 'Buscar persona, rol o proyecto', 'aria-label': 'Buscar en el desglose'});
@@ -59,7 +59,7 @@ export function bindAudit() {
         }}), retry, overviewButton)));
   const dialog = el('dialog', {class: 'specialty-audit', 'aria-labelledby': 'audit-title'},
     el('header', {class: 'audit-header'},
-      el('div', {}, title, el('p', {text: 'Consulta y corrige la capacidad y las horas del mes.'})),
+      el('div', {}, title, el('p', {text: trigger.dataset.roc ? 'Consulta las horas facturables de ROC y los registros no considerados.' : 'Consulta y corrige la capacidad y las horas del mes.'})),
       el('button', {type: 'button', class: 'audit-close', 'aria-label': 'Cerrar modal', text: '×', onclick: close})),
     toolbar, panel, editor, overview,
     el('footer', {class: 'audit-footer'}, status, el('button', {type: 'button', text: 'Cerrar', onclick: close})),
@@ -222,7 +222,7 @@ export function bindAudit() {
       .filter(service => !standardServices.includes(service)).sort();
     const services = [...standardServices, ...extraServices];
     const labels = active
-      ? ['Persona', 'Rol', 'Proyecto en GSE', 'Servicio asociado', 'Origen', 'Horas del registro o ajuste', 'Horas consideradas']
+      ? ['Persona', 'Rol', data.roc_source ? 'Proyecto en Clockify' : 'Proyecto en GSE', 'Servicio asociado', 'Origen', 'Horas del registro o ajuste', 'Horas consideradas']
       : ['Persona', 'Rol', 'Estimadas (h)', 'Facturables consideradas (h)',
         ...services.map(service => service + ' facturable (h)'), 'Cambios de capacidad'];
     const numericFrom = active ? 5 : 2;
@@ -350,6 +350,7 @@ export function bindAudit() {
       add.hidden = !data.can_edit;
       source.textContent = `Base Clockify sincronizada: ${new Date(data.synced_at).toLocaleString('es-MX')}. ` +
         (data.published_revision ? `Existe cierre publicado (revisión ${data.published_revision}: ${data.published_source}). El detalle se obtiene de los registros del mes.` : 'Mes sin cierre general publicado.');
+      if (data.source_notice) source.textContent = data.source_notice + ` Sincronizado: ${new Date(data.synced_at).toLocaleString('es-MX')}.`;
       if (data.unmatched?.length) source.textContent += ` Personas sin coincidencia en Bandas/rol: ${data.unmatched.join(', ')}.`;
       render();
     } catch (error) {

@@ -1,6 +1,7 @@
 // Static SVG paths from the existing project icon set.
 export function iconSource(name) {
   const paths = {
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     play: '<path d="M8 4l12 8-12 8z"/>',
     project:

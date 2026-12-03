@@ -18,6 +18,46 @@ PAGE = "/operativa/"
 SLOW = 20000
 
 
+def test_roc_summary_uses_eva4(portal, datos, billing):
+    portal.goto(portal.base + PAGE + "?servicio=ROC")
+    expect(portal.locator("#ops-service")).to_have_value("ROC")
+    expect(portal.locator(".ops-roc-metrics .ops-metric")).to_have_count(6)
+    expect(portal.locator("#ops-metrics")).to_contain_text("Procesos activos")
+    expect(portal.locator("#ops-metrics")).to_contain_text("FTE ROC")
+    expect(portal.locator("#ops-metrics")).not_to_contain_text(
+        "Capacidad disponible"
+    )
+    expect(portal.locator("#ops-health")).to_contain_text(
+        "Consumo de soporte por servicio"
+    )
+    expect(portal.locator("#ops-health")).to_contain_text(
+        "Servicios y renovaciones"
+    )
+    expect(portal.locator("#ops-managers")).to_be_hidden()
+
+
+@pytest.mark.parametrize("width", [1450, 390])
+def test_roc_service_budget_and_monthly_chart(portal, datos, width):
+    from pathlib import Path
+
+    portal.set_viewport_size({"width": width, "height": 1000})
+    portal.goto(portal.base + PAGE + "?servicio=ROC")
+    comparison = portal.locator(".roc-consumption-comparison")
+    expect(comparison).to_be_visible()
+    expect(portal.locator("#ops-refresh-status")).not_to_contain_text(
+        re.compile("Calculando|Actualizando|Proyectos y estados"), timeout=SLOW
+    )
+    expect(comparison.locator("thead")).to_contain_text("Consumo (%)")
+    expect(comparison.locator("thead")).to_be_visible()
+    expect(comparison.locator("tbody tr")).to_have_count(4)
+    expect(comparison.locator("tbody")).to_contain_text("AER ROC")
+    expect(comparison.locator(".roc-chart-plot > svg")).to_be_visible()
+    assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    output = Path("tmp/design/roc-comparison")
+    output.mkdir(parents=True, exist_ok=True)
+    comparison.screenshot(path=str(output / f"comparison-{width}.png"))
+
+
 def month(key, label, percent, fixed=None, variable=None):
     return MonthFacturability(
         month=key,
@@ -51,7 +91,9 @@ def billing(monkeypatch):
         month_closed=True,
     )
     monkeypatch.setattr(
-        views, "operations_summary_data", lambda refresh=False: summary
+        views,
+        "operations_summary_data",
+        lambda refresh=False, team=None: summary,
     )
 
 
@@ -92,7 +134,9 @@ def test_structure_has_the_sections_in_order_and_one_main(portal, datos):
     assert portal.locator(".ops-primary-metrics .ops-metric").count() == 6
     assert portal.locator(".ops-investment-summary .ops-metric").count() == 2
     expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
-    expect(portal.locator("label:has(#ops-client) + details")).to_be_visible()
+    expect(
+        portal.get_by_role("link", name="Rentabilidad de cuentas")
+    ).to_be_visible()
 
 
 def test_first_paint_shows_the_saved_cut_then_refreshes_by_blocks(
@@ -116,6 +160,77 @@ def test_first_paint_shows_the_saved_cut_then_refreshes_by_blocks(
         re.compile("Consulta completada|Actualización parcial")
     )
     expect(portal.locator("#portal-freshness-text")).to_contain_text("Datos al")
+
+
+@pytest.mark.parametrize("width", [1450, 390])
+def test_initial_sections_show_loading_icons_until_snapshot_arrives(
+    portal, datos, billing, width
+):
+    from pathlib import Path
+
+    waiting = []
+    pattern = re.compile(r".*/api/v1/screens/operativa/(\?.*)?$")
+    portal.route(pattern, lambda route: waiting.append(route))
+    portal.set_viewport_size({"width": width, "height": 1100})
+    portal.emulate_media(reduced_motion="reduce")
+    portal.goto(portal.base + PAGE)
+    expect(
+        portal.locator(".ops-section-loading .metric-spinner")
+    ).to_have_count(7)
+    for selector in [
+        "#ops-metrics",
+        "#ops-health",
+        "#ops-managers",
+        "#ops-eva-cards",
+        "#facturability-summary",
+        "#ops-capacity",
+    ]:
+        expect(portal.locator(selector)).to_have_attribute("aria-busy", "true")
+        expect(portal.locator(selector + " .metric-spinner")).to_be_visible()
+    assert (
+        portal.locator(".metric-spinner").first.evaluate(
+            "e => getComputedStyle(e).animationName"
+        )
+        == "none"
+    )
+    assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    output = Path("tmp/design/operativa-loading")
+    output.mkdir(parents=True, exist_ok=True)
+    portal.screenshot(path=str(output / f"initial-{width}.png"), full_page=True)
+    portal.unroute(pattern)
+    for route in waiting:
+        route.continue_()
+    ready(portal)
+    expect(portal.locator(".ops-section-loading")).to_have_count(0)
+
+
+def test_capacity_month_shows_loading_icon_while_query_is_pending(
+    portal, datos, billing
+):
+    portal.goto(portal.base + PAGE)
+    ready(portal)
+    waiting = []
+    pattern = re.compile(r".*/api/v1/screens/operativa/datos/.*mes=2026-10.*")
+    portal.route(pattern, lambda route: waiting.append(route))
+    month = portal.locator("#ops-capacity-select")
+    month.fill("2026-10")
+    month.dispatch_event("change")
+    expect(portal.locator("#ops-capacity .metric-spinner")).to_be_visible()
+    expect(
+        portal.locator("#ops-capacity-details .metric-spinner")
+    ).to_be_visible()
+    expect(portal.locator("#ops-capacity")).to_have_attribute(
+        "aria-busy", "true"
+    )
+    portal.unroute(pattern)
+    for route in waiting:
+        route.continue_()
+    expect(portal.locator("#ops-capacity .ops-section-loading")).to_have_count(
+        0
+    )
+    expect(portal.locator("#ops-capacity")).to_have_attribute(
+        "aria-busy", "false"
+    )
 
 
 def test_service_filter_updates_indicators_url_and_history(portal, datos):
@@ -161,15 +276,12 @@ def test_a_filter_with_no_projects_says_so(portal, datos):
     )
 
 
-def test_choosing_an_account_opens_its_detail_with_the_name(portal, datos):
+def test_account_entry_opens_the_profitability_portfolio(portal, datos):
     portal.goto(portal.base + PAGE)
     ready(portal)
 
-    choose_filter(portal, "ops-client", "Clinica Sur")
-
-    portal.wait_for_url(
-        re.compile(r"/cuenta/clinica-sur/\?nombre=Clinica(%20|\+)Sur")
-    )
+    portal.get_by_role("link", name="Rentabilidad de cuentas").click()
+    portal.wait_for_url(re.compile(r"/operativa/cuentas/$"))
 
 
 def test_automatic_refresh_loads_blocks_without_manual_controls(portal, datos):
@@ -215,6 +327,10 @@ def test_snapshot_failure_offers_a_retry(portal, datos):
 
     alert = portal.get_by_role("alert")
     expect(alert).to_contain_text("El servidor no pudo completar la consulta")
+    expect(portal.locator(".ops-section-loading")).to_have_count(0)
+    expect(portal.locator("#ops-metrics")).to_have_attribute(
+        "aria-busy", "false"
+    )
 
     portal.unroute(re.compile(r".*/screens/operativa/(\?.*)?$"))
     alert.get_by_role("button", name="Reintentar").click()
@@ -501,10 +617,12 @@ def test_reference_design_and_header_filters(portal, datos, billing, width):
     portal.goto(portal.base + PAGE)
     ready(portal)
     expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
-    expect(portal.locator("label:has(#ops-client) + details")).to_be_visible()
-    controls = portal.locator(".ops-filters details").evaluate_all(
-        "items => items.map(e => e.getBoundingClientRect().top)"
-    )
+    expect(
+        portal.get_by_role("link", name="Rentabilidad de cuentas")
+    ).to_be_visible()
+    controls = portal.locator(
+        ".ops-filters details, .ops-profitability-link"
+    ).evaluate_all("items => items.map(e => e.getBoundingClientRect().top)")
     assert abs(controls[0] - controls[1]) < 2
 
     expect(

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.capacidad.services.team_capacity import build_team_capacity
 from apps.portal.schemas import MonthFacturability
+from apps.portal.services import operational_results
 from apps.portal.services.holidays import count_business_days, mexican_holidays
 from core.exceptions import DashboardError, describe_error
 from core.sheets.factory import build_sheet_repository
@@ -24,21 +25,31 @@ def range_month(
     la estimación. El mes completo conserva exactamente el total aprobado.
     """
     today = timezone.localdate()
-    key = f"portal:capacity-range:v3:{month}:{today.isoformat()}"
-    team = cache.get(key)
+    key = f"portal:capacity-range:v4:{month}:{today.isoformat()}"
+    durable = operational_results.enabled()
+    team = (
+        operational_results.read("capacity", {"month": month})
+        if durable
+        else cache.get(key)
+    )
     if team is None:
-        if not prepare:
+        if not prepare or (durable and operational_results.draft() is None):
             return None
         try:
             team = build_team_capacity(
-                build_sheet_repository(),
+                operational_results.reader()
+                if durable
+                else build_sheet_repository(),
                 month,
                 range_data=True,
                 require_sync=month <= today.strftime("%Y-%m"),
             )
         except DashboardError as error:
             return {"error": describe_error(error)}
-        cache.set(key, team, 300)
+        if durable:
+            operational_results.stage("capacity", {"month": month}, team)
+        else:
+            cache.set(key, team, 300)
     month_first = date.fromisoformat(month + "-01")
     month_last = date(
         month_first.year,
@@ -54,6 +65,27 @@ def range_month(
     )
     monthly_days = count_business_days(month)
     base = float(team["resumen"]["base"]) * days / monthly_days
+    for person in team["personas"]:
+        if not person.get("capacidadInicio") and not person.get("capacidadFin"):
+            continue
+        joined = date.fromisoformat(
+            person.get("capacidadInicio") or month_first.isoformat()
+        )
+        departed = date.fromisoformat(
+            person.get("capacidadFin") or month_last.isoformat()
+        )
+        active_days = sum(
+            day.weekday() < 5 and day not in holidays
+            for day in (
+                start + timedelta(days=i) for i in range((end - start).days + 1)
+            )
+            if joined <= day <= departed
+        )
+        base += (
+            active_days * team["jornada"]
+            - float(person["capacidadHoras"]) * days / monthly_days
+        )
+
     consumed = sum(
         hours
         for day, hours in team["daily_registered"].items()
@@ -77,6 +109,7 @@ def range_month(
     estimated = partial_month and any(
         float(p["capacidadHoras"]) not in (0, monthly_days * team["jornada"])
         for p in team["personas"]
+        if not p.get("capacidadInicio")
     )
     return {
         "base": base,
@@ -95,6 +128,10 @@ def installed_month_facturability(month: str) -> MonthFacturability:
 
     first = date.fromisoformat(month + "-01")
     last = date(first.year, first.month, monthrange(first.year, first.month)[1])
+    from apps.portal.services.capacity_cutoff import cutoff_for
+
+    cutoff = cutoff_for(month)
+    last = min(last, timezone.localdate(), cutoff.date() if cutoff else last)
     empty = build_month_facturability(month, {})
     item = range_month(month, first, last, prepare=True)
     if not item or item.get("error"):
@@ -119,5 +156,10 @@ def installed_month_facturability(month: str) -> MonthFacturability:
         if capacity
         else None,
         free_hours=round(capacity - billable, 2),
-        notice="Capacidad instalada · Bandas/rol y Clockify",
+        notice=(
+            f"Capacidad instalada al {last:%d/%m/%Y}"
+            " · días hábiles transcurridos"
+            if last.day < monthrange(first.year, first.month)[1]
+            else "Capacidad instalada · Bandas/rol y Clockify"
+        ),
     )

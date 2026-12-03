@@ -28,6 +28,7 @@ from apps.daily.services.ixs_store import run_safely
 from apps.dashboard.rpc import get_available_filters
 from apps.ejecutivo import write_rpc as milestones
 from apps.ejecutivo.rpc import get_executive_dashboard
+from apps.ejecutivo.services.summary_project import summary_project_row
 from apps.portal.api.errors import error_response
 from apps.portal.api.operations import OperationsScreen
 from core.exceptions import DashboardError
@@ -36,6 +37,10 @@ from core.sheets.factory import build_sheet_repository
 
 def aer_dashboard(project_id: str) -> dict[str, Any]:
     """Construye getDashboardAERTYMProyecto sin transporte RPC."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        return aer.execute("getDashboardAERTYMProyecto", (project_id,))
 
     def load() -> dict[str, Any]:
         store = aer.build_store()
@@ -80,7 +85,22 @@ class ProjectExecutiveView(ProjectRead):
 
     def load(self, project_id: str) -> dict[str, Any]:
         """Invoca el servicio ejecutivo existente con el ID exacto."""
-        return get_executive_dashboard(project_id)
+        result = get_executive_dashboard(project_id)
+        project = result.get("proyecto")
+        if project is not None:
+            summary = summary_project_row(project_id)
+            if summary is not None:
+                project["servicio"] = summary.get("Servicio") or ""
+        from apps.access.checks import resolve
+        from apps.portal.services.project_original_plan import (
+            read_original_plan,
+        )
+
+        return {
+            **result,
+            "planOriginal": read_original_plan(project_id),
+            "canEditOriginalPlan": resolve(self.request).can("edit_operations"),
+        }
 
 
 class ProjectRaidRegistryView(ProjectRead):
@@ -105,6 +125,12 @@ def aer_records_dashboard(
     project_id: str, start: object, end: object
 ) -> dict[str, Any]:
     """Mismo servicio y proveedor de getRegistrosClockifyAERRango."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        return aer.execute(
+            "getRegistrosClockifyAERRango", (project_id, start, end)
+        )
 
     def load() -> dict[str, Any]:
         store = aer.build_store()
@@ -129,6 +155,12 @@ class ProjectAerRecordsView(ProjectRead):
 
 def tasks_dashboard(project_id: str) -> dict[str, Any]:
     """Mismo resumen de tasks, tags y rango de Clockify del RPC anterior."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.project_clockify_results import read
+
+        return read("tasks", project_id)
     return run_safely(
         lambda: project_rpc.tasks_summary(build_sheet_repository(), project_id)
     )
@@ -136,6 +168,12 @@ def tasks_dashboard(project_id: str) -> dict[str, Any]:
 
 def clockify_range(project_id: str) -> dict[str, Any]:
     """Mismo rango Discovery→Deployment del transporte RPC anterior."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.project_clockify_results import read
+
+        return read("range", project_id)
     return run_safely(
         lambda: project_rpc.project_range(build_sheet_repository(), project_id)
     )
@@ -149,8 +187,42 @@ class ProjectClockifyRangeView(ProjectRead):
         return clockify_range(project_id)
 
 
+class ProjectConsumedCostView(ProjectRead):
+    """Project labor cost with project and financial permissions."""
+
+    permission_classes = [
+        *ProjectRead.permission_classes,
+        capability_permission("view_costs"),
+    ]
+
+    def load(self, project_id: str) -> dict[str, Any]:
+        """Read local project cost without downloading or publishing sources."""
+        from apps.portal.services.project_clockify_results import read
+
+        result = read("cost", project_id)
+        return {
+            key: value for key, value in result.items() if key != "breakdown"
+        }
+
+
+class ProjectConsumedCostDetailView(ProjectConsumedCostView):
+    """Entry-level cost evidence under the same financial permissions."""
+
+    def load(self, project_id: str) -> dict[str, Any]:
+        """Read the same prepared cost; never download provider records."""
+        from apps.portal.services.project_clockify_results import read
+
+        return read("cost", project_id)
+
+
 def stages_dashboard(project_id: str) -> dict[str, Any]:
     """Mismas fases históricas y suspensiones del proyecto."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.project_clockify_results import read
+
+        return read("stages", project_id)
     return run_safely(
         lambda: project_rpc.project_stages(build_sheet_repository(), project_id)
     )
@@ -158,6 +230,10 @@ def stages_dashboard(project_id: str) -> dict[str, Any]:
 
 def resources_dashboard(project_id: str) -> dict[str, Any]:
     """Misma lectura de asignaciones y estados por proyecto."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet("ixsRecursosLeer", (project_id,))
     return run_safely(lambda: read_resources(build_store_sheets(), project_id))
 
 
@@ -179,6 +255,12 @@ class ProjectTasksView(ProjectRead):
 
 def records_dashboard(project_id: str) -> dict[str, Any]:
     """Mismos registros detallados, rango y etiquetas del RPC de Clockify."""
+    from apps.portal.services import operational_results
+
+    if operational_results.enabled():
+        from apps.portal.services.project_clockify_results import read
+
+        return read("entries", project_id)
     return run_safely(
         lambda: project_rpc.project_entries(
             build_sheet_repository(), project_id
@@ -212,6 +294,10 @@ class ProjectResourcesView(ProjectRead):
 
 def planning_dashboard(project_id: str) -> dict[str, Any]:
     """Mismas vacaciones y compromisos de ixsPlanLeer."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet("ixsPlanLeer", (project_id,))
     return run_safely(lambda: read_plan(build_store_sheets(), project_id))
 
 
@@ -245,6 +331,10 @@ def save_plan_dashboard(
     plan_type: str, payload: dict[str, Any]
 ) -> dict[str, Any]:
     """Conserva el servicio y las validaciones de ixsPlanGuardar."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet("ixsPlanGuardar", (plan_type, payload))
     return run_safely(
         lambda: save_plan(build_store_sheets(), plan_type, payload)
     )
@@ -254,6 +344,12 @@ def delete_plan_dashboard(
     plan_type: str, project_id: str, uid: object
 ) -> dict[str, Any]:
     """Conserva el borrado por tipo, proyecto y UID de ixsPlanEliminar."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet(
+            "ixsPlanEliminar", (plan_type, project_id, uid)
+        )
     return run_safely(
         lambda: delete_plan(build_store_sheets(), plan_type, project_id, uid)
     )
@@ -302,6 +398,10 @@ class ProjectPlanningDeleteView(ProjectPlanningWriteView):
 
 def save_resource_dashboard(payload: dict[str, Any]) -> dict[str, Any]:
     """Mismo guardado y validaciones de ixsRecursosGuardar."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet("ixsRecursosGuardar", (payload,))
     return run_safely(lambda: save_resource(build_store_sheets(), payload))
 
 
@@ -543,6 +643,10 @@ class RaidCreateView(ProjectMilestoneWriteView):
 
 def communications_dashboard() -> dict[str, Any]:
     """Mismos comunicados de beeComListar (son del portafolio)."""
+    from apps.portal.services.operational_results import enabled
+
+    if enabled():
+        return ixs_rpc.execute_sheet("beeComListar", ())
     return run_safely(lambda: bee_com.list_communications(build_store_sheets()))
 
 
@@ -561,6 +665,10 @@ class ProjectCommunicationSaveView(ProjectMilestoneWriteView):
         self, project_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
         """Mismo guardado y validaciones de beeComGuardar."""
+        from apps.portal.services.operational_results import enabled
+
+        if enabled():
+            return ixs_rpc.execute_sheet("beeComGuardar", (payload,))
         return run_safely(
             lambda: bee_com.save_communication(build_store_sheets(), payload)
         )

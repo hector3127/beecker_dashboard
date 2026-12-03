@@ -1,6 +1,6 @@
 """Filtros de numeros ejecutivos para las plantillas del portal."""
 
-from decimal import ROUND_DOWN, Decimal, InvalidOperation
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django import template
@@ -10,29 +10,16 @@ register = template.Library()
 
 @register.filter
 def money_k(value: Any) -> Any:
-    """Formatea dinero con K, M o B, truncando sin redondear."""
+    """Dinero en miles enteros; conserva el importe original para cálculos."""
     if value is None or value == "":
         return "Pendiente"
     try:
         amount = Decimal(str(value))
         if not amount.is_finite():
             return "Pendiente"
-        magnitude = abs(amount)
-        unit, suffix = (
-            (Decimal("1000000000"), "B")
-            if magnitude >= 1000000000
-            else (Decimal("1000000"), "M")
-            if magnitude >= 1000000
-            else (Decimal("1000"), "K")
-            if magnitude >= 1000
-            else (Decimal("1"), "")
-        )
-        precision = Decimal("0.01") if unit >= 1000000 else Decimal("1")
-        amount = (amount / unit).quantize(precision, rounding=ROUND_DOWN)
-        formatted = format(amount, ",f")
-        if "." in formatted:
-            formatted = formatted.rstrip("0").rstrip(".")
-        return formatted + suffix
+        unit = Decimal("1000") if abs(amount) >= 1000 else Decimal("1")
+        amount = (amount / unit).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        return format(amount, ",.0f") + (" k" if unit == 1000 else "")
     except (InvalidOperation, ValueError, TypeError):
         return "Pendiente"
 

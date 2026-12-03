@@ -19,4 +19,18 @@
 - [Cómo se llena la base](llenado-de-la-base.md), [manual de la base](manual-base-de-datos.md), [fuentes persistentes](fuentes-persistentes.md), [histórico de Azure](historico-azure.md), [ejecución programada](ejecucion-programada.md).
 - [Manual de usuario](manual-usuario.md).
 
+## Cambios recientes y pendientes
+
+- [Revisión con Finanzas](revision-finanzas-20261201.md), [pendientes para
+  Florencia](pendientes-datarevenue-2026-11-27.md) y [seguimiento de excepciones
+  financieras](seguimiento-excepciones-financieras-20261130.md).
+- [Capturas y registros en la base](capturas-base-datos-20261201.md),
+  [IA con Gemini](ia-gemini-20261130.md) y [sincronización
+  nocturna](sincronizacion-nocturna-20261201.md).
+- [Diagnóstico del conteo ROC](diagnostico-roc-conteo-20261202.md).
+
+Los documentos de reglas, conciliaciones y traspaso se conservan para poder
+rastrear las decisiones. `outputs/` contiene evidencia local y entregables
+de revisión: no se versiona y no es una fuente de datos de la aplicación.
+
 El historial de migración, auditorías e integraciones anteriores vive en Git.

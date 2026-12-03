@@ -42,10 +42,10 @@ export function renderAiPanels(capacity, changed, openResources) {
               {},
               ...[
                 r.nombre,
-                r.consumidas.toFixed(2) + " h",
-                r.estimadas ? r.estimadas.toFixed(2) + " h" : "—",
+                r.consumidas.toFixed(0) + " h",
+                r.estimadas ? r.estimadas.toFixed(0) + " h" : "—",
                 r.estimadas
-                  ? (r.estimadas - r.consumidas).toFixed(2) + " h"
+                  ? (r.estimadas - r.consumidas).toFixed(0) + " h"
                   : "—",
                 r.estimadas
                   ? r.consumidas > r.estimadas
@@ -65,7 +65,7 @@ export function renderAiPanels(capacity, changed, openResources) {
   resources.append(
     el("button", {
       class: "ixai-btn",
-      text: "Ver recursos",
+      text: "Ver esfuerzo",
       onclick: openResources,
     }),
   );
@@ -83,7 +83,7 @@ export function renderAiPanels(capacity, changed, openResources) {
           el("br"),
           el("strong", {
             text:
-              (changed.horas >= 0 ? "+" : "") + changed.horas.toFixed(2) + " h",
+              (changed.horas >= 0 ? "+" : "") + changed.horas.toFixed(0) + " h",
           }),
         ),
         el(

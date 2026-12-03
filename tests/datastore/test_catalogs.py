@@ -191,3 +191,42 @@ def test_a_sheet_whose_column_moved_is_skipped_with_a_warning():
     assert any("DataRevenue" in w and "«Cliente»" in w for w in result.warnings)
     # No se leyo la columna equivocada: el ID de esa hoja si se ignora.
     assert not Project.objects.filter(internal_id="TBD").exists()
+
+
+def test_clients_sheet_adds_names_without_projects_or_duplicate_clients():
+    sheets = sample_sheets()
+    sheets["Clientes"] = [
+        ["Cliente"],
+        ["Cliente nuevo"],
+        ["Grupo Posadas"],
+        ["grupo  posadás"],
+        [""],
+        ["(No value)"],
+    ]
+    catalogs.build_catalogs(sheets)
+    original = dict(Client.objects.values_list("key", "pk"))
+    project_clients = dict(
+        Project.objects.values_list("internal_id", "client_id")
+    )
+    catalogs.build_catalogs(sheets)
+    assert dict(Client.objects.values_list("key", "pk")) == original
+    assert (
+        dict(Project.objects.values_list("internal_id", "client_id"))
+        == project_clients
+    )
+    assert Client.objects.filter(key="grupo posadas").count() == 1
+    assert Client.objects.filter(key="cliente nuevo").exists()
+    assert not Project.objects.filter(client__key="cliente nuevo").exists()
+
+
+def test_manual_client_links_survive_the_new_clients_source():
+    sheets = sample_sheets()
+    sheets["Clientes"] = [["Cliente"], ["GNP"]]
+    catalogs.build_catalogs(sheets)
+    target = Client.objects.get(key="grupo posadas")
+    alias = ClientAlias.objects.get(key="gnp")
+    alias.client, alias.manual = target, True
+    alias.save()
+    catalogs.build_catalogs(sheets)
+    assert ClientAlias.objects.get(key="gnp").client_id == target.pk
+    assert Project.objects.get(internal_id="GPO.007").client_id == target.pk
