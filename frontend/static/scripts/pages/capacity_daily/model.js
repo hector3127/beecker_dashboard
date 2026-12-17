@@ -1,6 +1,6 @@
 // @ts-check
 // Capacidad instalada del equipo: calculos y filtros sin DOM.
-// Fuente: Bandas/rol + Clockify del mes (ver apps/capacidad/services/team_capacity.py).
+// Fuente: plantilla del periodo + Clockify del mes (ver apps/capacidad/services/team_capacity.py).
 import { matchesColumn } from '../eva3/column_menu_model.js';
 
 export const MATRIX_COLUMNS = [

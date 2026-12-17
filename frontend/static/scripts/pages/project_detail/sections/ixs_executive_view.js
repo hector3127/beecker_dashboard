@@ -316,6 +316,23 @@ export function balanceBadge(value) {
     num(balance, 2),
   );
 }
+export function personnelRole(row) {
+  const knownRole = row.posicion && !/sin asignacion en recursos/i.test(row.posicion);
+  const role = knownRole ? formatRole(row.posicion) : "Rol pendiente";
+  const reference = row.planilla;
+  if (!reference) return role;
+  const valid = !reference.reason;
+  const date = reference.date ? dateText(reference.date) : "";
+  const period = reference.kind === "current" ? "Referencia actual" : "Referencia histórica";
+  const pending = reference.reason === "source_changed" ? "Fuentes actualizándose; vuelve a consultar" : reference.reason?.includes("identity") ? "Vínculo pendiente" : "Vigencia pendiente";
+  const origin = [reference.source_sheet, reference.source_row ? `Fila ${reference.source_row}` : "", reference.revision ? `Revisión ${reference.revision}` : ""].filter(Boolean).join(" · ");
+  return div("ixs-workforce-reference",
+    h("span", "ixs-workforce-role", role),
+    h("span", "ixs-workforce-job", valid && reference.job ? reference.job : "Puesto pendiente"),
+    h("span", "ixs-workforce-band", valid && reference.band ? `Banda ${reference.band}` : "Banda pendiente"),
+    el("small", {class:"ixs-workforce-source",title:origin}, `Planilla Máster${date ? ` · ${period} al ${date}` : ` · ${pending}`}${reference.update_pending ? " · Actualización pendiente" : ""}`));
+}
+
 export function resourceTable(data) {
   const rows = data.filasRecursosCompleto || [],
     tot = data.totalesRecursos || {};
@@ -330,7 +347,7 @@ export function resourceTable(data) {
     h(
       "tr",
       "",
-      td(formatRole(x.posicion)),
+      td(personnelRole(x)),
       el(
         "td",
         x.activo === false
@@ -367,7 +384,7 @@ export function resourceTable(data) {
           [
             "Rol",
             "Recurso",
-            "Banda",
+            "Banda de costo",
             "Costing rate",
             "Estimadas",
             "Reales",
@@ -570,7 +587,7 @@ function consumedCostCard(result = null, openDetail = null) {
     el("button", {type:"button", class:"project-cost-value", "aria-label":"Ver desglose del costo consumido",
       onclick:event=>openDetail(event.currentTarget)}, value));
   const explanation = [
-    "Horas registradas del bloque seleccionado × tarifa usada en Finanzas: CrossMargen mensual o banda histórica de Bandas/rol y Master rates.",
+    "Horas registradas del bloque seleccionado × tarifa usada en Finanzas: CrossMargen mensual o banda del periodo y Master rates. Planilla Máster en los periodos migrados; fuente histórica en los anteriores.",
     "Incluye horas facturables y no facturables, una vez por registro.",
     "Las no facturables usan la misma tarifa de costo de la persona y del mes; no equivalen a costo cero.",
     result == null ? "Consultando costo…" : !available ? "Costo pendiente." : "",

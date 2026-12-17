@@ -1,4 +1,4 @@
-"""Descarga explícita anual del grupo ROC."""
+"""Sincronización ROC incremental con publicación anual atómica."""
 
 from datetime import date
 
@@ -10,13 +10,23 @@ from apps.portal.services.roc_clockify import sync_roc
 
 
 class Command(BaseCommand):
-    """Carga anual explícita y transaccional."""
+    """Verifica meses y conserva una descarga completa explícita."""
 
-    help = "Guarda Base Clockify ROC desde enero de 2026 hasta el corte."
+    help = "Actualiza ROC desde enero de 2026; reutiliza meses verificados."
+
+    def report(self, message):
+        """Flush progress while provider calls are still running."""
+        self.stdout.write(message)
+        self.stdout.flush()
 
     def add_arguments(self, parser):
         """Fecha máxima de los registros."""
         parser.add_argument("--hasta", default=timezone.localdate().isoformat())
+        parser.add_argument(
+            "--completa",
+            action="store_true",
+            help="Descarga anual completa sin reutilizar meses verificados.",
+        )
         parser.add_argument(
             "--sin-preparar",
             action="store_true",
@@ -33,7 +43,8 @@ class Command(BaseCommand):
                 settings.CLOCKIFY_API_KEY,
                 settings.CLOCKIFY_WORKSPACE_ID,
                 end,
-                self.stdout.write,
+                self.report,
+                incremental=not options["completa"],
             )
         except ValueError as error:
             raise CommandError(str(error)) from error

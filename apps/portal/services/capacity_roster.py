@@ -25,6 +25,10 @@ from core.utils.text import get_flexible_value
 
 def operations_roster(month: str, reader=None) -> list[dict[str, Any]]:
     """Solo roles operativos vigentes en la banda del mes, con o sin horas."""
+    from apps.portal.services.workforce_capacity import enabled, population
+
+    if enabled(month):
+        return population(month)
     if reader is None:
         from apps.portal.services import operational_results
 
@@ -145,7 +149,9 @@ def roster_match(
     fallback = [
         p
         for p in people
-        if not p["clockify_id"] and norm(p["name"]) == norm(user_name)
+        if not p.get("identity_pending")
+        and not p["clockify_id"]
+        and norm(p["name"]) == norm(user_name)
     ]
     return fallback[0] if len(fallback) == 1 else None
 

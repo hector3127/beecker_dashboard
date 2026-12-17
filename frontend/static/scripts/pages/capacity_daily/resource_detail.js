@@ -25,6 +25,6 @@ export function renderResourceDetail(data, name, close) {
         el('strong', {text: fmt(model.person?.total ?? rows.reduce((sum, row) => sum + Number(row.total || 0), 0)) + ' h'})),
       el('div',{},el('span',{text:'Facturables'}),el('strong',{text:fmt(model.person?.facturables ?? 0)+' h'})),
       el('div',{},el('span',{text:'No facturables'}),el('strong',{text:fmt(model.person?.noFacturables ?? 0)+' h'}))),
-    el('p', { class: 'ci-muted', text: `ID Clockify: ${model.person?.clockifyId || 'Sin ID en Bandas/rol'} · Rol: ${formatRole(model.person?.rol)} · Banda: ${model.person?.banda || '—'}` }),
+    el('p', { class: 'ci-muted', text: `ID Clockify: ${model.person?.clockifyId || 'Sin ID vinculado'} · Rol: ${formatRole(model.person?.rol)} · Banda: ${model.person?.banda || '—'}` }),
     el('div', { class: 'ci-matrix', role: 'region', tabindex: '0', 'aria-label': 'Horas diarias por proyecto' }, table));
 }

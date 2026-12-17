@@ -21,7 +21,7 @@ const valid = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
  * @param {{labels: string[], series: {name: string, values: (number | null)[]}[], highlight?: string[]}} data
- * @returns {HTMLElement[]} Herramientas, grafica, leyenda y nota; ya con su comportamiento.
+ * @returns {HTMLElement[]} Herramientas, grafica y leyenda con su comportamiento.
  */
 export function renderChart(data) {
   const chart = svg("svg", {
@@ -207,9 +207,5 @@ export function renderChart(data) {
     el("div", { class: "kpi-chart-tools" }, scale, toggle),
     chart,
     legend,
-    el("p", {
-      class: "note",
-      text: "Selecciona un DM para ver su tendencia; pulsa otra vez para comparar todos. Los puntos son valores mensuales reales; las curvas suavizan el trazado. Los meses sin dato quedan separados.",
-    }),
   ];
 }

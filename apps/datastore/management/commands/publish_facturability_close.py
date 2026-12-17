@@ -34,7 +34,47 @@ from apps.portal.services.facturability_closes import (
 )
 from apps.portal.services.facturability_loader import read_gse_month
 from apps.portal.services.roster import apply_roster
+from apps.profitability.models import SourceSnapshot
 from core.sheets.factory import build_sheet_repository
+
+
+def workforce_source(month):
+    """New months require valid HR evidence; old months retain their source."""
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    if not enabled(month):
+        return None
+    identity = signature()
+    source = SourceSnapshot.objects.filter(pk=identity["source"]).first()
+    if source is None or not source.rows or source.error:
+        raise CommandError("Falta una importación válida de Planilla Máster.")
+    return identity
+
+
+def sync_identity(sync):
+    """Fence a calculation against another Clockify synchronization."""
+    return (
+        sync.pk,
+        sync.synced_at,
+        sync.run_id,
+        sync.entries_count,
+        sync.total_seconds,
+    )
+
+
+def validate_workforce(raw, identity):
+    """A partial or mismatched HR reference must never become a close."""
+    reference = raw.get("workforce")
+    if (
+        not isinstance(reference, dict)
+        or reference.get("name") != "Planilla Máster"
+        or reference.get("partial", True)
+        or reference.get("pending")
+        or any(reference.get(k) != v for k, v in identity.items())
+    ):
+        raise CommandError(
+            "Planilla Máster incompleta o cambió durante la lectura."
+        )
 
 
 def employee_detail(month, gse, metric):
@@ -93,6 +133,11 @@ class Command(BaseCommand):
         parser.add_argument("--fuentes-completas", action="store_true")
         parser.add_argument("--revision", metavar="MOTIVO")
         parser.add_argument("--csv", type=Path)
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Valida y calcula sin publicar; permite exportar CSV.",
+        )
 
     def handle(self, *args, **options):
         """Publica las métricas del mes terminado."""
@@ -121,16 +166,46 @@ class Command(BaseCommand):
             raise CommandError(
                 "Clockify requiere una sincronización completa tras el cierre."
             )
-        if not SheetSnapshot.objects.filter(
-            name="Bandas/rol", row_count__gt=0
-        ).exists():
-            raise CommandError("Falta la copia de Bandas/rol.")
-        sheet = read_roster_sheet(build_sheet_repository(), "Falta Bandas/rol.")
-        if find_band_column(sheet.headers, first.month, str(first.year)) < 0:
-            raise CommandError("Bandas/rol no tiene el mes solicitado.")
+        clockify_identity = sync_identity(sync)
+        hr = workforce_source(month)
+        if hr is None:
+            if not SheetSnapshot.objects.filter(
+                name="Bandas/rol", row_count__gt=0
+            ).exists():
+                raise CommandError("Falta la copia de Bandas/rol.")
+            sheet = read_roster_sheet(
+                build_sheet_repository(), "Falta Bandas/rol."
+            )
+            if (
+                find_band_column(sheet.headers, first.month, str(first.year))
+                < 0
+            ):
+                raise CommandError("Bandas/rol no tiene el mes solicitado.")
+        else:
+            from calendar import monthrange
+
+            from apps.portal.services.capacity_cutoff import cutoff_for
+
+            last = first.replace(day=monthrange(first.year, first.month)[1])
+            cutoff = cutoff_for(month)
+            if cutoff and timezone.localtime(cutoff).date() < last:
+                raise CommandError(
+                    "El corte de Clockify no cubre el mes completo."
+                )
         raw = read_gse_month(month, from_store=True)
         if not raw.get("ok") or not raw.get("plantilla"):
-            raise CommandError(f"GSE incompleto para {month}.")
+            reason = (
+                " " + raw["error"]
+                if hr is not None and raw.get("error")
+                else ""
+            )
+            raise CommandError(f"GSE incompleto para {month}.{reason}")
+        if hr is not None:
+            if raw.get("mes") != month:
+                raise CommandError(
+                    "La fuente de Planilla corresponde a otro mes."
+                )
+            validate_workforce(raw, hr)
         gse = apply_roster(raw, raw["plantilla"])
         scope = (OPERATIONAL_KEYS, None)
         general = build_month_facturability(month, gse, scope=scope)
@@ -139,7 +214,11 @@ class Command(BaseCommand):
             specialties += (specialty_zero_lab(),)
         if not general.capacity or not specialties:
             raise CommandError(f"El cierre {month} carece de capacidad.")
-        source = "Clockify + GSE / Bandas/rol"
+        source = (
+            f"Clockify + Planilla Máster · revisión {hr['revision']}"
+            if hr is not None
+            else "Clockify + GSE / Bandas/rol"
+        )
         revision = options["revision"]
         if revision:
             source += f" · {revision}"
@@ -158,14 +237,38 @@ class Command(BaseCommand):
                         "El cierre cambió. Confirma con --revision."
                     )
         with transaction.atomic():
+            locked = (
+                ClockifyMonthSync.objects.select_for_update()
+                .filter(pk=sync.pk, run__status="ok")
+                .first()
+            )
+            if locked is None or sync_identity(locked) != clockify_identity:
+                raise CommandError(
+                    "Clockify cambió durante el cálculo; reintenta."
+                )
+            if hr is not None:
+                from apps.portal.services.workforce_capacity import signature
+
+                locked_hr = (
+                    SourceSnapshot.objects.select_for_update()
+                    .filter(pk=hr["source"])
+                    .first()
+                )
+                if locked_hr is None or not locked_hr.rows or signature() != hr:
+                    raise CommandError(
+                        "Planilla Máster cambió durante el cálculo; reintenta."
+                    )
             for view, values in (
                 (GENERAL, general_values),
                 (SPECIALTY, [asdict(row) for row in specialties]),
             ):
-                changed = publish(
-                    month, view, values, source, revision=bool(revision)
-                )
-                status = "publicado" if changed else "se conservó"
+                if options["dry_run"]:
+                    status = "simulación, sin publicar"
+                else:
+                    changed = publish(
+                        month, view, values, source, revision=bool(revision)
+                    )
+                    status = "publicado" if changed else "se conservó"
                 self.stdout.write(f"{month} {view}: {status}")
         if path := options["csv"]:
             with path.open("w", encoding="utf-8-sig", newline="") as file:

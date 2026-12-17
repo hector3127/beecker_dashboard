@@ -1,5 +1,529 @@
 # Plan de integración de Dashboard Management en Genesis
 
+### 16/12/2026 — Validación del lote para push a codex/hector
+
+- Héctor solicita el push de los cambios acumulados. Se revisan y seleccionan
+  por nombre 216 archivos de código, pruebas, migraciones, configuración de
+  ejemplo y documentación. Quedan fuera .claude/launch.json, _t.py, fuentes
+  privadas, SQLite, credenciales y outputs. No hay firmas de credenciales en
+  el contenido seleccionado ni archivos protegidos en los commits salientes.
+- Pasan 434 pruebas backend de archivos seleccionados y 17 del modelo
+  frontend; Ruff sobre todo el Python del lote pasa y makemigrations --check
+  --dry-run no detecta migraciones faltantes.
+- El barrido amplio de E2E llegó a 102 aprobadas y tres expectativas antiguas
+  de presentación fallidas. Se ajustan únicamente los textos esperados de
+  porcentajes enteros y los selectores del glosario vigente; la repetición de
+  los dos archivos afectados pasa completa: 37 pruebas. La vista nueva de
+  Rentabilidad ya tiene su corrida dirigida de nueve E2E aprobadas. Estas
+  corridas tienen alcances distintos: no constituyen una suite completa verde.
+- El barrido general backend detecta contratos congelados de Costos/EVA1 que
+  también fallan en el commit previo 068f081; no se regeneran sus JSON. Tres
+  fallos frontend de IXS/lector de rutas también se reproducen en ese commit.
+  Ruff global presenta avisos en archivos ajenos al lote. Se conserva esta
+  limitación explícita; no se cambian cálculos para hacer pasar contratos.
+- La comprobación del commit previo se hizo en una copia temporal de git
+  archive, eliminada después; sólo quedan logs en outputs/push-review-20261216.
+  El destino autorizado es la rama personal del dashboard, sin merge a main,
+  cambios en Genesis, despliegue UAT/producción ni modificaciones a cierres.
+
+### 16/12/2026 — Proyectos desde 2026 en Rentabilidad
+
+- Héctor autoriza avanzar la navegación de cuentas/proyectos sin esperar la
+  confirmación de los IDs de SOW. Se añade un catálogo de consulta propio del
+  módulo, de sólo lectura: ingresos fechados de DataRevenue, horas Clockify,
+  vigencias MPB/Azure y fechas del concentrado operativo desde 01/01/2026.
+  Incluye proyectos iniciados antes que tienen actividad posterior y proyectos
+  futuros documentados. No hereda evidencia de un padre a S#/CR# ni crea un
+  proyecto a partir de una celda con varios IDs.
+- Las cuentas con evidencia aparecen en el portafolio; los proyectos de cada
+  cuenta incorporan búsqueda y el selector Con actividad desde 2026 / Por
+  confirmar fechas. No se descarta silenciosamente una fecha desconocida.
+  Proyectos sin cifras publicadas muestran Pendiente y permiten abrir su vista.
+- Conserva importes y fórmulas financieros del periodo seleccionado, vínculos
+  explícitos de alias y cuentas regionales. Prioriza la propiedad por ID exacto
+  ya existente en DataRevenue; no decide cuentas por similitud de nombres. La
+  actividad Clockify con propietario ambiguo no acredita una cuenta particular.
+  La API propia rechaza periodos anteriores a 2026. Otros endpoints/pantallas
+  no cambian. No se importó ni vinculó automáticamente el Excel de SOW.
+- Se versionan los módulos JS de esta vista. Se mantiene el diseño aprobado,
+  sin subtítulos nuevos, scripts/estilos inline ni cambios de CSP o permisos.
+- Validación: 34 pruebas backend dirigidas, siete del modelo frontend y nueve
+  E2E (escritorio y móvil, también proyecto futuro sin cifras). Ruff válido.
+  Verificación local con SQLite de sólo lectura y sin red: cierres, KPI DM,
+  observaciones ROC y fuentes idénticos. Evidencia en
+  outputs/profitability-scope-20261216/verification.json y capturas projects-*.
+  Sin publicaciones de cierres, commit, push, Genesis/UAT ni despliegue.
+
+### 16/12/2026 — Cuatro IDs confirmados y dos avisos de bandas
+
+- Héctor autoriza resolver los IDs del catálogo de Andrés Zayas Jiménez,
+  Carlos Alfonso Sánchez Triviño, Rafael Oviedo Pascuas y Carlos Jair Montiel
+  Uribe con los vínculos únicos de Planilla. Los cuatro campos estaban vacíos
+  porque el catálogo mezclaba sus cuentas antiguas de Clockify con la cuenta
+  confirmada. Se conserva cada ID original en las entradas de horas.
+- El catálogo admite el vínculo confirmado de Planilla cuando los otros IDs
+  no tienen actividad desde enero de 2026. Un ID contradictorio con actividad
+  de ese periodo, incluso sin fecha diaria pero con mes 2026+, sigue pendiente;
+  se mantienen los controles de propietarios únicos y alias manuales.
+- El aviso current_band_history_mismatch ya no compara como contradicción
+  una banda vigente con fecha posterior al último movimiento antiguo. Los
+  cambios posteriores o simultáneos contradictorios siguen avisando. Enrique
+  Yael Badillo conserva B3 desde 01/02/2025; José Bernabé Ortiz conserva B1
+  desde 01/06/2023. Sólo se retiraron sus dos avisos derivados, sin cambiar
+  bandas, fechas, movimientos, fuente original ni fecha de sincronización.
+- Aplicación local acotada: cuatro campos Person.clockify_user_id y dos
+  WorkforcePerson.issues; generación de caché renovada en la misma transacción.
+  SQLite bloqueó escrituras a las demás tablas durante la aplicación. Se
+  verificaron huellas idénticas en cierres de Facturabilidad (23), KPI DM,
+  políticas/cierres EVA y datos ROC (117 observaciones, capacidad y presupuesto).
+  Evidencia: outputs/planilla-pendientes-20261216/resolution-applied.json.
+- Validación: 69 pruebas dirigidas de catálogo, importación, auditoría y costos;
+  Ruff válido. Sin publicaciones de cierres, importaciones remotas, cambios de
+  cálculos, commit, push ni despliegue.
+
+### 16/12/2026 — Dependencias, caché y textos de personal
+
+- Héctor pide completar dependencias y aclarar la caché. La instalación sí
+  usa caché temporal en archivos (ThrottledCullFileCache, .cache) y resultados
+  financieros/operativos preparados en BD. Son mecanismos de consulta;
+  Planilla sigue siendo la fuente de personal. No se borra caché, respaldos,
+  fuentes ni resultados preparados como parte de esta limpieza.
+- sync_sheets por defecto conserva las copias existentes de Bandas/rol y
+  Banda salarial al configurar Planilla; no las vuelve a descargar, reemplazar
+  ni borrar si desaparecen del libro remoto. Si falta la copia se permite la
+  importación inicial histórica. La selección explícita de nombres conserva
+  el comportamiento anterior para revisiones deliberadas de esas fuentes.
+- Renovación GSE: años históricos conservan sus lecturas; un año mixto no
+  descarta la copia de plantilla histórica y uno completamente migrado omite
+  también control/base de horas de Sheets. Ejecutiva no invalida Bandas/rol
+  al renovar las fuentes actuales con RH configurada. La precarga warm_cache
+  de Banda salarial queda sólo en su ruta --legacy ya existente.
+- Observaciones ROC nuevas firman catálogo/servicios y Planilla, sin depender
+  de Bandas/rol. Históricos mantienen exactamente su firma anterior. El lote
+  reutiliza las firmas de dependencias por alcance (histórico/migrado), en vez
+  de consultar y serializar las mismas fuentes para cada mes. Conserva el
+  control de cambios concurrentes y los cálculos/calendario ROC.
+- Capacidad muestra la fuente recibida de la API (Planilla o fuente histórica),
+  con etiqueta neutral durante la carga. GSE, desglose, ayuda de costo y
+  diccionario usan referencias del periodo; el diccionario indica el corte
+  configurado y conserva Bandas/rol como fuente de los meses previos. Se
+  versionan los módulos JS modificados; CSP, apiGet y estructura se conservan.
+- Verificación local de sólo lectura y sin red: permanecen iguales 23 cierres,
+  117 observaciones ROC, 556,357 registros Clockify y las copias de personal.
+  Sin sincronizaciones ni publicaciones reales. Evidencia en
+  outputs/planilla-dependencias-20261216/verification.json.
+- Validación: 82 pruebas backend dirigidas; tras optimizar el lote, 32 de
+  dependencias/ROC; 10 de modelos frontend; siete pruebas focalizadas de
+  navegador. Ruff válido. Se actualizan las expectativas de fecha del
+  diccionario y se espera que termine la navegación antes del teardown E2E.
+  No se modifican fixtures numéricos, fórmulas, colores, permisos o despliegues.
+
+### 16/12/2026 — Comando de cierre de Facturabilidad con Planilla
+
+- Héctor autoriza cambiar la fuente sin modificar fórmulas ni cierres.
+  publish_facturability_close exige Planilla importada válida desde el mes
+  de transición (2026-12); omite toda lectura de Bandas/rol en esa rama.
+  Conserva read_gse_month, apply_roster, el alcance de cinco áreas, métricas
+  generales/especialidad, Lab IA, redondeos, CSV y controles anteriores.
+- Meses previos mantienen su fuente y reglas históricas. Cambiar un cierre
+  requiere --revision MOTIVO; se conserva el registro anterior. La publicación
+  de general y especialidad continúa siendo atómica e idempotente.
+- Validación RH rechaza plantilla parcial, revisión/mes distintos o ausencia
+  de evidencia. Un corte configurado anterior al último día del mes no sirve
+  para cerrar. Firmas HR/Clockify se comprueban de nuevo bajo transacción antes
+  de publicar; un cambio concurrente no produce cierres mezclados.
+- Nuevo --dry-run calcula/valida sin llamar al publicador; puede exportar CSV.
+  Mantiene --fuentes-completas y el requisito de mes terminado, incluso en
+  simulación. No activa cierres automáticos ni tareas Windows/Genesis.
+- La lectura RH conserva su protección histórica: si la última importación
+  pertenece a otro mes y no acredita el periodo anterior, el comando bloquea
+  el cierre hasta conciliar esa evidencia. No usa la plantilla actual para
+  reconstruir silenciosamente el mes pasado ni recurre a Bandas/rol.
+- Verificación real con DB de sólo lectura y repositorios locales: los 23
+  cierres existentes permanecen idénticos. Noviembre se simuló sin publicar;
+  diciembre se rechazó por mes abierto. Cero publicaciones reales. Evidencia
+  en outputs/planilla-cierre-facturabilidad-20261216/verification.json.
+- 53 pruebas dirigidas de cierre/histórico/auditoría/capacidad pasan; Ruff
+  válido. El barrido ampliado detecta una expectativa importada anterior que
+  aún incluye ROC en el alcance general; no se cambia ese fixture ni el
+  alcance vigente para hacerlo pasar. Sin commit, push o despliegue.
+
+### 16/12/2026 — Actualizador de IDs sin escrituras en Bandas/rol
+
+- Héctor autoriza migrar el actualizador. gseObtenerIDsClockify conserva su
+  ruta/permisos/CSRF y respuesta, pero vincula identidades al directorio local
+  de Planilla. Se elimina el escritor de columnas/celdas de Bandas/rol, también
+  en la entrada de compatibilidad write_ids. Sin RH configurada/importada
+  devuelve error; no vuelve al escritor anterior. Planilla permanece de lectura.
+- La búsqueda conserva la lista completa/paginada de usuarios Clockify y el
+  límite de tiempo. Un 403 usa sólo identidades de horas locales del mes;
+  el RPC ya no crea repositorio de Sheets, contexto GSE ni BaseWriter.
+  No descarga ni guarda horas como efecto lateral de buscar IDs.
+- Guarda evidencia persistente en SourceSnapshot independiente, acotada al
+  libro de RH. Los nombres completos/alias establecidos aportan candidatos;
+  IDs compartidos o contradictorios quedan ambiguos y no sustituyen vínculos
+  válidos por otro ID. Se conservan candidatos previos para que una nueva
+  importación RH no olvide conflictos. No se utiliza coincidencia aproximada.
+- Las vinculaciones cambian la revisión/firma RH sólo cuando hay diferencias.
+  Se conserva la fecha de lectura y las filas originales de Planilla, periodos
+  laborales, bandas, tarifas y horas. Cambios concurrentes de RH rechazan la
+  búsqueda antes de guardar. La interfaz identifica ahora vínculos de Planilla.
+- Prueba real sin red: 158 matched/54 unmatched antes y después; cero IDs
+  nuevos en los datos locales, revisión RH 1 conservada. Verificados originales
+  de RH, empleos, Clockify, Bandas/rol y Master rates sin cambios. Evidencia en
+  outputs/planilla-ids-20261216/verification.json. No necesita migración de BD.
+- 270 pruebas backend de GSE/Rentabilidad/catálogo/API pasan; una prueba de
+  navegador del botón de IDs pasa; Ruff válido. Las pruebas del escritor
+  retirado verifican ahora que las hojas no cambien; sus JSON históricos
+  no se regeneran. Sin despliegue, commit, push o tareas automáticas nuevas.
+
+### 16/12/2026 — Vista antigua de asignaciones con Planilla Máster
+
+- Héctor autoriza sustituir Bandas/rol conservando cálculos. Desde el mes de
+  transición, load_capacity_base usa personal, puestos, áreas, bandas y empleo
+  de Planilla importada. Recursos sigue aportando asignaciones, conceptos,
+  tipo de recurso y horas; se reutilizan el motor, reglas y CSV actuales.
+- Mantiene el alcance completo de personal de esta vista, sin limitarlo a
+  las cinco áreas del reporte diario. La capacidad sigue siendo personas
+  visibles × días hábiles × jornada, sin introducir prorrateos ni adoptar el
+  calendario especial ROC. Meses anteriores conservan la ruta original.
+- Cruce por nombre completo único o alias establecido hacia un ID RH único;
+  no hace coincidencias aproximadas. Personas sin empleo en el mes se excluyen
+  cuando existe evidencia. Referencias ambiguas/desconocidas conservan las
+  asignaciones y sus horas, con banda NA y aviso explícito. Datos faltantes de
+  RH no se sustituyen con Bandas/rol. Sin importación válida devuelve error.
+- El caché mensual incluye revisión de Planilla. Cambios concurrentes rechazan
+  la consulta; firma/fecha/procedencia y pendientes acompañan la respuesta.
+- Cotejo real sin red y con DB de sólo lectura: 67 personas de referencia
+  antiguas frente a 63 de Planilla; 56 asignaciones compartidas conservan
+  todos sus campos salvo banda/rol/tecnología. Una asignación sale por vigencia;
+  ninguna nueva. Filas totales: 107 → 104, contando las no asignadas.
+- Calendario conservado en 22 días × 8 h. La fórmula original cuenta 65
+  nombres visibles (incluye dos asignaciones sin vigencia confirmada), 11,440 h
+  base. Hay 14 referencias de empleo pendientes en el directorio; no se
+  presentan como población confirmada. Caché local de diciembre actualizado.
+- 175 pruebas backend dirigidas pasan, incluida la paridad original de
+  Capacidad y sus reglas; Ruff válido. Evidencia reproducible en
+  outputs/planilla-asignaciones-20261216/. Sin modificaciones en horas,
+  asignaciones de origen, calendario ROC, tarifas, cierres o despliegues.
+- La prueba de navegador test_capacidad.py no alcanza el lector modificado:
+  su URL abre Capacidad diaria y falla en el catálogo GSE porque el Reader
+  del fixture no implementa list_sheet_names. Se conserva el fallo visible;
+  no se altera el fixture ni el reporte diario para ocultarlo.
+
+### 15/12/2026 — Bandas de costos y márgenes desde Planilla Máster
+
+- Héctor autoriza sustituir la fuente de bandas, conservando tarifas y
+  cálculos. Desde PLANILLA_CAPACITY_FROM_MONTH (2026-12), CostContext y el
+  costo consumido por proyecto usan la identidad Clockify y banda fechada de
+  Planilla. Meses anteriores mantienen Bandas/rol. No se editan los cierres.
+- Se conserva CrossMargen mensual con su prioridad y sus valores inválidos
+  pendientes, Master rates con el mismo lector y la fórmula horas × tarifa.
+  La resolución RH aporta sólo banda/evidencia; ignora las tarifas de
+  AnnualRateSchedule para no sustituir la fuente financiera vigente.
+  Banda sin tarifa positiva busca la última acreditada del mismo año y empleo.
+  Conflictos, vínculos o vigencias desconocidos no recurren a Bandas/rol.
+- El adaptador de registros Clockify usa la banda fechada desde el corte;
+  conserva la valoración anterior de Banda salarial para registros previos.
+  La tabla de tarifas por nombre conserva su contrato legado. Los lectores
+  financieros distinguen costo no disponible de cero y conservan las horas.
+  Banda/tarifa de referencia del detalle de personas usa la fuente RH actual.
+- Firmas financieras, cachés de costos y reportes Clockify incorporan revisión
+  de Planilla. Se invalidan los consumidores preparados que muestran costos.
+  Ningún worker necesita consultar RH mientras resuelve la banda.
+- Cotejo de 114,488 registros publicados, sin red y con DB de sólo lectura:
+  110,984 anteriores a diciembre conservan tarifa exacta; diciembre tiene
+  3,230 iguales y 274 diferencias atribuibles al cambio de banda/cobertura RH.
+  Se publican los costos y márgenes locales con sus faltantes visibles.
+  Hay 176 registros de diciembre (384.33 h) pendientes de identidad/vigencia,
+  agrupados en 11 casos en pendientes_diciembre.csv. No se completan con cero.
+- Resumen y pantallas operativas preparados correctamente. Se actualizaron
+  las cuentas/proyectos conocidos; NSC.001_S1 permanece sin ficha en las
+  fuentes. Las tarjetas de costo publican su cobertura parcial cuando falta
+  información. Cotejo final: los 3,504 registros de diciembre publicados
+  coinciden con las tarifas del lector nuevo, sin diferencias.
+- Evidencia en outputs/planilla-costos-margenes-20261215/. 158 pruebas backend
+  pasan, con una exclusión explícita por fallo previo; siete pruebas de
+  navegador de costos/márgenes pasan; Ruff válido. Los fallos de expectativa
+  de CrossMargen y de los contratos congelados IXS se reproducen con los
+  lectores anteriores recuperados de Git; no se alteran fixtures para ocultar
+  diferencias. Sin despliegue, commit, push ni cambios en las tarifas.
+
+### 15/12/2026 — Catálogo e Inversión por especialidad con Planilla
+
+- Continuación autorizada por Héctor: el catálogo con Planilla configurada
+  incluye su personal vigente/no vigente importado y los nombres operativos
+  y usuarios Clockify. Omite Bandas/rol y Banda salarial como fuentes de
+  personas/IDs; no modifica sus lectores financieros. Conserva alias manuales,
+  usa el nombre de RH y enlaza variantes por ID confirmado único.
+- Homónimos, varios IDs para el mismo nombre o IDs duplicados de RH quedan
+  pendientes. No se elige por orden de filas ni se conserva un ID automático
+  obsoleto. Fuente ausente/con error/sin personas aborta la publicación sin
+  vaciar el catálogo anterior. La importación RH sigue usando Clockify local
+  y alias establecidos, sin depender de Bandas/rol para nuevos vínculos.
+- Inversión toma el ID del registro Clockify original y la especialidad de
+  Planilla. Mantiene la semántica de referencia actual para el acumulado;
+  no presenta ese departamento como historial. Para personal no vigente
+  exige evidencia en su último empleo. Sin identidad/área queda Sin
+  especialidad y conserva todas las horas. Cambios concurrentes de RH
+  rechazan la consulta. El pie de fuente indica Planilla cuando se usa.
+- El acumulado preparado de horas no cambia ni depende de la revisión RH:
+  la especialidad se resuelve al consultar sobre esos mismos registros.
+  No se modifican tags, selección de proyectos, horas, costos o tarifas.
+- Cotejo local con red bloqueada: 668 registros; 608.67 h operativas y
+  621.83 h comerciales, iguales antes/después. Un registro (0.25 h) sin
+  especialidad confirmada. Catálogo local publicado con 281 personas,
+  195 IDs y cuatro advertencias de identidad; 230 clientes/807 proyectos.
+- 131 pruebas backend dirigidas de catálogo, inversión y Rentabilidad pasan;
+  11 pruebas de navegador de Inversión pasan y Ruff no reporta errores.
+  Evidencia reproducible en outputs/planilla-catalogo-inversion-20261215/.
+  Sin Genesis, despliegue, push ni cambios en cierres históricos.
+
+### 15/12/2026 — Plantilla ROC de Planilla con calendario confirmado
+
+- Héctor confirma conservar diciembre ROC en 23 días × 8 horas y sustituir
+  sólo la plantilla por Planilla Máster. Desde el mes de transición, población
+  con departamento ROC y vigencias RH; incluye personal sin horas. Residentes
+  confirmados y Comida continúan excluidos; no se usan bandas R de la hoja
+  anterior para decidir la población nueva. Identidad incompleta queda visible.
+- Resumen, detalle, CSV y consumidores de capacity_entries(month) comparten
+  la selección por ID y fechas de vigencia. Los originales no se borran ni se
+  reclasifican. Capacidad mensual = personas RH × calendario ROC, sin adoptar
+  días hábiles generales ni prorratear el calendario confirmado. La matriz
+  individual mantiene referencia de mes completo, expresada en su ayuda.
+- Las observaciones preparadas ROC incluyen firma RH. Pantallas dependientes
+  incorporan versión del nuevo consumidor; se conserva el cálculo histórico
+  anterior al mes de transición y las filas RocMonthlyCapacity originales.
+- Cotejo real sin red, DB de sólo lectura: 15 personas × 23 × 8 = 2,760 h;
+  1,360.542222 h registradas y 1,210.233333 h facturables en la importación ROC.
+  Personas y matriz concilian con resumen. Sin pendientes de plantilla en ese
+  corte. Noviembre conserva 2,688 h y 16 personas; ninguna fila de calendario
+  persistido cambió. 73 pruebas backend dirigidas pasan; Ruff válido.
+
+### 15/12/2026 — Lectores anuales por lotes y caché con Planilla
+
+- Héctor autoriza migrar lectores anuales y Capacidad ROC. El lote anual
+  clasifica registros desde el mes de transición mediante identidad Clockify,
+  vigencia y departamento de RH; los meses previos conservan la ruta anterior.
+  Sin evidencia mantiene Por confirmar, sin descartar horas por falta de rol.
+- Años enteramente posteriores al corte no requieren Bandas/rol para formar
+  la plantilla. Índice de bandas mensual combina referencias anteriores y RH
+  sin revalorar costos. Revisión concurrente de RH rechaza el lote.
+- Caché anual incorpora firma de Planilla para los años alcanzados. Las claves
+  históricas anteriores al alcance conservan su cálculo. El lector por meses
+  comparte la implementación GSE mensual ya migrada.
+- 110 pruebas GSE pasan; Ruff válido. Sin cambios en datos o cierres.
+- Capacidad ROC pendiente de aclaración solicitada a Héctor: diciembre tiene
+  calendario confirmado de 23 días × 8 h. Se preguntó si conservarlo y cambiar
+  únicamente la plantilla o adoptar días hábiles generales. No se ha modificado
+  el calendario, población ni capacidad ROC mientras falta esa respuesta.
+
+### 15/12/2026 — Consulta mensual GSE con Planilla Máster
+
+- Continuación autorizada por Héctor. GSE mensual desde el mes de transición
+  usa Clockify local e identidades/vigencias de Planilla. La consulta mensual
+  RPC evita contexto remoto: no descarga ni guarda horas en Sheets.
+- Conserva las categorías nativas y el alcance GSE (Comida y fines de semana
+  incluidos). Horas sin vínculo, sin departamento histórico o fuera de vigencia
+  quedan en Por confirmar, con pendientes explícitos. Transferencias del mes
+  separan las áreas en detalle sin duplicar horas. Selector de áreas coherente.
+- Meses anteriores conservan ruta histórica. No se retira Bandas/rol de las
+  consultas anuales por lotes/cachés legadas ni se cambia capacidad ROC.
+- Cotejo real local, red bloqueada y DB de sólo lectura: diciembre importado
+  suma 6,291.276944 h; áreas y detalle concilian con Clockify. Incluye todo el
+  mes importado salvo corte explícito: no equivale al Excel recortado al 15/12.
+  15 pendientes visibles. 139 pruebas dirigidas GSE/plantilla/Facturabilidad
+  pasan; Ruff válido. Sin despliegues, cambios financieros, cierres o cron.
+
+### 15/12/2026 — Facturabilidad directa con plantilla de Planilla
+
+- Héctor autoriza continuar la integración. El consumidor de Facturabilidad
+  desde PLANILLA_CAPACITY_FROM_MONTH usa directamente live_gse y la matriz
+  local de Capacidad. Ya no requiere el get_month legado, Bandas/rol ni crear
+  una conexión externa antes de sustituir las cinco áreas de ejecución.
+- Meses anteriores mantienen la ruta histórica. No se migra GSE independiente
+  ni el reporte ROC. Se conservan las reglas de servicios y las correcciones
+  explícitas persistidas. Identidad/vigencia/importación pendientes producen
+  un estado incompleto, sin presentar la cifra como definitiva.
+- Firma de preparación y caché de Facturabilidad versionadas para no servir
+  el bloque anterior. Preparación local de diciembre ejecutada sin red.
+- Cotejo real sin escrituras: 40 personas, 3,520 h de capacidad al corte,
+  3,136.75 h registradas y 2,499.5 h facturables. Coinciden con Capacidad.
+  65 pruebas backend dirigidas pasan; Ruff válido. Sin cambios en tarifas,
+  costos, cierres publicados, Genesis, tareas programadas, commit ni push.
+
+### 15/12/2026 — Capacidad del equipo usa Planilla Máster desde diciembre
+
+- Tras comparar las plantillas sin modificar datos, Héctor autoriza usar RH
+  como fuente de personas/vigencias/departamento/puesto/banda para Capacidad.
+  PLANILLA_CAPACITY_FROM_MONTH=2026-12 fija el inicio del consumidor; con una
+  fuente configurada, una importación ausente produce pendiente, no respaldo
+  silencioso en Bandas/rol. Meses anteriores conservan fuentes y ajustes.
+- workforce_capacity alimenta operations_roster para las cinco áreas de
+  ejecución existentes. ROC sigue separado; DM, Infrastructure, Quality
+  Control y Pre-Sales no se agregan automáticamente a capacidad de ejecución.
+  Se conserva la exclusión de capacidad confirmada de Luis Enrique García
+  Rivera, aunque su empleo esté vigente. El detalle de fuentes la explica.
+- Alta/baja/reingreso y movimientos efectivos delimitan los días elegibles.
+  El departamento de Vigente es referencia del mes observado; movimientos
+  anteriores con etiqueta general Operaciones no lo sustituyen. Sin evidencia
+  de departamento histórico o con periodos superpuestos, queda pendiente.
+  No se recalculan meses anteriores a la observación de RH sin conciliación.
+- Bandas/tarifas faltantes no eliminan capacidad. IDs ambiguos o ausentes
+  conservan la población RH, pero no asignan horas por semejanza de nombre.
+  La banda mostrada es referencia RH; los costos financieros no se migran.
+- Días elegibles compartidos por matriz, cortes y rangos; exportación de horas
+  también respeta vigencias. El consumidor GSE vivo que ya compartía Capacidad
+  conserva la misma plantilla de las cinco áreas. Los demás lectores de
+  Bandas/rol y los históricos no se retiran en este paso.
+- Revisiones RH invalidan preparaciones/cachés de capacidad y resúmenes
+  dependientes. Revisión concurrente rechaza el reporte. Fuente, fecha,
+  pendientes y exclusiones visibles en instalada; se actualiza la nota del
+  resumen de Operativa. Misma jornada/calendario/filtros de consumo anteriores.
+- Cotejo real local con red bloqueada: 38 personas conservan exactamente sus
+  horas y capacidad. Entran Alberto Pérez Díaz y Octavio Ibarra; salen Joshua
+  Nicho (baja 27/11) y Enrique Badillo (DM). 40 personas, 7,040 h de capacidad
+  mensual; al 15/12: 3,520 h, 3,136.75 h registradas y 2,499.5 h facturables.
+  Evidencia: outputs/planilla-capacidad-20261215/comparacion.json.
+- Se publican desde fuentes locales las dos lecturas de Capacidad y se
+  preparan Facturabilidad diciembre y Operativa: resultados ok, sin descargas.
+  La preparación de páginas/servicios y bases de managers también termina ok.
+  Lectura final confirma Capacidad y su resumen con la misma revisión RH,
+  más Facturabilidad de diciembre disponible.
+- Verificación dirigida final: 105 backend; 8 Node en corrida separada; Ruff
+  válido. Navegador dirigido: 5 casos (RH y layout, escritorio/móvil).
+  Corrida visual completa: 14 pasan y 1 espera 5.11% en vez del entero vigente
+  5%. Corrida backend ampliada anterior: 50 pasan y 3 fallan en
+  test_clockify_capacity: dos dobles Reader sin list_sheet_names y una
+  expectativa de consumo R/P contraria al filtro existente. No se corrigen
+  esos cálculos/expectativas en esta migración ni se declara suite completa.
+- Sin cambios en Genesis, despliegues, cron, cierres automáticos, tarifas,
+  fuentes remotas, commit ni push. Pendiente: conciliación histórica y alcance
+  ROC/otros departamentos antes de ampliar el consumidor de plantilla.
+
+### 15/12/2026 — Referencia de Planilla en AER/T&M y tabla compartida
+
+- Continuación de etapa 2 autorizada por Héctor. El dashboard AER/T&M anota
+  detalleRecursos con la misma resolución de identidad de Planilla usada en
+  IXB/RaaS/SaaS. Conserva el esquema y los importes originales; no interpreta
+  puesto de RH como rol del proyecto. Esfuerzo muestra la referencia en la
+  celda de la persona, con banda, fecha y procedencia.
+- La tabla genérica de carga por recurso conserva y presenta la referencia;
+  su columna financiera se aclara como Banda de costo. El controlador legado
+  de asignaciones, retirado de navegación, no se habilita ni se modifica.
+- project_aer incorpora revisión, fecha y error de Planilla en la identidad de
+  preparación, igual que project_base. Versionado de módulos/CSS para evitar
+  mantener la presentación anterior en caché.
+- Verificación dirigida: 102 pruebas backend; 22 Node y luego 5 del archivo
+  genérico actualizado (incluye una prueba nueva; no sumar corridas solapadas).
+  E2E: 6 de Esfuerzo AER y 1 de tabla compartida, en corridas separadas.
+  Incluye texto seguro, separación de banda financiera, escritorio/móvil y
+  ausencia de desborde. Ruff válido. Sin sincronización remota ni cambios de
+  cálculos, capacidad, cierres, Genesis, commit o push.
+
+### 15/12/2026 — Etapa 2 de Planilla: puestos y bandas en proyectos
+
+- Héctor autoriza continuar con la referencia de personal. El detalle compartido
+  anota las filas seleccionadas mediante IDs originales de Clockify y la identidad
+  única de RH. Asignaciones sin horas admiten nombre completo exacto y único.
+  Identidades ambiguas o sin registro original permanecen pendientes.
+- Esfuerzo IXB/RaaS/SaaS muestra rol del proyecto, puesto y banda de referencia
+  de Planilla, fecha y origen. Búsqueda por persona, rol, puesto y banda. El mismo
+  render está disponible en la tabla de equipo existente; no se reemplaza la
+  banda/tarifa financiera ni la función del proyecto con el puesto de RH.
+- Activos: referencia actual a la fecha observada. Bajas: evidencia al último
+  registro del alcance. Conflictos de banda e históricos insuficientes visibles.
+  La revisión de Planilla invalida project_base; cambio durante la lectura deja
+  la referencia pendiente, conservando los datos numéricos.
+- Cotejo local sin red con/sin referencia: CFC.005_S2, 9 puestos/11 bandas en
+  11 personas; GPO.007, 7 puestos/9 bandas en 10 personas. Campos numéricos de
+  presupuesto, consumo, costos, asignaciones y distribución idénticos. Evidencia
+  en outputs/planilla-etapa2-20261215/verificacion-real.json.
+- Validación dirigida: 259 backend, 23 Node y 21 E2E de Esfuerzo en corridas
+  separadas; Ruff válido. Incluye búsqueda, texto escapado, móvil, scroll y
+  ausencia de desborde. Capturas a 1450 y 390 en la carpeta de evidencia.
+- La ampliación combinada de Ejecutivo fue interrumpida tras fallos. Una
+  reproducción aislada con -x confirma una expectativa previa de 2.5 h frente
+  al formato entero vigente de 3 h en inversión. No se declara aprobada esa
+  suite ni se modifican sus expectativas como parte de la referencia de RH.
+- Sin sincronización remota, migraciones, cambios financieros, commit, push,
+  tareas habilitadas ni modificaciones en Genesis. Piloto en revisión; etapa 3
+  pendiente de resolver cobertura y acordar clasificación de plantilla.
+
+### 15/12/2026 — Encabezado de Consumo por recurso al desplazar
+
+- Héctor reporta filas visibles sobre el encabezado de Esfuerzo. Reproducido
+  en navegador: el encabezado # quedaba 219 px por encima del contenedor al
+  desplazar 220 px, por una regla de primera columna con position:static.
+- Se elimina esa excepción para conservar el comportamiento sticky del
+  encabezado completo. Se mantienen columna de nombres fija y scroll local.
+  Versión de CSS actualizada para que el navegador reciba la corrección.
+- Regresión con 40 filas, desplazamiento vertical/horizontal y final de tabla
+  a 1450, 1000 y 390 px; verificación de geometría y elementos superpuestos.
+  Capturas en outputs/effort-scroll-20261215. Sin cambios de datos ni cálculos.
+
+### 15/12/2026 — Etapa 1 de Planilla: cobertura e identidad
+
+- Héctor autoriza iniciar la etapa 1 del plan de migración. Se implementan
+  WorkforceDirectory y audit_workforce para diagnóstico local sin escrituras
+  de datos ni cambios de fuentes de pantallas. No se crean vínculos por similitud.
+- Corte 01/01–15/12/2026: 137 usuarios con horas; 116 vinculados y 21 pendientes.
+  Planilla 212 personas, 96 sin consumo. 191100 entradas positivas y 29 de cero;
+  cero registros sin fecha o ID. Excepciones de bandas/vigencias y puestos con
+  superposición, detalladas en plan-migracion-planilla-master.md y los CSV.
+- Evidencia: outputs/planilla-etapa1-20261215/{resumen.md,personas.csv,
+  pendientes.csv,auditoria.json}. La consulta distingue puesto actual e histórico,
+  banda acreditada y tarifa faltante, y rechaza fuentes que cambian durante el cruce.
+- Pruebas dirigidas de importación, costos y auditoría: 53 aprobadas; se cubren
+  identidad duplicada, falta de ID, reingreso, vigencias superpuestas, puesto
+  anterior/nuevo y banda sin tarifa. Ruff aprobado. No es suite completa.
+- Pendiente resolver casos con RH y activar la referencia de Planilla en la
+  etapa 2. Sin commit, push, tareas habilitadas ni cambios en Genesis.
+
+### 15/12/2026 — Plan gradual para sustituir Bandas/rol
+
+- Héctor solicita planificar la adopción de Planilla Máster como catálogo
+  principal del personal. Plan en [plan-migracion-planilla-master.md](plan-migracion-planilla-master.md).
+- La importación y la estimación estándar de Rentabilidad ya existen. Siguiente
+  etapa: diagnóstico de vínculos, cobertura y vigencias, seguido de puestos
+  visibles, capacidad, facturabilidad/GSE, costos conciliados y retiro de lectores.
+- Puesto de RH y función de proyecto son conceptos distintos. La sustitución
+  financiera requiere cotejo de fuentes; cierres aprobados conservan evidencia.
+- Este turno sólo documenta el plan; no modifica cálculos, datos ni automatismos.
+
+### 15/12/2026 — Roles y presupuesto por persona en Esfuerzo
+
+- A petición de Héctor, el detalle recupera roles del metadata del bloque
+  exacto de Azure Summary. Coincidencia normalizada única de al menos dos
+  palabras; ambigüedad, roles contradictorios y otros sprints quedan pendientes.
+  Recursos conserva prioridad para roles capturados. No se usa el puesto de RH
+  para inferir la función de una persona en el proyecto.
+- CFC.005_S2: siete roles recuperados para once personas con horas. Burn
+  permanece en 790.36 h, no facturables 162.84 h y presupuesto general 700 h.
+- Las filas sin asignación se marcan con asignacionPendiente; Esfuerzo presenta
+  Pendiente en asignadas y saldo y no acredita excesos individuales sin ese
+  presupuesto. Los cálculos numéricos previos quedan intactos; no se reparten
+  las horas generales ni se inventan presupuestos a partir de los roles.
+- Nueva revisión del esquema project_base para evitar resultados antiguos.
+  Las referencias congeladas de cálculo permanecen intactas; la prueba de
+  paridad excluye sólo el nuevo indicador de dato pendiente. Se actualizan
+  expectativas visuales antiguas para el formato entero vigente y el rol ARQ.
+- Sin escrituras a fuentes, sincronización completa, commit, push ni Genesis.
+
+### 15/12/2026 — Consistencia de horas en Esfuerzo
+
+- Héctor autoriza corregir CFC.005_S2: el panorama incluía 48.59 h de S1
+  y la tabla las excluía; ambas cargaban sólo hasta el 02/12 desde Histórico.
+- El detalle IXB/RaaS/SaaS prioriza las fechas del bloque exacto Summary,
+  limitadas al corte de consulta. El panorama aplica la misma nomenclatura
+  que el detalle por persona. Se invalida la preparación project_base anterior.
+- Verificación local real sin red: consumo y suma facturable por recurso
+  coinciden en 790.36 h; no facturables 162.84 h; presupuesto 700 h. Se conserva
+  el redondeo existente por registro. No se altera presupuesto ni asignaciones.
+- Pruebas dirigidas de Ejecutivo y API; cobertura de exclusión de sprint
+  hermano, inclusión no etiquetada, prioridad de Summary y límite del corte.
+  Sin sincronización completa, commit, push ni cambios en Genesis.
+
 Actualizado: 30/11/2026. **Documento de entrada y traspaso.** Quien continúe el
 trabajo empieza aquí: lee «Cómo usar este documento», revisa el registro de
 traspaso al final y toma la siguiente tarea libre de la tabla de fases.
@@ -3640,3 +4164,565 @@ fue retirada por aclaración posterior de Héctor. Rige el apartado siguiente.**
   selector de columnas. Chromium se ejecutó desde su instalación existente;
   la primera ejecución no lo encontró por la ruta temporal del sandbox.
   No equivale a una suite E2E completa. Sin despliegue ni push a ninguna rama.
+
+### 02/12/2026 — Recuperación tras importar Clientes
+
+- Héctor observa Facturabilidad/Capacidad pendientes, indicadores de Operativa
+  cargando y EVA-04 vacío. Causa comprobada: la importación puntual de Clientes
+  incrementó la revisión de fuentes de 111:18762 a 111:18763, pero no ejecutó
+  después la preparación derivada. Los informes anteriores permanecieron en
+  la base; la lectura estricta descartó su versión anterior. Las fuentes de
+  Clockify, Bandas/rol, ROC y DataRevenue permanecen presentes.
+- El servidor de 127.0.0.1:8001 usa el corte explícito
+  2026-12-01T23:00:00-06:00, mientras que un proceso sin esa variable usa
+  otro corte. Recuperación con el mismo corte del servidor: Operativa,
+  capacidad, facturabilidad de noviembre/diciembre, pantallas por servicio y
+  cortes anteriores preparados correctamente desde fuentes locales. No se
+  cambia la firma ni se etiquetan resultados anteriores como actuales.
+- Comprobación real: EVA-04 vuelve a mostrar 133 procesos; Facturabilidad de
+  diciembre devuelve 49.28% sin errores. Operativa devuelve 27 proyectos,
+  55,928 h de Budget, 38,746 h de Burn y 17,181 h de ETC en su presentación
+  entera, sin bloques pendientes. Cada cifra conserva su fórmula y corte.
+- Pendientes reales de EVA-04: seis procesos sin coincidencia de horas en
+  ROC.EST.ECA/ROC.EST.CLI y un límite no disponible para Garantía/GPO.001.
+  Se mantienen sin balance, no como ceros confirmados ni datos inventados.
+- Si no hay preparación EVA-04 para las fuentes y mes consultados, la API
+  ahora explica ese pendiente; antes devolvía available=false sin motivo y
+  la pantalla sólo mostraba «Solo lectura». No se recalcula al consultar.
+- Validación: 30 pruebas de portal/navegador en una corrida y Ruff de los
+  tres archivos afectados aprobados. Comprobación real de EVA-04 y Operativa
+  a 1450 y 390 px, sin errores JS, indicadores cargando ni desborde global.
+  Evidencia local en tmp/preparation-recovery-20261202/. La preparación del
+  resto de periodos y fichas se registra en tmp/rebuild-matching-web-cutoff.log.
+- Toda publicación puntual de fuentes debe terminar con prepared_refresh,
+  usando el corte de la instancia que consulta. Los comandos habituales de
+  sincronización ya incluyen esa fase; la omisión fue en la importación
+  manual de Clientes. El commit 068f081 y la limpieza se hicieron solamente
+  en C:/beecker_dashboard, codex/hector; sin tocar Genesis/UAT ni hacer push.
+- La reconstrucción secuencial del resto de periodos terminó con
+  «Fin. Errores: []». Comercial quedó preparado; Finanzas y Operativa
+  conservan pendientes de fuentes concretas (bandas/vínculos, algunas
+  fichas/etapas y RAID), sin presentarlos como preparación completa.
+  Se verifican por separado las cuatro secciones reportadas por Héctor.
+
+### 02/12/2026 — Aislamiento de las fuentes nuevas de Rentabilidad
+
+- Decisión explícita de Héctor: EVA Account Profitability es una integración
+  nueva con fuentes propias; sus importaciones no deben afectar las pantallas
+  actuales. Esta sección sustituye la decisión anterior de añadir Clientes
+  al catálogo compartido y exigir la preparación global tras esa importación.
+- Nueva app apps/profitability, con tablas propias SourceSnapshot y Account.
+  Clientes conserva filas originales, procedencia, huella y versión propia.
+  Los UUID son identidades internas; el ID oficial sigue vacío hasta recibir
+  una fuente que lo aporte. No se deducen vínculos por similitud de nombres.
+- Clientes sale de STORED_SHEETS y CLIENT_COLUMNS. Las lecturas/escrituras
+  compatibles de esa hoja se dirigen al almacén nuevo, sin modificar
+  DataRevision ni los catálogos existentes. La sincronización de fuentes
+  nuevas tampoco guarda el catálogo global de pestañas. Un error en una
+  fuente nueva conserva su última copia válida, marca el pendiente propio y
+  no aborta la publicación de hojas existentes. Las fuentes actuales siguen
+  invalidando sus resultados como antes: no se desactiva su control de versión.
+- Comando independiente: python manage.py sync_profitability_sources. El
+  sync_datastore habitual también importa las fuentes nuevas, pero en su
+  almacenamiento separado; sus pasos normales de las fuentes existentes se
+  conservan. Las próximas fuentes de calculadoras/SOW/KO deben registrarse
+  con su validador y tablas en este módulo, sin escribir el catálogo original.
+- Migración profitability.0001_initial aplicada sólo a la base local. Comando
+  explícito isolate_profitability_sources --apply para separar la importación
+  anterior de forma transaccional y con respaldo previo. Resultado real:
+  377 clientes propios de Rentabilidad, catálogo original restituido a 229,
+  806 vínculos de proyecto y alias manuales conservados. Respaldo en
+  tmp/backups/profitability-isolation-20261203T045052164744Z.json.
+- La API de Rentabilidad publica client_catalog con identidades y versión
+  propias, filtradas por alcance; el diálogo de fuentes identifica este
+  catálogo. Las cifras antiguas se reutilizan como referencia de lectura,
+  sin escribirlas desde las fuentes nuevas. El mapeo a IDs oficiales y las
+  fuentes comerciales/operativas completas siguen pendientes.
+- Verificación real de sync_profitability_sources contra Google: revisión
+  original 111:18763 conservada, versión propia 1, 377 nombres. Comparadas
+  las respuestas completas de EVA-04, Facturabilidad y Operativa antes y
+  después: idénticas. No fue necesario reconstruir sus informes.
+- Validación dirigida: 68 pruebas backend en una corrida; 12 de navegador
+  en otra (incluye importar Clientes y recargar EVA-04 sin perder su informe);
+  cinco Node, Ruff de archivos afectados, Django check y comprobación de
+  migraciones aprobados. No es una declaración de suite completa. Evidencia
+  local tmp/profitability-isolation-*.log. Sin modificar Genesis/UAT, push
+  ni nuevo commit; las correcciones de esta sesión permanecen en codex/hector.
+
+### 08/12/2026 — Alcance temporal de Planilla Máster y tarifas
+
+- Héctor limita la nueva integración a cálculos desde el 01/01/2026 y los
+  ejercicios siguientes. Se conservan las fuentes e informes históricos
+  existentes. La importación de Planilla Máster aún no está implementada.
+- Altas y cambios previos sirven como antecedentes para resolver quién
+  estaba activo y qué banda tenía al iniciar 2026; no se excluye a una persona
+  por haber ingresado antes de ese año. Reingresos conservan sus periodos.
+- Las tarifas deben conservar su ejercicio de vigencia. Agregar un nuevo
+  año no debe revalorar los costos de años anteriores. Los importes sin
+  confirmar y las inconsistencias del histórico siguen pendientes.
+- Alcance documentado en docs/llenado-de-la-base.md. No se modifican
+  cálculos, consultas, fuentes ni resultados preparados en este ajuste.
+
+### 08/12/2026 — Importación local de Planilla Máster
+
+- Héctor autoriza importar la Planilla. Migración
+  profitability.0002_workforce_import aplicada: WorkforcePerson,
+  EmploymentPeriod y WorkforceChange. Snapshot con revisión propia y
+  namespace por archivo, sin tocar las tablas ni revisión del catálogo
+  operativo. Conserva los cuatro inputs originales y sus filas de origen.
+- Configuración independiente PLANILLA_MASTER_SPREADSHEET_ID, registrada
+  sólo en el .env local y documentada sin valor en .env.example. El cliente
+  Python usa scopes de Sheets de sólo lectura y no tiene caché compartida.
+- Comando sync_workforce, con --dry-run y --spreadsheet-id opcionales.
+  Valida todas las pestañas antes de publicar en una transacción. Lecturas
+  fallidas conservan el último conjunto válido con su error. Filas retiradas
+  quedan como ausentes; no se eliminan los antecedentes ni los reingresos.
+- sync_dashboard ejecuta la importación cuando está configurada y conserva
+  los errores sin impedir preparar los demás dominios. No se activa una
+  tarea Windows ni se modifica ACCESS_ENFORCED. Los comandos antiguos de
+  fuentes mantienen su alcance.
+- Importación real: 212 identidades contando antecedentes, 205 periodos
+  laborales (63 vigentes y 142 bajas), 118 periodos con intersección desde
+  2026 para 114 personas distintas. Esas 114 personas tienen vínculo único
+  a Clockify, incluidos los 63 vigentes. Se usan nombres completos y los
+  alias ya establecidos; las coincidencias ambiguas nunca se asignan.
+- Cambios: 111 fechados y 5 en pausa/cancelados/en proceso, sin fecha efectiva
+  inventada. Persisten dos discrepancias de banda vigente/histórico y dos
+  movimientos con puesto incompleto. No se calculan tarifas ni se sustituye
+  la banda de un periodo anterior por la actual.
+- Segunda lectura real: revisión propia 1 y mismos conteos, sin duplicados.
+  Controles antes/después: revisión original 111:19799, catálogos, vínculos,
+  conteos de Clockify y metadatos de hojas idénticos. Ninguna preparación
+  operativa o financiera anterior eliminada. Evidencia agregada, sin nombres,
+  en tmp/workforce-import-control-20261208.json y
+  tmp/workforce-import-verification-20261208.json.
+- Validación final dirigida: 62 pruebas backend en una corrida, Ruff de la
+  importación/comando nocturno, Django check, ausencia de migraciones pendientes
+  de generar y git diff --check aprobados. No equivale a suite completa ni a
+  conciliación de costos con esta fuente. La revisión amplia de settings/base.py
+  sigue señalando la línea larga preexistente de DASHBOARD_AI_BACKEND; el
+  ajuste de configuración de esta importación no modifica esa línea.
+- Siguiente fase: resolver tarifas/discrepancias y habilitar el consumo de
+  esta fuente para el módulo nuevo. Los informes actuales conservan sus
+  lectores y cálculos. Sin commit, push, cambios en Genesis ni despliegue.
+
+### 08/12/2026 — Estimación por Planilla conectada al proyecto
+
+- Rentabilidad muestra Costo operativo estimado por proyecto y persona,
+  separado del costo financiero y del GM publicado. El resto del dashboard
+  conserva sus lectores, fórmulas, cierres y permisos. No se modifica el margen
+  de cuentas/portafolio con una estimación parcial ni se presenta un forecast.
+- Nueva AnnualRateSchedule, migración 0003 aplicada. Captura explícita del
+  ejercicio con import_workforce_rates --year 2026; 12 bandas guardadas,
+  revisión 1, comprobada idempotente. No se copia una tarifa de otro año.
+- El resolvedor usa periodos laborales y eventos efectivos de Planilla,
+  conservando reingresos. Banda anterior de un movimiento sólo sirve como
+  antecedente si no existe un cambio intermedio sin resolver. Contradicciones,
+  fechas sin prueba y aumentos no ejecutados no se convierten en tarifas.
+- Endpoint profitability/project-workforce con view_costs, alcance de cuenta
+  y Project ID exacto. Evidencia de horas desde tablas locales y selección
+  compartida de proyecto/tarea/fecha/ROC-país. Si falta una preparación
+  financiera, ejecuta sólo el selector en un borrador aislado en memoria:
+  no publica ni guarda resultados financieros ni consulta servicios externos.
+- Desglose por persona, mes, banda, tarifa anual/revisión y fila de origen.
+  API con traza por entry_id, horas sin valorar y motivos. Cálculo decimal
+  y corte operativo respetado. Las referencias financieras conservan sus
+  importes; la estimación no usa su costo como sustituto ante datos faltantes.
+- El módulo nuevo acota el acumulado y selector de año desde 2026. Los
+  históricos de las pantallas originales permanecen disponibles.
+- Piloto real AMK.015/Aramark: 256 registros, 275.493333 h consideradas,
+  249 registros valorados, USD 2,755.84 disponibles y 7 h pendientes por
+  banda histórica sin evidencia. Resultado parcial, sin marcarlo completo.
+  Revisión original y conteos de preparaciones financieras/operativas iguales
+  antes y después de la consulta. AMK.004_CR no se inventa como alias:
+  el inventario actual de esa cuenta ofrece AMK.004 y ROC.AMK.004.
+- Resta resolver las tarifas e históricos pendientes y completar las fuentes
+  originales/KO/forecast del requerimiento general de Gera. La estimación
+  operativa por Planilla se conecta en esta fase al detalle del proyecto.
+- Validación dirigida final: 84 pruebas backend en una corrida; 7 de navegador
+  en otra (1450, 1000 y 390 px, CSP, teclado, pendientes y sin desborde global);
+  5 Node. Ruff de archivos de esta fase, Django check, migraciones y
+  git diff --check aprobados. Captura de proyecto inspeccionada. No se
+  declara suite completa. El GM financiero parcial lleva asterisco y queda
+  neutro cuando positivo; no se marca como sano por faltar costos.
+- Para actualizar sólo las tarifas cuando Finanzas complete bandas de 2026,
+  sincronizar su hoja y repetir import_workforce_rates --year 2026. El año
+  sigue siendo explícito; no se etiquetan automáticamente las tarifas de
+  enero como de un nuevo ejercicio. Trabajo local, sin commit ni push.
+
+### 08/12/2026 — Recuperación de Facturabilidad noviembre/diciembre
+
+- Héctor observa tarjetas vacías y filas con ceros. Las horas sí están en la
+  base; faltaban proyecciones con revisión 111:19799 para los cortes actuales.
+  Las preparaciones anteriores pertenecían a otras revisiones/cortes y la
+  lectura estricta las descartaba correctamente. No se reutilizan como si
+  fueran actuales ni se cambia la firma de los informes.
+- Recuperadas las fuentes mensuales desde datos locales para noviembre y
+  diciembre, con corte automático y los cortes explícitos 01/12 y 07/12 a las
+  23:00. Comprobados cierres FacturabilityClose y correcciones antes/después:
+  idénticos; revisión original conservada. Las fuentes no se descargan ni
+  modifican. Control agregado en tmp/facturability-recovery-20261208.json.
+- prepared_refresh publica ahora Facturabilidad antes de Finanzas y de las
+  familias operativas más largas. prepare_known_facturability_cuts incluye
+  meses recién sincronizados y el corte actual, priorizándolos y preservando
+  los cortes explícitos anteriores. La publicación mensual no depende de
+  EVA/inversión y los errores independientes siguen reportándose.
+- prepare_operational_details incorpora --facturability-only para recuperar
+  estos resultados sin reconstruir otros dominios. Los campos de un mes con
+  error se muestran con guiones en la tabla; un cero confirmado se conserva.
+- Verificación real en 127.0.0.1:8001: noviembre 88.77%, diciembre 57.09%
+  en el corte automático actual. Tarjetas de diciembre: 38% fijo, 31% variable,
+  57% global en su presentación entera. Sin avisos de preparación pendiente,
+  errores JS ni desborde global a 1450 y 390 px. Capturas locales en
+  tmp/facturability-recovery-20261208/.
+- Validación dirigida: 75 pruebas backend en una corrida, 2 de navegador en
+  otra para los cortes conocidos y las tres vistas, Ruff de archivos afectados
+  y Django check aprobados. No es una declaración de suite completa. Las
+  fórmulas y cierres de enero a octubre no se modifican. Sin commit, push,
+  cambios en Genesis ni despliegue.
+
+### 08/12/2026 — Concentrado operativo de Rentabilidad
+
+- Héctor enlaza Resumen!A3:AJ de Guía de Control de Proyectos a la pestaña
+  Estimacion_operativa de Panel Scrum y autoriza continuar la integración.
+  Se incorpora como fuente propia; nunca entra a los catálogos ni a la
+  revisión general ni sustituye las horas de Azure/Clockify de las vistas
+  originales. La sincronización normal y sync_profitability_sources la leen.
+- Migración profitability.0004 aplicada: OperationalEstimateImport y Row.
+  Importaciones versionadas e idempotentes, con matriz original y campos
+  tipados, errores por campo y coordenadas. Preservar revisiones anteriores
+  no significa acreditar KO original o aprobación.
+- Importación real revisión 1: 152 filas, 151 Project IDs únicos, 52 filas
+  con fechas de 2026 en adelante o pendientes temporales por aclarar.
+  AMK.015: Budget 1006 h, Burn 24 h, ETC 982 h, fila 142. No mezclar su Burn
+  con el consumo de Clockify actualizado ni tomar ETC como forecast.
+- AMK.012_CR en filas 78 y 137 conserva ambas versiones; el consolidado queda
+  pendiente, sin elegir el número de calculadora mayor ni sumar cantidades.
+  Los 22 errores de celdas del origen se guardan como pendientes por campo.
+  Budget válido sigue disponible si el error es de otro campo.
+- Nuevo endpoint profitability/operational-estimates con permisos de costos
+  y cuenta; cruce por nombre exacto o alias de cuenta ya registrado, Project
+  ID exacto, sin herencia por bloque padre ni agrupación de países implícita.
+- Cuenta y proyecto muestran Estimación operativa: Budget, Burn/ETC de la
+  fuente, inversiones Ops/Com/PRD en horas y origen. Sin prorratear por mes,
+  convertir horas a USD, sumar inversiones al costo existente ni modificar
+  cálculos financieros. La UI reutiliza los componentes y colores vigentes.
+- Control real antes/después: revisión general, catálogos, Clockify,
+  preparaciones y cierres originales conservados. Segunda lectura idéntica
+  mantiene revisión 1. Registro: tmp/operational-estimates-import-20261208.json.
+- Verificada la API local con AMK.015 y el duplicado, y el navegador real con
+  1006 h, 24 h y 982 h: sin errores JS ni desborde global. Validación dirigida:
+  88 backend, 10 navegador y 5 Node, cada alcance en su propia corrida; Ruff,
+  Django check y migraciones aprobados. No es una suite completa.
+- Pendientes: confirmar la fila oficial del duplicado, errores del origen,
+  presupuesto inicial aprobado, desglose operativo por recursos y forecast
+  de trabajo restante. Sin commit, push, cambios en Genesis ni despliegue.
+
+### 08/12/2026 — Referencia comercial del extracto disponible
+
+- Héctor autoriza avanzar con lo comercial y confirma que sólo se dispone
+  de DataRevenue. Sus enlaces de origen y el de Backlog devuelven 403 a la
+  cuenta técnica; no se configura una API de HubSpot ni se afirma acceso al
+  master completo. Se usa la copia local válida del extracto existente.
+- Migración profitability.0005 aplicada: CommercialImport/Row y fuente
+  independiente Comercial:DataRevenue, con revisiones originales, campos
+  tipados y coordenadas. No modifica DataRevenue, catálogos ni revisiones
+  de informes compartidos. Primera captura revisión 1: 1614 filas
+  reconocidas, 193 agrupaciones de cuenta/nombre de oportunidad, desde 2026.
+  El ID oficial de CRM continúa ausente; no se inventa uno con el nombre.
+- Se conservan horas vendidas y margen reportados por fila. Horas mensuales
+  repetidas no se suman; la fuente no acredita aún su granularidad. H es
+  revenue reportado, no precio original de venta. Precio/moneda originales,
+  costo comercial, descuentos y KO aprobado permanecen nulos/pendientes.
+- Nuevo endpoint profitability/commercial con permisos de costos/cuenta y
+  cruce exacto de Project ID. Un margen consistente de oportunidad única y
+  proyecto único puede aparecer como referencia parcial en el P&L nuevo.
+  No promedia conflictos ni asigna una venta completa a bloques compartidos.
+- Cuenta y proyecto incorporan Referencia comercial con datos, filas,
+  revisión y enlace. El proyecto puede consultarla aunque no haya ejecución
+  disponible, conservando costos/horas reales pendientes. Sin cambios de
+  navegación ni cálculos de las pantallas anteriores.
+- Hallazgos reales: 61 filas con Project ID pendiente y 42 filas con margen
+  superior a 100%, preservadas con aviso. AMK.012_CR vincula
+  ARA-CHL-ROC-010: margen 40.8% y 77 horas reportadas. AMK.014 tiene una
+  oportunidad compartida; su margen no se traslada al proyecto. AMK.015
+  no aparece por ID exacto y muestra el vínculo pendiente, sin heredar venta.
+- sync_profitability_commercial captura sólo la copia local. sync_dashboard
+  lo llama tras fuentes generales y continúa con ROC/preparación si falla.
+  Segunda captura idéntica mantiene revisión 1 y fecha de fuente original
+  08/12 09:14 México. Una actualización sin captura impide usar la copia
+  comercial antigua como vigente. No se habilitan tareas Windows.
+- Control real: fuente DataRevenue, revisión compartida, catálogos,
+  Clockify, preparaciones y cierres idénticos antes/después. Registro:
+  tmp/commercial-reference-import-20261208.json. Navegador real AMK.012_CR
+  y AMK.015 sin errores JS ni desborde; escritorio/móvil verificados.
+- Validación dirigida: 117 backend en una corrida, 14 navegador en otra y
+  5 Node; Ruff, Django check y migraciones aprobados. No es suite completa.
+  Pendientes: campos del CRM no presentes en el extracto, vínculos/errores,
+  granularidad de horas, KO original y forecast. Sin commit, push, Genesis
+  ni despliegue.
+
+### 08/12/2026 — Presupuesto, consumo y revisión visual de Rentabilidad
+
+- Héctor autoriza avanzar con las fuentes disponibles y mejorar las tres
+  vistas, retirando subtítulos. Trabajo limitado al módulo nuevo en Operativa.
+- `ControlSnapshot` (migración 0006 aplicada) conserva un control preparado
+  propio. Cruza cuenta/Project ID entre concentrado, DataRevenue, inventario
+  Azure y Clockify local. Firma de fuentes, tarifas y corte; idempotencia y
+  rechazo de generaciones mezcladas. Comando `prepare_profitability_control`
+  y llamada independiente al final de `sync_dashboard`.
+- Presupuesto vigente frente a horas acumuladas desde 2026, con saldo/exceso
+  sólo al completar cobertura. No acredita KO original ni convierte ETC en
+  proyección. No suma presupuestos repetidos o padre/bloque sin validación;
+  deduplica horas y costo por entry_id y señala discrepancias.
+- Consolidación disponible por cuenta y portafolio; se excluyen del subtotal
+  las partidas ambiguas y se conserva la marca parcial. El costo estimado por
+  Planilla no sustituye el financiero. Horas completas con tarifas pendientes
+  conservan el saldo y señalan el costo parcial.
+- Fuentes y pendientes reúne búsqueda, responsables, origen y accesos a los
+  proyectos. La estimación por persona despliega registros Clockify, fecha,
+  tarea, duración y fila de tarifa, vinculados al grupo exacto de la persona.
+  La consulta admite proyectos acreditados por las fuentes nuevas sin exigir
+  fila financiera; mantiene permisos, coincidencia exacta y control de revisión.
+- Diseño: cifras e iconos con mayor jerarquía, espaciado consistente, navegación
+  activa clara, tablas y paneles adaptables. Subtítulos y notas explicativas
+  pasan a ayudas por hover, foco o toque. Se mantienen estados y errores; el
+  verde/rojo/amarillo sólo expresa condición, nunca decoración. USD sin decimales.
+- Preparación real: 201 relaciones cuenta/proyecto y 44 presupuestos
+  consolidables; 14 excesos confirmados, un presupuesto duplicado y 6 IDs de
+  alcance posiblemente superpuesto. AMK.015: 1006 h de Budget, 275 h consumidas,
+  731 h de saldo en presentación entera. Costo disponible USD 2755.84, parcial
+  por 7 h sin banda histórica acreditada. Venta original y forecast pendientes.
+- Control `tmp/profitability-control-20261208.json`: revisión 111:19799,
+  hojas, catálogos, 552814 registros Clockify y sus segundos, cierres y KPI DM
+  idénticos antes/después; preparaciones anteriores conservadas. Repetir el
+  comando no crea una nueva versión sin cambios de fuentes.
+- Validación dirigida: 138 backend en una corrida, 20 navegador en otra y
+  5 Node; Ruff de archivos afectados, Django check y migraciones aprobados.
+  No es suite completa. Vistas reales de portafolio, Aramark y AMK.015 sin
+  errores JS ni desborde a 1450 y 390 px; pruebas de navegador también a 1000.
+  Capturas: `tmp/profitability-controls-real-20261208/`.
+- Pendientes de datos: KO aprobado/cambios, detalle presupuestado por recurso,
+  campos comerciales ausentes, contrato SOW/ODC y trabajo/costo por terminar.
+  Sin commit, push, cambios en Genesis, UAT ni despliegue.
+
+### 14/12/2026 — Totales incompletos en los lotes Clockify de EVA
+
+- Héctor reporta AttributeError al ejecutar sync_dashboard: una respuesta de
+  detalle contiene totals[0] nulo. La lectura de .get sin validar el elemento
+  escapaba de la recuperación de lotes y abortaba sync_datastore.
+- inventory_hour_batch valida forma de totals, primer elemento y conteo entero
+  no negativo antes de usarlo. Totales nulos, ausentes o inválidos rechazan el
+  lote y conservan la lectura individual por proyecto/rango, sin certificar cero.
+  La comprobación individual de proyectos vacíos comparte esa validación y
+  exige segundos explícitos iguales a cero. Registros de detalle no objeto
+  también se rechazan con el mismo mecanismo, sin capturar AttributeError global.
+- Sin cambiar cálculos, fuentes, históricos, KPI DM, cierres o el año de alcance
+  de Rentabilidad. No se reejecutó la sincronización remota completa; se conserva
+  el inventario previamente publicado y las fases ya confirmadas del intento.
+- Validación: 22 casos nuevos de respuesta incompleta, fallback con rango exacto,
+  denegación 403, página posterior inválida y conservación de otro mes válido.
+  Corrida dirigida inicial 50 pruebas aprobadas; regresión separada de inventario,
+  Summary, sincronización nocturna y Clockify general: 112 aprobadas. No sumar
+  ambas como suite completa. Ruff, Django check y diff check aprobados.
+  Sin commit, push, despliegue ni cambios en Genesis.
+
+### 09/12/2026 — Fuentes y pendientes en columnas
+
+- A petición de Héctor, el modal de Rentabilidad presenta pendientes a la
+  izquierda y fuentes a la derecha, con tarjetas desplegables en dos columnas
+  en escritorio. Aumenta el ancho útil; en móvil se apilan sin desborde.
+  Se mantienen búsqueda, alcance por proyecto, origen, estados y cierre.
+- Cambio limitado a presentación en main.js y profitability.css. Pruebas
+  dirigidas de flujo y controles: 13 E2E aprobadas; se verifica distribución
+  por coordenadas a 1450/1000/390, apertura de fuente y cierre por Escape.
+  Capturas: outputs/source-dialog-columns-20261209. Sin cambios de datos,
+  cálculos, permisos, Genesis, commit ni push.
+
+### 09/12/2026 — Subtítulos y definiciones de indicadores
+
+- Héctor pide retirar subtítulos de las tarjetas y apartados de KPIs DM y
+  mejorar los glosarios con lenguaje ejecutivo. Se retiran del encabezado,
+  tarjetas, filtros, históricos, gráfica y grupos del glosario. Los avisos de
+  información faltante permanecen visibles; las explicaciones pasan a ayudas
+  por ratón/foco/toque, con cierre por Escape. Fuente y fecha real de captura
+  siguen consultables en Origen y actualización del glosario.
+- Definiciones KPI verificadas contra kpi_dm_store, kpi_quarterly y
+  period_summary: C es cumplimiento del presupuesto de horas (≤100%), no
+  margen financiero ni porcentaje de sobrecosto. T incluye desviación cero;
+  pendientes conservan TP y no se acreditan como cumplidos. Las rachas cuentan
+  meses en los umbrales existentes y no exigen meses consecutivos. El corte
+  guardado conserva su fecha real y el cierre de referencia lunes–jueves.
+- Glosario de márgenes y diccionario central distinguen ingreso del periodo,
+  facturado/cobrado sin sumar dos veces, margen vendido como referencia,
+  costo disponible parcial y margen real frente a proyección al cierre.
+  Se aclara pp con ejemplo y se incorporan TP/T/C de KPIs DM al diccionario.
+  Fecha editorial 09/12/2026. También se retiran subtítulos del parcial de
+  glosario ejecutivo. No cambia ninguna fórmula, fuente financiera ni captura.
+- Validación dirigida: 27 pruebas backend, 21 de navegador y 5 Node en sus
+  respectivas corridas. Se corrigen expectativas de presentación antiguas:
+  fecha editorial del diccionario, nombre publicado Revenue operado y rango
+  anual explícito en la prueba que exige las doce columnas mensuales.
+  Añadida comprobación de foco/click/Escape sin alterar valores KPI.
+- Capturas de escritorio/móvil revisadas en outputs/kpi-glossary-review-20261209
+  y tmp/design/kpi-saved; glosario financiero en tmp/design/margins-glossary.
+  Sin modificar datos, permisos, automatizaciones, Genesis, commit o push.
+
+### 09/12/2026 — Revisión de avance para la sesión con Gerardo
+
+- Héctor pide revisar avance, riesgos y datos faltantes antes de la sesión y
+  mejorar Inversión identificada, Estimación operativa y Referencia comercial.
+  Alcance limitado a Rentabilidad bajo Operativa; no cambian cálculos financieros.
+- Auditoría local: Clientes 377 nombres activos, aún sin ID externo oficial;
+  Planilla importada, 158 personas vinculadas y 54 sin vínculo único Clockify
+  (esto no prueba que las 54 tengan consumo en reportes); tarifas anuales 2026.
+  Concentrado operativo revisión 2: 52 filas/51 IDs dentro del alcance temporal.
+  DataRevenue revisión 2 disponible: 1,613 filas/191 agrupaciones comerciales
+  de cuenta y oportunidad dentro del alcance; 59 filas con Project ID pendiente.
+- Caso comprobado de la captura: el concentrado dice Heineken y la cuenta
+  financiera Heineken Mexico. Sin alias confirmado no se enlazan sus filas:
+  0 proyectos operativos en la consulta exacta frente a 39 oportunidades
+  comerciales. Confirmar identidad y país con Gerardo/DM; no crear un alias
+  sólo para llenar la pantalla ni mezclar automáticamente cuentas de países.
+- Se prepara únicamente el control local vigente, sin descargar fuentes ni
+  tocar informes anteriores. Corte 09/12, revisión compartida 111:20844 intacta:
+  201 relaciones cuenta/proyecto, 50 con presupuesto informado y 44 elegibles
+  para consolidar; 6 IDs con posible solapamiento padre/bloque y 1 presupuesto
+  duplicado. 14 excesos confirmados; 34 relaciones con costo parcial por
+  bandas/históricos/tarifas. Los conteos de pendientes pueden superponerse.
+- AMK.015 permite mostrar presupuesto vigente de 1006 h, consumo 283 h y saldo
+  723 h en presentación entera. El costo continúa parcial por evidencia de
+  banda histórica; el presupuesto vigente no acredita el KO inicial aprobado.
+
+#### Qué se puede mostrar y qué queda pendiente
+
+| Requerimiento de Gerardo | Avance comprobado | Trabajo o dato pendiente |
+| --- | --- | --- |
+| Portafolio, cuenta y proyecto | Navegación, filtros mensual/acumulado/anual/ciclo desde 2026, cifras financieras existentes y acceso a origen. | La tabla usa cuentas con evidencia financiera; el catálogo de 377 nombres no garantiza cobertura ni mapeo oficial de todas ellas. |
+| Vendido frente a ejecución | Referencia de margen/horas de DataRevenue, ejecución Clockify, estimación operativa y control de presupuestos. | Precio y moneda originales, costo comercial, descuentos, ID oficial de oportunidad, granularidad de horas y aprobación de la venta. |
+| Presupuesto inicial y cambios | Concentrado operativo versionado y presupuesto vigente por ID. | Línea base aprobada al KO y cambios autorizados con fecha, versión, recursos/roles, horas y tarifas; confirmar duplicados y alcances padre/sprint/CR. |
+| Proyección al cierre | Campos pendientes identificados; ETC del concentrado se conserva como dato de fuente. | Estimación del DM de horas/recursos/costo por terminar y revenue esperado al cierre. No convertir Budget menos Burn en forecast. |
+| Resultado completo y conciliación | Costos disponibles deduplicados; inversión .000 identificada e incluida una sola vez. | Licencias, bonos/otros costos, fechas/monedas, asignación de partidas compartidas y separación aprobada de inversión comercial/operativa. |
+| Una fuente oficial por cifra | Origen, filas, revisiones y pendientes consultables; costo financiero separado de estimación estándar por Planilla. | Acordar la fuente oficial de cada concepto y resolver IDs/alias e históricos de banda. Completar comparación de calculadoras/SOW/KO/real/proyección con esos datos. |
+
+#### Preguntas concretas para la sesión
+
+1. ¿Quién mantiene la venta original aprobada por proyecto: precio/moneda,
+   horas, costo, margen, descuentos y el ID oficial de la oportunidad?
+2. ¿Dónde podemos leer el presupuesto del KO inicial y cada cambio autorizado,
+   con sus fechas, roles/recursos, horas y tarifas? ¿Qué fila es la oficial en
+   AMK.012_CR y cómo se distinguen padre, sprint y CR sin duplicar presupuesto?
+3. ¿Qué fuente mantendrán los DMs con el trabajo y costo por terminar y el
+   ingreso esperado al cierre? ¿Quién lo valida y con qué frecuencia?
+4. ¿Florencia puede indicar la fuente de licencias, bonos y otros costos por
+   proyecto/periodo, y la clasificación de inversiones y partidas compartidas?
+5. ¿Quién valida los IDs y equivalencias cuenta/proyecto/país, empezando por
+   Heineken frente a Heineken Mexico, y los vínculos comerciales pendientes?
+6. ¿Con Cinthya confirmamos la banda vigente en las fechas sin histórico para
+   completar los costos de 2026? Tarifas anuales estándar y costo financiero
+   deben conservar propósitos separados hasta acordar la fuente por concepto.
+
+- Frontend: inversión en franja compacta con importe/USD/estado; vacío operativo
+  con motivo desplegable; comercial con búsqueda, páginas de 8 oportunidades,
+  proyectos en etiquetas y evidencia en fila expandible de ancho completo.
+  Múltiples horas se presentan como valores por confirmar, conservando cada
+  valor en el detalle sin sumar, promediar ni elegir uno. Vista móvil en bloques
+  legibles, sin scroll horizontal del documento ni subtítulos permanentes.
+- Validación: 23 E2E en una corrida dirigida (flujo, comercial, operativo,
+  controles y referencias largas a 1450/1000/390); 5 pruebas Node aprobadas.
+  Capturas revisadas en outputs/gera-review-20261209; datos de pruebas en las
+  capturas, auditoría de datos reales en audit.json y control-current.json.
+  Sin commit, push, cambios en Genesis, despliegue ni mensajes enviados.
+
+### 09/12/2026 — Almacenamiento nocturno pendiente para Genesis
+
+- Limpieza posterior autorizada por Héctor: retirados 2,163 archivos
+  regenerables (8,984,922,722 bytes), limitados a exportaciones JSONL de
+  ensayo y capturas PNG identificadas dentro de tmp. Rutas absolutas validadas,
+  sin atravesar enlaces ni tocar fuentes, CSV, credenciales o la base activa.
+- La revisión automática rechazó borrar los cuatro respaldos SQLite antiguos
+  por la protección explícita de AGENTS.md sobre tmp/backups. Esos archivos
+  permanecen intactos; falta aprobación específica de la excepción.
+  El ZIP storage-before-dedup-20261128.sqlite3.zip se conserva y pasó CRC completo.
+- Conteos de Clockify/ROC/extracciones/cierres/KPI/preparaciones, segundos
+  Clockify y tamaño de la base idénticos antes/después; Django check aprobado.
+  Intentos HTTP locales de Operativa y Rentabilidad agotaron el tiempo de espera;
+  no se afirma una verificación visual de navegador en esta limpieza.
+  Registro: outputs/local-cleanup-20261209/{manifest,result,verification}.json.
+- No existía generación de copias completas en la actualización nocturna para
+  desactivar. Se conserva el respaldo del comando manual de aislamiento de
+  fuentes, que es una protección de migración y no se llama desde sync_dashboard.
+
+- Héctor requiere que la sincronización laboral a las 23:00 no acumule copias
+  completas ni versiones ilimitadas en el servidor. Revisión sólo de lectura:
+  SQLite 2.63 GB; tmp 37.03 GB, incluyendo 21.24 GB en 119 archivos de respaldos.
+  El comando sync_dashboard no genera respaldos completos por ejecución.
+- La base comprime y deduplica documentos iguales: 25,499 documentos suman
+  558,273,199 bytes comprimidos frente a 7,733,011,653 bytes originales.
+  El contenido variable de AzureWorkItem suma 1,116,437,423 bytes; incluye
+  229,135 filas vigentes, no son todos históricos eliminables. Estas sumas de
+  contenido no equivalen a ocupación física de tablas e índices.
+- No existe retención automática general. Se observaron 36 extracciones EVA,
+  132 preparaciones financieras y 36,309 operativas. Falta separar y depurar
+  versiones recalculables sin romper consultas por corte, referencias de
+  documentos, cierres aprobados, planes originales ni recuperación ante fallos.
+- Requisito documentado en ejecucion-programada.md: excluir artefactos locales
+  del despliegue, retención y archivado según dependencias, rotación y vigilancia
+  de espacio. PostgreSQL por sí solo no resuelve crecimiento ilimitado.
+- Sin eliminar archivos/datos, VACUUM, cambios de cálculos, tareas habilitadas,
+  commit, push ni modificaciones en Genesis. Auditoría no equivale a depuración.
+
+### 09/12/2026 — Optimización de la actualización de fuentes
+
+- Héctor autoriza ROC incremental, reducir consultas repetidas EVA y mostrar
+  tiempos/progreso, manteniendo cálculos y verificaciones históricas.
+- Diagnóstico real del 09/12: Clockify general 106896 registros/7 meses/109
+  peticiones en 594.4 s; inventario 456 proyectos/695 bloques/1290 consultas
+  Clockify en 564.11 s. El rechazo de Tasks es AEC.003, no un reintento 403.
+- ROC CLI incremental por defecto, con `--completa` para descarga anual explícita.
+  Migración portal.0020 aplicada: evidencia remota mensual en RocClockifyMonth,
+  separada de inclusiones locales confirmadas. Totales y distribución remotos
+  verificados antes de reutilizar; meses abiertos/nuevos/corte distinto/cambio
+  de Clockify general requieren detalle. Se revisa detalle al cumplir 7 días,
+  incluyendo metadatos que mantengan totales. Publicación de evidencia y corte
+  anual atómica; errores conservan el corte anterior y no adelantan la verificación.
+- Un resumen remoto no verificable conserva la ruta de detalle completo, sin
+  acreditar reutilización posterior. Conteos inestables reintentan sólo el mes
+  afectado hasta tres veces. --completa invalida checkpoints de transporte
+  anteriores, conservando documentos y observaciones históricas.
+- EVA agrupa los proyectos/meses sin cobertura local (máximo 100 IDs/lote,
+  3 conexiones). Mantiene recorte exacto por fechas/proyecto y las reglas
+  existentes de asignación, tareas y ausencia de datos. Falla de lote vuelve
+  a lectura individual. Coalescencia de detalle/tareas idénticas sólo en memoria
+  del job, sin recuperar cachés persistentes externas. El mes actual se reutiliza
+  sólo tras sincronización general correcta del mismo día; la fecha se conserva.
+- sync_dashboard, sync_datastore y prepared_refresh imprimen tiempos por fase,
+  total y fallos; Clockify imprime mes/registros/duración; Summary muestra avance
+  de Azure/lotes/métricas. La salida tiene flush para consolas y archivos.
+- Reproducción de evidencia publicada: 456 proyectos y 695 bloques, cero
+  diferencias en cifras/estados comparados. Peticiones de detalle: 1290 originales
+  frente a 71 de lotes + 133 individuales + 5 verificaciones de cero en
+  reproducción. Los proyectos vacíos requieren confirmar el cero por alcance
+  individual para no confundir un rechazo de permisos con ausencia de horas.
+  Prueba real: dos
+  proyectos/julio 2024, 1 lote frente a 2 lecturas y mismas 28 observaciones.
+- ROC real enero/febrero: 14425 registros; primera lectura 51.367 s/16 peticiones
+  de detalle, segunda 10.665 s/cero de detalle y mismos campos y segundos.
+  Se publicaron sólo los dos checkpoints mensuales. Revisión 111:20844, hojas,
+  554167 registros generales, 85106 filas ROC actuales, 14 importaciones anuales,
+  cierres y KPI DM idénticos antes/después. No se mide aún una corrida completa
+  optimizada; la inicialización de otros meses puede requerir descarga completa.
+- Registros: tmp/sync-batch-replay-20261209.json,
+  tmp/inventory-batch-live-20261209.json, tmp/sync-live-verification-20261209.json.
+- Regresión dirigida: 385 backend aprobados en una corrida. La ampliación inicial
+  encontró 3 fallos en test_roc_summary.py por falta de fixture/marca de acceso a
+  base; ese archivo y roc_summary.py están intactos. Se excluyó sólo ese archivo
+  de la corrida dirigida final; no es suite completa ni se ocultaron sus fallos.
+- Navegador dirigido aislado: 8 pruebas aprobadas de Summary y conservación de
+  Facturabilidad tras ROC. Se adaptó únicamente el doble de sync_roc al nuevo
+  argumento de transporte. La ampliación con test_roc_capacity/test_roc_installed
+  encontró dos grupos en lugar de tres y errores de savepoints/locks SQLite en
+  llamadas concurrentes, con fallos posteriores en cascada; no se modificaron
+  esas vistas ni se cuentan como aprobadas. Log: tmp/sync-optimization-browser.log.
+- El 403 de tareas AEC.003 sigue pendiente de permisos. Sin activar ACCESS_ENFORCED,
+  tareas Windows, cierres, commit, push, cambios Genesis/UAT ni despliegue.

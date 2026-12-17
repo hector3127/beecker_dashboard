@@ -1,6 +1,6 @@
 import { apiGet, apiSend } from "#app/data/api-client.js";
 import { months, createModel, baseApply, baseSnapshot } from "./model.js";
-import { shell, render as draw, byId } from "./view.js";
+import { shell, render as draw, byId } from "./view.js?v=20261216-personnel-sources";
 import { download } from "./ui.js";
 
 const state = {
@@ -141,7 +141,7 @@ async function loadAreas() {
   const token = state.token;
   for (const id of ["gse-area", "gse-load", "gse-refresh"])
     byId(id).disabled = true;
-  byId("gse-status").textContent = "Cargando áreas de Bandas/rol…";
+  byId("gse-status").textContent = "Cargando áreas de la plantilla…";
   try {
     const result = await read("areas");
     if (token !== state.token) return;
@@ -178,7 +178,7 @@ async function obtainIDs() {
   try {
     let r;
     do {
-      status.textContent = "Obteniendo IDs Clockify de Bandas/rol…";
+      status.textContent = "Vinculando IDs Clockify con Planilla Máster…";
       r = await write("ids", { mes: month, solo_reporte: reportOnly });
       if (token !== state.token) return;
       if (r.pending) {
@@ -193,7 +193,7 @@ async function obtainIDs() {
     } while (r.pending);
     if (!r.ok) throw new Error(r.error);
     status.textContent =
-      "IDs guardados: " +
+      "IDs vinculados: " +
       r.guardados +
       " · Pendientes: " +
       r.pendientes.length +
@@ -335,7 +335,7 @@ async function loadBaseBlocks(year, area, force, token, last) {
     " filas revisadas. Totales de los registros guardados; no se consultó Clockify." +
     (job.invalid ? " " + job.invalid + " duraciones inválidas omitidas." : "") +
     (job.unmatched
-      ? " " + job.unmatched + " registros no coinciden con Bandas/rol."
+      ? " " + job.unmatched + " registros no coinciden con la plantilla del periodo."
       : "");
 }
 async function load(force) {

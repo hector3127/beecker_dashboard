@@ -1,6 +1,7 @@
 // @ts-check
 // Historico por mes y por trimestre: TP, T y C de cada Delivery Manager.
 import { el } from "#app/lib/dom.js";
+import { sectionHeading } from "./help.js";
 import { formatNumber } from "#app/lib/format.js";
 import { DASH, percent } from "./summary.js";
 
@@ -116,9 +117,8 @@ export function renderHistory({
   );
   return el(
     "section",
-    { class: "card", style: { marginBottom: "14px" } },
-    el("h2", { text: title }),
-    el("div", { class: "hs", text: hint }),
+    { class: "card" },
+    sectionHeading(title, hint),
     el(
       "div",
       { class: "table-scroll" },

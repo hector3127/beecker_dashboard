@@ -3,9 +3,15 @@
 import logging
 from collections.abc import Iterable
 
+from django.conf import settings
 from django.db import transaction
 
+from core.exceptions import DashboardError
 from core.sheets.repository import GoogleSheetRepository
+from core.sheets.source_domains import (
+    PROFITABILITY_SHEETS,
+    profitability_source,
+)
 from core.sheets.store_read_cache import (
     SHEET_IDS_NAME,
     STORED_SHEETS,
@@ -22,9 +28,46 @@ hasta que termina y despues el nuevo, nunca una mezcla.
 logger = logging.getLogger(__name__)
 
 
+def default_sheet_names():
+    """Retain existing historical personnel copies once HR is configured."""
+    names = (*STORED_SHEETS, *PROFITABILITY_SHEETS)
+    if not settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        return names
+    from apps.datastore.models import SheetSnapshot
+
+    preserved = set(
+        SheetSnapshot.objects.filter(
+            name__in=("Bandas/rol", "Banda salarial"),
+            row_count__gt=0,
+        ).values_list("name", flat=True)
+    )
+    return tuple(name for name in names if name not in preserved)
+
+
+def _profitability_sources(
+    repository: GoogleSheetRepository, names: Iterable[str]
+) -> list[str]:
+    """An error in a new module source never aborts legacy publication."""
+    from apps.profitability.sources import save_source, unavailable
+
+    saved = []
+    for name in names:
+        try:
+            if not repository.sheet_exists(name):
+                unavailable(name)
+                logger.warning("Rentabilidad: la hoja %s no existe.", name)
+                continue
+            save_source(name, repository.read_values(name))
+            saved.append(name)
+        except DashboardError as error:
+            unavailable(name, str(error))
+            logger.warning("Rentabilidad %s: %s", name, error)
+    return saved
+
+
 def sync_sheets(
     repository: GoogleSheetRepository,
-    names: Iterable[str] = STORED_SHEETS,
+    names: Iterable[str] | None = None,
 ) -> list[str]:
     """
     Guarda las hojas en la base.
@@ -37,7 +80,15 @@ def sync_sheets(
         Las hojas guardadas. Las que no existen en el Spreadsheet se omiten
         y su copia anterior se borra.
     """
-    wanted = list(dict.fromkeys(names))
+    wanted = list(
+        dict.fromkeys(default_sheet_names() if names is None else names)
+    )
+    owned = _profitability_sources(
+        repository, [name for name in wanted if profitability_source(name)]
+    )
+    wanted = [name for name in wanted if not profitability_source(name)]
+    if not wanted:
+        return owned
     from apps.portal.services.capture_schema import COLLECTIONS
     from apps.portal.services.capture_storage import enabled
 
@@ -66,7 +117,15 @@ def sync_sheets(
             if name not in values:
                 delete_snapshot(name)
                 logger.warning("La hoja %s no existe; no se guardo.", name)
-        save_snapshot(SHEET_IDS_NAME, sheet_ids)
+        if any(not profitability_source(name) for name in wanted):
+            save_snapshot(
+                SHEET_IDS_NAME,
+                {
+                    name: sheet_id
+                    for name, sheet_id in sheet_ids.items()
+                    if not profitability_source(name)
+                },
+            )
         from apps.portal.services.ai_sheet_sources import (
             SHEETS as AI_SHEETS,
         )
@@ -106,4 +165,4 @@ def sync_sheets(
 
         if set(wanted).intersection(DEPENDENCIES):
             prepare_months()
-    return present
+    return present + owned

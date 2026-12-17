@@ -100,14 +100,65 @@ def stats(portal):
     return portal.locator(".ci-stat strong").all_text_contents()
 
 
+@pytest.mark.parametrize("width", [1450, 390])
+def test_hr_source_and_pending_cases_are_visible(
+    portal, daily, width, enforced_csp
+):
+    def source(month):
+        data = payload(month)
+        for person in data["personas"]:
+            person["capacidadHoras"] = 88
+        data["resumen"] = {"personas": 2, "registradas": 18, "facturables": 18}
+        data["workforce"] = {
+            "name": "Planilla Máster",
+            "observed_on": "2026-12-15",
+            "revision": 1,
+            "partial": True,
+            "error": "",
+            "note": "Plantilla de RH; horas de Clockify.",
+            "pending": [
+                {"name": "Ana <b>RH</b>", "reason": "Vínculo pendiente"}
+            ],
+            "excluded": [
+                {
+                    "name": "Other",
+                    "reason": "Fuera del alcance",
+                    "department": "ROC",
+                }
+            ],
+        }
+        return data
+
+    daily.state["factory"] = source
+    portal.set_viewport_size({"width": width, "height": 1000})
+    portal.goto(portal.base + "/capacidad-instalada/?mes=2026-12")
+    expect(portal.locator("#ci-status")).to_contain_text(
+        "Planilla Máster + Clockify"
+    )
+    expect(portal.locator("#ci-roster-source")).to_have_text("Planilla Máster")
+    expect(
+        portal.get_by_text("Capacidad disponible (parcial)", exact=True)
+    ).to_be_visible()
+    portal.get_by_text(
+        "Planilla Máster · 1 pendientes de revisión", exact=True
+    ).click()
+    expect(portal.locator("#ci-content")).to_contain_text(
+        "Ana <b>RH</b>: Vínculo pendiente"
+    )
+    expect(portal.locator("#ci-content .ci-info b")).to_have_count(0)
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+
+
 def test_indicators_follow_people_days_and_workday(portal, daily):
     portal.goto(portal.base + "/capacidad-instalada/?mes=2026-10")
     ready(portal)
 
-    assert stats(portal) == ["2", "352 h", "18 h", "334 h", "5.11%"]
+    assert stats(portal) == ["2", "352 h", "18 h", "334 h", "5%"]
     portal.locator("#ci-jornada").fill("10")
     portal.locator("#ci-jornada").dispatch_event("change")
-    assert stats(portal) == ["2", "440 h", "18 h", "422 h", "4.09%"]
+    assert stats(portal) == ["2", "440 h", "18 h", "422 h", "4%"]
     assert len(daily) == 1  # la jornada se recalcula sin volver a leer
 
 

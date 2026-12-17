@@ -26,6 +26,18 @@ def range_month(
     """
     today = timezone.localdate()
     key = f"portal:capacity-range:v4:{month}:{today.isoformat()}"
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    if enabled(month):
+        import json
+        from hashlib import sha256
+
+        key += (
+            ":hr:"
+            + sha256(
+                json.dumps(signature(), sort_keys=True).encode()
+            ).hexdigest()
+        )
     durable = operational_results.enabled()
     team = (
         operational_results.read("capacity", {"month": month})
@@ -66,6 +78,19 @@ def range_month(
     monthly_days = count_business_days(month)
     base = float(team["resumen"]["base"]) * days / monthly_days
     for person in team["personas"]:
+        if "capacidadFechas" in person:
+            active_days = sum(
+                start <= d <= end and d.weekday() < 5 and d not in holidays
+                for d in map(date.fromisoformat, person["capacidadFechas"])
+            )
+            base += (
+                min(
+                    float(person["capacidadHoras"]),
+                    active_days * team["jornada"],
+                )
+                - float(person["capacidadHoras"]) * days / monthly_days
+            )
+            continue
         if not person.get("capacidadInicio") and not person.get("capacidadFin"):
             continue
         joined = date.fromisoformat(
@@ -117,6 +142,11 @@ def range_month(
         "billable": billable,
         "fixed_billable": fixed_billable,
         "estimated": estimated,
+        **(
+            {"partial": team["workforce"]["partial"]}
+            if team.get("workforce")
+            else {}
+        ),
     }
 
 
@@ -134,7 +164,7 @@ def installed_month_facturability(month: str) -> MonthFacturability:
     last = min(last, timezone.localdate(), cutoff.date() if cutoff else last)
     empty = build_month_facturability(month, {})
     item = range_month(month, first, last, prepare=True)
-    if not item or item.get("error"):
+    if not item or item.get("error") or item.get("partial"):
         return replace(
             empty, error=(item or {}).get("error", "Capacidad pendiente")
         )

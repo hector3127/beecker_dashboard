@@ -34,6 +34,9 @@ from apps.ejecutivo.services.aer_tym_summary import (
 )
 from apps.ejecutivo.services.mpb_values import normalize_mpb, read_cell
 from apps.ejecutivo.services.project_milestones import safe_iso
+from apps.ejecutivo.services.project_workforce_reference import (
+    enrich_workforce_reference,
+)
 from core.exceptions import DashboardError, describe_error
 from core.sheets import sheet_names
 from core.time_entries.models import TimeEntry
@@ -657,6 +660,9 @@ def build_dashboard(
         else []
     )
 
+    resources = resource_detail(entries)
+    enrich_workforce_reference(resources, entries, name_field="recurso")
+
     return {
         "ok": True,
         "backendVersion": BACKEND_VERSION,
@@ -677,7 +683,7 @@ def build_dashboard(
         "alertas": alerts(kpis, risks, actions, plan_data),
         "tareas": tasks(entries),
         "capacidad": capacity(project, resource_rows, entries),
-        "detalleRecursos": resource_detail(entries),
+        "detalleRecursos": resources,
         "tendenciaMensual": monthly_trend(entries),
         "registros": entry_details(entries, DETAIL_LIMIT),
         "plan": plan_data,

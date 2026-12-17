@@ -6,7 +6,7 @@
 <div id="profitability" class="profitability" data-level="{{ profitability_level }}" data-account="{{ account_name }}" data-project="{{ project_id }}" data-year="{{ current_year }}" data-today="{{ current_day }}" data-portfolio-url="{% url 'portal:profitability' %}" data-account-url="{% url 'portal:profitability_account' %}" data-project-url="{% url 'portal:profitability_project' %}">
   <nav id="profit-breadcrumbs" class="profit-breadcrumbs" aria-label="Ubicación"></nav>
   <header class="profit-heading">
-    <div class="profit-heading-title"><span class="profit-app-icon" aria-hidden="true" data-profit-icon="chart"></span><div><span class="profit-app-name">EVA Account Profitability</span><h1 id="profit-title">Portafolio de cuentas</h1></div></div>
+    <div class="profit-heading-title"><span class="profit-app-icon" aria-hidden="true" data-profit-icon="chart"></span><div><h1 id="profit-title">Portafolio de cuentas</h1></div></div>
     <div class="profit-heading-actions"><span class="profit-currency">USD</span><button type="button" class="profit-button" id="profit-sources-open">Fuentes y pendientes</button></div>
   </header>
   <nav class="profit-tabs" aria-label="Nivel de rentabilidad" id="profit-tabs"></nav>
@@ -17,13 +17,13 @@
       <label><input type="radio" name="mode" value="annual" checked><span>Anual</span></label>
       <label><input type="radio" name="mode" value="lifecycle"><span>Ciclo de vida</span></label>
     </fieldset>
-    <div class="profit-period-fields"><label>Año<input id="profit-year" type="number" min="2000" max="2100" value="{{ current_year }}" required></label><label id="profit-month-label" hidden>Mes<select id="profit-month"></select></label><button class="profit-button profit-primary" type="submit">Aplicar periodo</button></div>
+    <div class="profit-period-fields"><label>Año<input id="profit-year" type="number" min="2026" max="2100" value="{{ current_year }}" required></label><label id="profit-month-label" hidden>Mes<select id="profit-month"></select></label><button class="profit-button profit-primary" type="submit">Aplicar periodo</button></div>
     <p id="profit-period-note" class="profit-period-note" hidden></p>
   </form>
   <div id="profit-status" role="status" aria-live="polite"></div>
   <div id="profit-content" aria-busy="true"><div class="profit-loading">Consultando la rentabilidad…</div></div>
   <noscript>Activa JavaScript para consultar las cuentas y sus proyectos.</noscript>
-  <dialog id="profit-source-dialog" class="profit-dialog" aria-labelledby="profit-source-title"><header><div><span class="profit-app-name">Trazabilidad</span><h2 id="profit-source-title">Fuentes y pendientes</h2></div><button type="button" class="profit-button" id="profit-sources-close" autofocus>Cerrar</button></header><div id="profit-source-content" class="profit-dialog-body"></div></dialog>
+  <dialog id="profit-source-dialog" class="profit-dialog" aria-labelledby="profit-source-title"><header><div><h2 id="profit-source-title">Fuentes y pendientes</h2></div><button type="button" class="profit-button" id="profit-sources-close" autofocus>Cerrar</button></header><div id="profit-source-content" class="profit-dialog-body"></div></dialog>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/profitability/main.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/profitability/main.js' %}?v=20261216-project-scope"></script>{% endblock %}

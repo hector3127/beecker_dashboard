@@ -1,6 +1,6 @@
-"""Capacidad instalada del equipo: Bandas/rol + Clockify + Summary.
+"""Capacidad instalada del equipo: plantilla del periodo + Clockify + Summary.
 
-Personas: roles operativos de Bandas/rol con banda vigente en el mes.
+Personas: Planilla Máster desde el corte de migración; Bandas/rol en históricos.
 Horas: Clockify en días laborables de esas personas (facturables o no),
 sin festivos ni el proyecto Comida. Delivery Manager y nombre del proyecto:
 inventario Summary, con respaldo de Proyectos/MPB/Historico. La hoja Recursos
@@ -220,7 +220,7 @@ def match_person(
     for person in team:
         if person["clockifyId"]:
             by_id[person["clockifyId"]] = person
-        else:
+        elif not person.get("identidadPendiente"):
             by_name[normalize_capacity_text(person["nombre"])] = person
     return by_id, by_name
 
@@ -242,12 +242,24 @@ def build_team_capacity(
         raise CapacityError("El mes de Clockify no está sincronizado.")
     from apps.portal.services.capacity_roster import operations_roster
 
+    roster = operations_roster(month, reader)
+    workforce = getattr(roster, "metadata", None)
     team = [
         {
             "nombre": person["name"],
             "rol": person["role"],
             "banda": person["band"],
             "clockifyId": person["clockify_id"],
+            **(
+                {
+                    "capacidadFechas": person["capacity_dates"],
+                    "identidadPendiente": person["identity_pending"],
+                    "puesto": person["job"],
+                    "departamento": person["department"],
+                }
+                if "capacity_dates" in person
+                else {}
+            ),
             **(
                 {"capacidadInicio": person["capacity_start"]}
                 if person.get("capacity_start")
@@ -262,7 +274,7 @@ def build_team_capacity(
                 else {}
             ),
         }
-        for person in operations_roster(month, reader)
+        for person in roster
         if month >= "2026-11"
         or normalize_capacity_text(person["name"])
         != "diego ovadid acevedo cruz"
@@ -373,6 +385,11 @@ def build_team_capacity(
         if person is None:
             continue
         if (
+            "capacidadFechas" in person
+            and entry["entry_date"].isoformat() not in person["capacidadFechas"]
+        ):
+            continue
+        if (
             person.get("capacidadInicio")
             and entry["entry_date"].isoformat() < person["capacidadInicio"]
         ):
@@ -434,9 +451,20 @@ def build_team_capacity(
     team = [
         person
         for person in team
-        if normalize_capacity_text(person["nombre"])
-        not in exclude_without_hours
-        or sum(totals.get(person["nombre"], ())) > 0
+        if (
+            workforce
+            and (
+                person["capacidadHoras"] > 0
+                or sum(totals.get(person["nombre"], ())) > 0
+            )
+        )
+        or (
+            not workforce
+            and normalize_capacity_text(person["nombre"])
+            not in exclude_without_hours
+            or not workforce
+            and sum(totals.get(person["nombre"], ())) > 0
+        )
     ]
     team_by_name = {p["nombre"]: p for p in team}
     rows = []
@@ -512,8 +540,12 @@ def build_team_capacity(
 
     registered = sum(p["total"] for p in people)
     base = sum(person["capacidadHoras"] for person in team)
+    from apps.portal.services.workforce_capacity import validate
+
+    validate(roster)
     return {
         "ok": True,
+        **({"workforce": workforce} if workforce else {}),
         **(
             {
                 "daily_registered": {

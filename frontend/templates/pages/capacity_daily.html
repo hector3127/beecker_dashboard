@@ -16,7 +16,7 @@
   <div id="capacity-detail-root" aria-live="polite">
     <section id="ci-panel" class="ci-overlay" role="region" aria-label="Capacidad instalada">
       <div class="ci-wrap">
-        <div class="ci-head"><div class="ci-title"><span class="ci-icon" data-icon="bars"></span><div><h1>Capacidad instalada</h1><div class="ci-muted">Horas reales del equipo · Bandas/rol + Clockify + Summary</div></div></div></div>
+        <div class="ci-head"><div class="ci-title"><span class="ci-icon" data-icon="bars"></span><div><h1>Capacidad instalada</h1><div class="ci-muted">Horas reales del equipo · Plantilla del periodo + Clockify + Summary</div></div></div></div>
         <div class="ci-filter-card">
           <div class="ci-toolbar">
             <label>Mes<span class="ci-field"><span data-icon="calendar"></span><input type="month" id="ci-month"></span></label>
@@ -28,7 +28,7 @@
             <label>Detalle de horas<span class="ci-field"><select id="ci-category"><option value="">Todas las categorías</option><option>Proyectos</option><option>Administrativas</option><option>Improvement</option><option>Vacaciones</option><option>Internos</option><option>Sin Asignación</option></select></span></label>
             <button type="button" class="ci-btn" id="ci-refresh">↻ Actualizar datos</button><button type="button" class="ci-btn primary" id="ci-export">↓ Exportar CSV</button>
           </div>
-          <div class="ci-sourcebar"><button type="button" class="ci-btn" id="ci-export-records">↓ Registros CSV</button><span class="ci-sourcechip" id="ci-monthchip"><span data-icon="calendar"></span>Mes</span><span class="ci-sourcechip"><span data-icon="layers"></span>Bandas/rol</span><span>+</span><span class="ci-sourcechip"><span data-icon="clock"></span>Clockify</span><span>+</span><span class="ci-sourcechip"><span data-icon="layers"></span>Inventario Summary</span><div id="ci-status">Leyendo Bandas/rol y Clockify…</div></div>
+          <div class="ci-sourcebar"><button type="button" class="ci-btn" id="ci-export-records">↓ Registros CSV</button><span class="ci-sourcechip" id="ci-monthchip"><span data-icon="calendar"></span>Mes</span><span class="ci-sourcechip"><span data-icon="layers"></span><span id="ci-roster-source">Plantilla del periodo</span></span><span>+</span><span class="ci-sourcechip"><span data-icon="clock"></span>Clockify</span><span>+</span><span class="ci-sourcechip"><span data-icon="layers"></span>Inventario Summary</span><div id="ci-status">Leyendo plantilla y horas de Clockify…</div></div>
         </div>
         <div id="ci-content"></div>
       </div>
@@ -37,4 +37,4 @@
   <noscript><p>Consulta las <a href="{% url 'portal:capacidad' %}">asignaciones del mes</a> sin JavaScript.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/capacity_daily/main.js' %}?v=20261127-consistency"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'app/scripts/pages/capacity_daily/main.js' %}?v=20261216-personnel-sources"></script>{% endblock %}

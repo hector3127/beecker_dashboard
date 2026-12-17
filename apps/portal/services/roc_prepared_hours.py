@@ -22,13 +22,25 @@ OBSERVATION_FIELDS = (
 )
 
 
-def dependency_signature() -> str:
+def dependency_signature(month: date | None = None) -> str:
     """Detect source edits, including ORM writes retaining the old timestamp."""
+    from apps.portal.services.workforce_capacity import enabled
+
+    migrated = month is not None and enabled(month.strftime("%Y-%m"))
+    dependencies = tuple(
+        n for n in DEPENDENCIES if not migrated or n != "Bandas/rol"
+    )
     sources = list(
-        SheetSnapshot.objects.filter(name__in=DEPENDENCIES)
+        SheetSnapshot.objects.filter(name__in=dependencies)
         .order_by("name")
         .values_list("name", "rows")
     )
+    from django.conf import settings
+
+    from apps.portal.services.workforce_capacity import signature
+
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        sources.append(["roc_workforce", signature()])
     return hashlib.sha256(canonical_bytes(sources)).hexdigest()
 
 
@@ -52,7 +64,7 @@ def read_prepared_month(
     month: date, run: RocClockifyImport
 ) -> dict[str, Any] | None:
     """Never serve a result for older hours or classification inputs."""
-    signature = source_signature(run, dependency_signature())
+    signature = source_signature(run, dependency_signature(month))
     saved = (
         RocMonthlyHours.objects.filter(
             import_run=run, month=month, source_signature=signature
@@ -75,11 +87,21 @@ def prepare_months(month: date | None = None, *, force: bool = False) -> int:
     )
     if run is None:
         return 0
-    signature = source_signature(run, dependency_signature())
+    from apps.portal.services.workforce_capacity import enabled
+
+    inputs = {}
+    dependencies = {}
+    samples = {}
     current = run.start_date.replace(day=1)
     count = 0
     while current <= run.end_date:
         if current >= run.start_date and (month is None or current == month):
+            migrated = enabled(current.strftime("%Y-%m"))
+            if migrated not in dependencies:
+                dependencies[migrated] = dependency_signature(current)
+                samples[migrated] = current
+            inputs[current] = dependencies[migrated]
+            signature = source_signature(run, inputs[current])
             saved = RocMonthlyHours.objects.filter(
                 import_run=run, month=current
             )
@@ -92,8 +114,18 @@ def prepare_months(month: date | None = None, *, force: bool = False) -> int:
                 )
                 count += 1
         current = (current + timedelta(days=32)).replace(day=1)
-    if signature != source_signature(
-        RocClockifyImport.objects.get(pk=run.pk), dependency_signature()
+    latest_run = RocClockifyImport.objects.get(pk=run.pk)
+    latest_dependencies = {
+        migrated: dependency_signature(sample)
+        for migrated, sample in samples.items()
+    }
+    if any(
+        source_signature(run, identity)
+        != source_signature(
+            latest_run,
+            latest_dependencies[enabled(key.strftime("%Y-%m"))],
+        )
+        for key, identity in inputs.items()
     ):
         raise ValueError(
             "ROC inputs changed during preparation; retry the job."

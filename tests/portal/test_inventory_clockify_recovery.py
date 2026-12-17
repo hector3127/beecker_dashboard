@@ -218,6 +218,43 @@ def test_daily_inventory_links_report_projects_and_preserves_local_fallback(
     ]
 
 
+def test_fresh_current_month_avoids_remote_hour_requests(stored, gateway):
+    mark_month()
+    SyncRun.objects.update(status="ok")
+    with (
+        patch(
+            "apps.portal.services.summary_inventory.AzureDevOpsGateway",
+            return_value=gateway,
+        ),
+        patch(
+            "apps.portal.services.summary_inventory.ClockifyClient"
+        ) as catalog,
+        patch(
+            "apps.portal.services.inventory_clockify.ClockifyClient"
+        ) as detail,
+        patch(
+            "apps.portal.services.summary_inventory.timezone.localdate",
+            return_value=CUT,
+        ),
+    ):
+        catalog.return_value.list_projects.return_value = []
+        detail.return_value.fetch_detailed_report_counted.side_effect = (
+            AssertionError("fresh month downloaded again")
+        )
+        run = extract_summaries()
+    assert run.metrics["clockify_requests"] == 0
+    evidence = run.evaazuresource_set.get().resolved_payload()["summary"][
+        "eva_evidence"
+    ]
+    assert evidence["clockify_local_fallbacks"] == []
+    assert (
+        run.evaazuresource_set.get()
+        .evascopesnapshot_set.get()
+        .row["eva_metrics"]["burn"]
+        == 1.5
+    )
+
+
 def test_replay_recovers_old_missing_link_without_any_provider_calls(
     stored, gateway
 ):

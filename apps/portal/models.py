@@ -174,6 +174,34 @@ class RocClockifyImport(models.Model):
     )
 
 
+class RocClockifyMonth(models.Model):
+    """Verified remote months, separate from confirmed local additions."""
+
+    workspace_id = models.CharField(max_length=100)
+    group_id = models.CharField(max_length=100)
+    month = models.DateField()
+    end_date = models.DateField()
+    entries = models.PositiveIntegerField()
+    seconds = models.BigIntegerField()
+    summary_digest = models.CharField(max_length=64)
+    detailed_at = models.DateTimeField()
+    verified_at = models.DateTimeField()
+    general_stamp = models.CharField(max_length=64, blank=True)
+    raw_document = models.ForeignKey(
+        "datastore.EvidenceDocument", on_delete=models.PROTECT
+    )
+
+    class Meta:
+        """Keep workspace, ROC population and month observations independent."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace_id", "group_id", "month"],
+                name="roc_verified_month",
+            )
+        ]
+
+
 class RocTimeEntrySnapshot(models.Model):
     """Exact ROC hours when the general source is absent or has changed."""
 

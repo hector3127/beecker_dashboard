@@ -26,7 +26,7 @@
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table { width:100%; min-width:1000px; border-collapse:separate; border-spacing:0; }
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table :is(th,td) { padding:15px 16px; font-size:13px; line-height:1.5; white-space:nowrap; min-width:0; max-width:none; text-align:right; font-variant-numeric:tabular-nums; border-bottom:1px solid #eee8f6; }
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table :is(th,td):nth-child(-n+3) { text-align:left; }
-.project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table :is(th,td):first-child:not([colspan]) { min-width:38px; width:38px; position:static; box-shadow:none; }
+.project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table :is(th,td):first-child:not([colspan]) { min-width:38px; width:38px; box-shadow:none; }
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table :is(thead,tbody) :is(th,td):nth-child(2) { min-width:260px; position:sticky; left:0; background:#fff; z-index:2; box-shadow:1px 0 0 #eee8f7; }
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table thead th { position:sticky; top:0; z-index:3; background:#f4effc; color:#593b86; font-size:12px; font-weight:600; }
 .project-detail-page #view-container[data-project-section="Esfuerzo"] .ixs-effort-resource-table thead th:nth-child(2) { z-index:4; background:#f4effc; }

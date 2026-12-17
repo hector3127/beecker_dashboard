@@ -46,6 +46,16 @@ def month_entries(
                 ids.add(user_id)
             else:
                 names.add(user_name)
+    if getattr(people, "metadata", None):
+        # Export and detail must obey the same employment days as the cards.
+        clauses = Q(pk__in=[])
+        for person in people:
+            if not person.get("identity_pending") and person["clockify_id"]:
+                clauses |= Q(
+                    user_id=person["clockify_id"],
+                    entry_date__in=person["capacity_dates"],
+                )
+        return rows.filter(clauses)
     return rows.filter(Q(user_id__in=ids) | Q(user_id="", user_name__in=names))
 
 
@@ -75,6 +85,8 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
     )
 
     cutoff = cutoff_for(month)
+    from apps.portal.services.workforce_capacity import contains_day
+
     metadata = project_metadata()
     people = {
         p["id"]: {
@@ -106,6 +118,8 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
     ):
         person_meta = roster_match(roster, row["user_id"], row["user_name"])
         if person_meta is None:
+            continue
+        if not contains_day(person_meta, row["entry_date"]):
             continue
         if (
             person_meta.get("capacity_start")
@@ -223,6 +237,9 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
         "pending": 0,
         "clockify_month": monthly,
     }
+    if getattr(roster, "metadata", None):
+        summary["pending"] = len(roster.metadata["pending"])
+        summary["partial"] = roster.metadata["partial"]
 
     def hours(target: dict[str, Any]) -> dict[str, float]:
         return {
@@ -308,8 +325,16 @@ def capacity_report(month: str, workday_hours: float = 8) -> dict[str, Any]:
                     "daily": {},
                 }
             )
+    from apps.portal.services.workforce_capacity import validate
+
+    validate(roster)
     return {
         "ok": True,
+        **(
+            {"workforce": roster.metadata}
+            if getattr(roster, "metadata", None)
+            else {}
+        ),
         "matrix": sorted(
             matrix_rows, key=lambda r: (r["name"].casefold(), r["project_name"])
         ),

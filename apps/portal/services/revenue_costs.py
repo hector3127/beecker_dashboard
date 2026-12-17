@@ -90,6 +90,7 @@ class CostContext:
     monthly_bands: dict[tuple[str, int, int], tuple[Any, str]] = field(
         default_factory=dict
     )
+    workforce: Any = None
 
     @cached_property
     def azure_ranges(self) -> list[dict[str, Any]]:
@@ -104,12 +105,15 @@ def prepare_cost_context(
     """Prepara IDs, bandas y tarifas una vez antes de iniciar los hilos."""
     reader = reader or build_sheet_repository()
     ids = project_ids(reader) if ids is None else ids
+    from apps.portal.services.workforce_capacity import enabled
+
+    first, last = bounds()
+    legacy = not enabled(first.strftime("%Y-%m"))
     reader.prefetch(
         [
-            "Bandas/rol",
+            *(["Bandas/rol"] if legacy else []),
             "Master rates",
             "CrossMargen",
-            "Banda salarial",
             "Proyectos",
             "Historico_Proyectos",
             "Recursos",
@@ -117,7 +121,6 @@ def prepare_cost_context(
             "Clockify_Vinculos",
         ]
     )
-    roster = read_roster_sheet(reader, "No se puede leer Bandas/rol")
     today = timezone.localdate()
     rates = read_rate_by_band(reader.read_values("Master rates"))
     from apps.portal.services.crossmargin_rates import read_crossmargin_rates
@@ -129,8 +132,24 @@ def prepare_cost_context(
     )
     bands = {}
     monthly_bands = {}
-    first, last = bounds()
-    for row in roster.data_rows:
+    from django.conf import settings
+
+    from apps.portal.services.workforce_financial_bands import (
+        WorkforceFinancialBands,
+    )
+
+    workforce = (
+        WorkforceFinancialBands(rates)
+        if settings.PLANILLA_MASTER_SPREADSHEET_ID
+        else None
+    )
+    legacy = workforce is None or not workforce.applies(first)
+    roster = (
+        read_roster_sheet(reader, "No se puede leer Bandas/rol")
+        if legacy
+        else None
+    )
+    for row in roster.data_rows if roster else []:
         if row:
             person = normalize_name(row[0])
             bands[person] = resolve_person_band(
@@ -153,6 +172,7 @@ def prepare_cost_context(
         bands,
         crossmargin,
         monthly_bands,
+        workforce,
     )
 
 
@@ -202,6 +222,15 @@ def project_ids(reader: Any, account: Any = None) -> Any:
 
 def key(pid: Any) -> Any:
     """Identifica el costo por proyecto y mes de la banda vigente."""
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    hr_key = ""
+    if enabled(bounds()[1].strftime("%Y-%m")):
+        import json
+
+        hr_key = ":hr:" + hashlib.sha256(
+            json.dumps(signature(), sort_keys=True).encode()
+        ).hexdigest()
     return (
         (
             "portal:revenue-cost:2026:aer-month-v7:"
@@ -212,6 +241,7 @@ def key(pid: Any) -> Any:
         + ":"
         + hashlib.sha256(pid.casefold().encode()).hexdigest()
         + cache_suffix()
+        + hr_key
     )
 
 
@@ -256,7 +286,7 @@ def resolve_person_band(row: Any, headers: Any, rates: Any, today: Any) -> Any:
 
 
 def resolve_entry_rate(
-    context: Any, name: str, day: date
+    context: Any, name: str, day: date, entry_id: str = ""
 ) -> tuple[Any, Any, Any, str]:
     """Share the existing financial rate selection with project summaries."""
     person_key = normalize_name(name)
@@ -267,6 +297,10 @@ def resolve_entry_rate(
         )
     else:
         band, band_month = context.bands.get(person_key, ("", ""))
+    workforce = getattr(context, "workforce", None)
+    from_workforce = workforce is not None and workforce.applies(day)
+    if from_workforce:
+        band, band_month, _ = workforce.resolve(name, day, entry_id)
     from apps.portal.services.crossmargin_rates import crossmargin_rate
 
     in_crossmargin, rate = crossmargin_rate(
@@ -278,7 +312,11 @@ def resolve_entry_rate(
         band,
         band_month,
         rate,
-        "CrossMargen" if in_crossmargin else "Bandas/rol",
+        "CrossMargen"
+        if in_crossmargin
+        else "Planilla Máster"
+        if from_workforce
+        else "Bandas/rol",
     )
 
 
@@ -536,7 +574,7 @@ def calculate_project_cost(pid: Any, context: Any = None) -> Any:
         person_key = normalize_name(entry.resource_name)
         day = entry.entry_date.date() if entry.entry_date else today
         band, band_month, rate, rate_source = resolve_entry_rate(
-            context, entry.resource_name, day
+            context, entry.resource_name, day, entry.entry_id
         )
         person = people.setdefault(
             person_key,

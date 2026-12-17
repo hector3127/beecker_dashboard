@@ -3,6 +3,7 @@
 import { el } from "#app/lib/dom.js";
 import { formatNumber } from "#app/lib/format.js";
 import { renderGlossary } from "./glossary.js";
+import { indicatorHelp, sectionHeading } from "./help.js";
 import { managerFilter } from "./manager_filter.js?v=20261029";
 
 export const DASH = "—";
@@ -108,10 +109,7 @@ export function renderFilter(data) {
     managerFilter(filters),
     range,
     el("button", { type: "submit", class: "kpi-apply", text: "Consultar" }),
-    el("span", {
-      class: "hint",
-      text: `Corte: ${cut.label}. El mes controla las tarjetas y la tabla por DM; el año controla la tendencia y los dos históricos; los DMs seleccionados se aplican a todo. El rango limita la tabla mensual y las rachas.`,
-    }),
+    indicatorHelp("Corte y filtros", `Corte guardado: ${cut.label}. El mes elige las tarjetas y la tabla por DM. El año elige la tendencia y los históricos. La selección de DMs se aplica a toda la vista; el rango de meses limita la tabla mensual y las rachas.`),
   );
   year.addEventListener("change", () => form.requestSubmit());
   const validateRange = () =>
@@ -128,7 +126,7 @@ export function renderFilter(data) {
         el("input", { type: "hidden", name: "dm", value: "__none__" }),
       );
   });
-  return [form, renderGlossary()];
+  return [form, renderGlossary(data)];
 }
 
 /** @param {string} label @param {Node | string} value @param {string} note @param {string} [valueClass] */
@@ -136,9 +134,8 @@ function card(label, value, note, valueClass = "kv") {
   return el(
     "div",
     { class: "kc" },
-    el("div", { class: "kl", text: label }),
+    el("div", { class: "kpi-label-row" }, el("div", { class: "kl", text: label }), indicatorHelp(label, note)),
     el("div", { class: valueClass }, value),
-    el("div", { class: "ke", text: note }),
   );
 }
 
@@ -175,7 +172,7 @@ export function renderCards(summary) {
       summary.previous &&
         Number.isFinite(summary.previous.c) &&
         Number.isFinite(totals.c)
-        ? `${formatNumber(totals.c - summary.previous.c, 1)} puntos porcentuales respecto al mes anterior`
+        ? `Porcentaje de proyectos dentro del presupuesto de horas. ${formatNumber(totals.c - summary.previous.c, 1)} puntos porcentuales respecto al mes anterior. La flecha compara el mes anterior con el consultado.`
         : "Mes anterior sin captura comparable",
     ),
     card(
@@ -185,19 +182,19 @@ export function renderCards(summary) {
       summary.previous &&
         summary.previous.total > 0 &&
         Number.isFinite(totals.total)
-        ? `${percent(((totals.total - summary.previous.total) / summary.previous.total) * 100)} respecto al mes anterior`
+        ? `Proyectos asignados en el corte. ${percent(((totals.total - summary.previous.total) / summary.previous.total) * 100)} respecto al mes anterior. La flecha compara el mes anterior con el consultado.`
         : "Mes anterior sin captura comparable",
     ),
     card(
       "Mejor racha",
       best ? best.name : DASH,
-      best?.note || share(best),
+      `DM con más meses al 100% de cumplimiento en costo dentro del rango. No exige meses consecutivos. ${best?.note || share(best)}`,
       "kv txt",
     ),
     card(
       "Peor racha",
       worst ? worst.name : DASH,
-      worst?.note || share(worst),
+      `DM con más meses entre 0% y 50% de cumplimiento en costo dentro del rango. No exige meses consecutivos. ${worst?.note || share(worst)}`,
       "kv txt",
     ),
   );
@@ -251,11 +248,7 @@ export function renderTable(summary, managerUrl) {
   return el(
     "div",
     { class: "card" },
-    el("h2", { text: "Por Delivery Manager" }),
-    el("div", {
-      class: "hs",
-      text: "TP: proyectos guardados del DM al corte seleccionado. T: % con desviación ≤ 0. C: % con avance ≤ 100% (cumplimiento en costo). Fuera de tiempo y fuera de costo son conteos independientes; un proyecto puede aparecer en ambos.",
-    }),
+    sectionHeading("Por Delivery Manager", "TP es el total de proyectos del corte. T indica el porcentaje en tiempo; C, el porcentaje dentro del presupuesto de horas. Los conteos fuera de tiempo y fuera de costo son independientes: un proyecto puede aparecer en ambos. El color de En tiempo es rojo por debajo de 40% y verde desde 80%."),
     el(
       "div",
       { class: "table-scroll" },
@@ -297,9 +290,5 @@ export function renderTable(summary, managerUrl) {
         ),
       ),
     ),
-    el("p", {
-      class: "note",
-      text: "En tiempo: rojo menos de 40%, verde 80% o más.",
-    }),
   );
 }

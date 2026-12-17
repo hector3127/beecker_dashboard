@@ -5,7 +5,10 @@ from django.utils import timezone
 
 from apps.portal.services import operational_results
 from apps.portal.services.eva4_hours import resolve_month
-from apps.portal.services.operational_details import prepare_details
+from apps.portal.services.operational_details import (
+    prepare_details,
+    prepare_known_facturability_cuts,
+)
 
 
 class Command(BaseCommand):
@@ -17,6 +20,11 @@ class Command(BaseCommand):
         """Select one synchronized month or known/current-year months."""
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--month")
+        parser.add_argument(
+            "--facturability-only",
+            action="store_true",
+            help="Prepara sólo Facturabilidad, sin depender de EVA/inversión.",
+        )
 
     def handle(self, *args, **options):
         """Validate parameters before starting the preparation job."""
@@ -33,7 +41,11 @@ class Command(BaseCommand):
             return
         self.stdout.write(
             str(
-                prepare_details(
+                (
+                    prepare_known_facturability_cuts
+                    if options["facturability_only"]
+                    else prepare_details
+                )(
                     months=[month.strftime("%Y-%m")]
                     if options["month"]
                     else None

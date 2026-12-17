@@ -189,7 +189,7 @@ def test_glossary_explains_every_column_and_opens_on_demand(
     glossary.locator("summary").click()
     for term in [
         "Ingresos contratados",
-        "Ingresos operados",
+        "Revenue operado",
         "Facturado",
         "Cobrado",
         "Costos",
@@ -285,12 +285,8 @@ def test_account_group_contains_multiple_opportunities_without_changing_values(
         "2 oportunidades"
     )
     expect(portal.locator("tr[data-opportunity]")).to_have_count(2)
-    expect(portal.locator("tr[data-opportunity]").first).to_contain_text(
-        "55.00%"
-    )
-    expect(portal.locator("tr[data-opportunity]").last).to_contain_text(
-        "40.00%"
-    )
+    expect(portal.locator("tr[data-opportunity]").first).to_contain_text("55%")
+    expect(portal.locator("tr[data-opportunity]").last).to_contain_text("40%")
     group = portal.locator(".account-group-toggle")
     expect(portal.locator("tr[data-opportunity]:visible")).to_have_count(0)
     group.click()
@@ -372,20 +368,20 @@ def test_shared_cost_shows_available_values_with_partial_reference(
     )
     portal.locator(".account-group-toggle").first.click()
     main = portal.locator("tr[data-opportunity]").first
-    expect(main).to_contain_text("126.50%")
+    expect(main).to_contain_text("127%")
     expect(main).to_contain_text("Validar dato de origen (>100%)")
     expect(main).to_contain_text("Referencia compartida")
     expect(main).not_to_contain_text("Pendiente de asignación")
-    expect(main).to_contain_text("-44.18%*")
-    expect(main).to_contain_text("-170.68 pp*")
+    expect(main).to_contain_text("-44%*")
+    expect(main).to_contain_text("-171 pp*")
     other = portal.locator("tr[data-opportunity]").last
-    expect(other).to_contain_text("60.00%")
-    expect(other).to_contain_text("0.00 pp")
+    expect(other).to_contain_text("60%")
+    expect(other).to_contain_text("0 pp")
     expect(other.locator(".margin-unassigned")).to_have_count(0)
     main.locator("[data-opportunity-toggle]").click()
     panel = portal.locator(".opportunity-panel-row").first
     expect(panel).not_to_contain_text("Pendiente de asignación")
-    expect(panel).to_contain_text("-44.18%*")
+    expect(panel).to_contain_text("-44%*")
     panel.locator(".opportunity-people summary").first.click()
     people = panel.locator(".opportunity-people-content").first
     missing = people.get_by_role("row").filter(has_text="Sin tarifa")
@@ -404,7 +400,7 @@ def test_collapsed_account_totals_stay_global_during_search(portal, datos):
     header = portal.locator(".account-group-row").first
     expect(header.locator("td")).to_have_count(10)
     expect(header.locator("td").nth(1)).to_contain_text("$500")
-    expect(header.locator("td").nth(6)).to_contain_text("55.00%")
+    expect(header.locator("td").nth(6)).to_contain_text("55%")
     expect(header.locator("td").nth(5)).to_contain_text("Pendiente")
     before = [header.locator("td").nth(i).inner_text() for i in range(1, 9)]
     portal.fill("#opportunity-search", "OP.9")
@@ -430,7 +426,7 @@ def test_account_exposes_cost_without_revenue_id(portal, datos):
     portal.goto(portal.base + PAGE)
     heading = portal.locator(".account-group-row").first
     expect(heading).to_contain_text("Costo sin ID en revenue: AER.NEM.003")
-    expect(heading.locator("td").nth(7)).to_contain_text("47.56%*")
+    expect(heading.locator("td").nth(7)).to_contain_text("48%*")
 
 
 @pytest.mark.parametrize("width", [1450, 900, 390])
@@ -439,24 +435,26 @@ def test_method_cards_keep_the_current_rules_and_fold(portal, datos, width):
 
     portal.set_viewport_size({"width": width, "height": 1000})
     portal.goto(portal.base + PAGE)
-    method = portal.locator(".opportunity-method")
+    method = portal.locator(".margins-glossary")
     expect(method).to_be_visible()
-    cards = method.locator(".method-info-card")
-    expect(cards).to_have_count(6)
+    cards = method.locator(".glossary-definition-card")
+    expect(cards).to_have_count(3)
     expect(cards.first).to_be_hidden()
     method.locator("summary").click()
     expect(cards.first).to_be_visible()
-    expect(method.get_by_role("heading", name="Qué representa")).to_be_visible()
-    expect(method.get_by_role("heading", name="Qué incluye")).to_be_visible()
-    expect(method.locator(".method-scope")).to_contain_text("se excluyen")
-    expect(method.locator(".method-margins")).to_contain_text(
-        "(revenue del periodo − costos) ÷ revenue del periodo"
-    )
-    expect(method.locator(".method-deviation")).to_contain_text(
-        "Margen real − margen vendido"
-    )
-    expect(method.locator(".method-notes")).to_contain_text(
-        "una sola vez por registro de horas"
+    expect(
+        method.get_by_role("heading", name="Ingresos por oportunidad")
+    ).to_be_visible()
+    expect(
+        method.get_by_role("heading", name="Facturación y cobranza")
+    ).to_be_visible()
+    expect(
+        method.get_by_role("heading", name="Costos y márgenes")
+    ).to_be_visible()
+    expect(method).to_contain_text("(ingreso − costo) ÷ ingreso × 100")
+    expect(method).to_contain_text("Diferencia entre margen real y vendido")
+    expect(method.locator("footer")).to_contain_text(
+        "una sola vez a nivel cuenta"
     )
     assert method.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
     assert portal.evaluate(

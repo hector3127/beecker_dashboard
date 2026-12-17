@@ -100,4 +100,9 @@ def test_project_views_match_original(scenario, expected):
     result = json.loads(json.dumps(result))
     # datosFaltantes es nuevo: avisa de fechas/presupuesto sin capturar.
     (result.get("proyecto") or {}).pop("datosFaltantes", None)
+    for key in ("filas", "filasRecursosCompleto", "filasRecursosTop"):
+        for row in result.get(key, []):
+            row.pop("asignacionPendiente", None)
+    for key in ("totales", "totalesRecursos"):
+        result.get(key, {}).pop("asignacionPendiente", None)
     assert result == expected

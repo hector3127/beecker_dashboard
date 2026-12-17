@@ -18,7 +18,8 @@ from apps.portal.services.holidays import count_business_days
 
 """BKD.120.015 - Capacidad instalada del portal
 Arma la pantalla con las asignaciones del mes que ya calcula
-apps/capacidad (Recursos + Bandas/rol + MPB): recursos, capacidad base
+apps/capacidad (Recursos + plantilla del periodo + MPB): recursos y capacidad
+base
 (dias habiles sin festivos por jornada) y horas diarias asignadas. Las
 horas reales de Clockify y Azure DevOps se quedan en el panel anterior.
 """

@@ -419,6 +419,8 @@ body{background:radial-gradient(ellipse at 50% 0,#f0edff,transparent 65%),#f8f7f
 .glossary-footer-icon{width:27px}.glossary-footer-copy{flex:1 1 calc(100% - 35px)}
 }
 
+/* Las categorías del glosario no representan resultados buenos o malos. */
+.margins-page .margins-glossary .glossary-item-icon { background: var(--brand-soft); color: var(--brand); }
 /* El glosario se abre desde su encabezado, sin botón adicional +/−. */
 .margins-controls .margins-glossary>summary::after{content:none;display:none}
 

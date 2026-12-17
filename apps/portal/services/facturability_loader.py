@@ -23,13 +23,10 @@ from core.exceptions import DashboardError, describe_error
 from core.sheets.factory import build_sheet_repository
 
 """BKD.120.024 - Cargador de Facturabilidad
-Lee cada mes igual que GSE con la fuente "API Clockify": usa la base de
-Clockify guardada en Sheets cuando cubre el mes y, si no, descarga el
-reporte de Clockify. La plantilla se lee directamente de Bandas/rol para
-el mes, sin exigir Recursos ni MPB. Si falta la columna mensual se usan
-las personas con horas de GSE con un aviso. Nunca guarda lo
-descargado en Sheets (persist=None): solo lectura. El resultado correcto
-se guarda 10 minutos por mes en la cache de Django.
+Desde el corte de migración lee Planilla y horas locales de Clockify.
+La ruta histórica conserva la plantilla anterior y su alcance aprobado.
+Los resultados preparados viven en la base; el modo compatible conserva
+la caché temporal. No escribe fuentes de Sheets durante una consulta.
 """
 
 logger = logging.getLogger(__name__)
@@ -68,6 +65,10 @@ def read_gse_month(month: str, *, from_store: bool = False) -> dict[str, Any]:
     Returns:
         El resultado de gseObtenerMes o {"ok": False, "error"}.
     """
+    from apps.portal.services.workforce_capacity import enabled
+
+    if enabled(month):
+        return _read_workforce_month(month)
     try:
         durable = operational_results.enabled()
         reader = (
@@ -180,6 +181,65 @@ def _apply_october_aer_adjustments(result):
             )
 
 
+def _read_workforce_month(month: str) -> dict[str, Any]:
+    """Use the same local execution population as installed capacity."""
+    from apps.portal.services.financial_sources import LocalSheets
+    from apps.portal.services.operations_live import live_gse
+
+    try:
+        result = live_gse(
+            {
+                "ok": True,
+                "mes": month,
+                "capacidadInicial": True,
+                "serviciosFacturables": facturable_services(month),
+            },
+            month,
+            operational_results.reader()
+            if operational_results.enabled()
+            else LocalSheets(),
+        )
+        workforce = result.get("workforce")
+        if not workforce:
+            return {
+                "ok": False,
+                "mes": month,
+                "error": "El mes de Clockify no está sincronizado.",
+            }
+        result["plantillaAviso"] = (
+            "Plantilla y vigencias de Planilla Máster; horas de Clockify "
+            "con el mismo alcance que Capacidad instalada."
+        )
+        if workforce["partial"]:
+            return {
+                **result,
+                "ok": False,
+                "error": "Planilla Máster tiene pendientes de identidad, "
+                "vigencia o actualización. Revisa Capacidad instalada.",
+            }
+        return result
+    except DashboardError as error:
+        return {"ok": False, "mes": month, "error": describe_error(error)}
+
+
+def _month_cache_key(month: str) -> str:
+    """Include HR revisions without invalidating historical source keys."""
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    value = f"{FACTURABILITY_CACHE_PREFIX}{month}"
+    if enabled(month):
+        import hashlib
+        import json
+
+        value += (
+            ":hr:v2:"
+            + hashlib.sha256(
+                json.dumps(signature(), sort_keys=True).encode()
+            ).hexdigest()
+        )
+    return value
+
+
 def load_month_sources(month: str) -> MonthSources:
     """
     Lee las horas de GSE de un mes.
@@ -199,7 +259,7 @@ def load_month_sources(month: str) -> MonthSources:
                 month, error="Facturabilidad pendiente de preparar."
             )
         return _calculate_month_sources(month)
-    key = f"{FACTURABILITY_CACHE_PREFIX}{month}"
+    key = _month_cache_key(month)
     cached = cache.get(key)
 
     if isinstance(cached, MonthSources):
@@ -285,6 +345,6 @@ def peek_month_sources(month: str) -> MonthSources | None:
             if saved is not None
             else None
         )
-    cached = cache.get(f"{FACTURABILITY_CACHE_PREFIX}{month}")
+    cached = cache.get(_month_cache_key(month))
 
     return cached if isinstance(cached, MonthSources) else None

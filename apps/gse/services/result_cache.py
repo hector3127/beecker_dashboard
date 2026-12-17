@@ -161,6 +161,9 @@ class ResultCache:
 
     def _key(self, year: object, area: str) -> str:
         """Llave con el libro, el ano, el area y el mes de hoy."""
+        from apps.portal.services.workforce_capacity import enabled, signature
+
+        hr = signature() if enabled(f"{parse_year(year) or 2000}-12") else None
         scope = json.dumps(
             [
                 RESULT_CACHE_SCOPE,
@@ -168,6 +171,7 @@ class ResultCache:
                 parse_year(year) or str(year),
                 norm(area),
                 self._month,
+                *([hr] if hr else []),
             ],
             separators=(",", ":"),
             ensure_ascii=False,

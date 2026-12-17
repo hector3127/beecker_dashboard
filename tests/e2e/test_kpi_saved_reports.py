@@ -51,7 +51,7 @@ def test_saved_kpis_keep_layout_and_only_actual_month_has_values(
     page.set_viewport_size({"width": width, "height": 1000})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(live_server.url + PAGE)
+    page.goto(live_server.url + PAGE + "?rango_desde=1&rango_hasta=12")
     expect(page.locator("#kpi-cut")).to_have_value("2026-10")
     expect(page.locator(".two table tbody tr")).to_have_count(2)
     expect(page.locator(".two table tbody tr").first).to_contain_text("50%")
@@ -99,3 +99,44 @@ def test_global_filter_and_missing_date_do_not_reconstruct_from_eva(
     )
     expect(page.locator(".kp .kc").nth(1).locator(".kv")).to_have_text("—")
     expect(page.locator("#kpi-month-history tbody tr")).to_have_count(1)
+
+
+@pytest.mark.parametrize("width", [1450, 390])
+def test_indicator_help_keeps_values_and_supports_keyboard_and_click(
+    page, live_server, saved_site, width
+):
+    page.set_viewport_size({"width": width, "height": 1000})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(live_server.url + PAGE)
+    cards = page.locator(".kp .kc .kv")
+    expect(cards).to_have_count(4)
+    original_values = cards.all_text_contents()
+    info = page.get_by_role(
+        "button", name="Información de Cumplimiento en costo (C)", exact=True
+    )
+    tip = page.locator("#" + info.get_attribute("aria-describedby"))
+    expect(tip).to_be_hidden()
+    info.focus()
+    expect(tip).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(tip).to_be_hidden()
+    info.click()
+    expect(tip).to_be_visible()
+    info.click()
+    expect(tip).to_be_hidden()
+    assert cards.all_text_contents() == original_values
+    assert page.locator(".kp .ke, .card .hs, .pgh p").count() == 0
+    glossary = page.locator(".kpi-glossary")
+    glossary.locator(":scope > summary").click()
+    expect(glossary.locator("dd").first).to_be_visible()
+    assert (
+        glossary.locator(".kpi-gl-heading p, .kpi-gl-title>span").count() == 0
+    )
+    assert page.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+    assert not errors
+    output = Path("outputs/kpi-glossary-review-20261209")
+    output.mkdir(parents=True, exist_ok=True)
+    glossary.screenshot(path=str(output / f"glossary-{width}.png"))

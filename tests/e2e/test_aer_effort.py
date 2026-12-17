@@ -48,6 +48,46 @@ def enter(page):
     expect(page.locator(".aer-clockify-preview")).to_be_visible()
 
 
+@pytest.mark.parametrize("width", [1450, 390])
+def test_planilla_reference_keeps_aer_resource_totals(
+    portal, effort, fixed_day, width
+):
+    data, _, _ = effort
+    data["detalleRecursos"] = [
+        {
+            "recurso": "Ana Pérez",
+            "rol": "QA",
+            "horasTotales": 20,
+            "facturables": 16,
+            "noFacturables": 4,
+            "fueraHorario": 0,
+            "pctTotal": 100,
+            "planilla": {
+                "job": "QA <b>RH</b>",
+                "band": "B2",
+                "kind": "current",
+                "date": "2026-12-15",
+                "source_sheet": "Vigente",
+                "source_row": 15,
+                "revision": 2,
+            },
+        }
+    ]
+    portal.set_viewport_size({"width": width, "height": 950})
+    enter(portal)
+    reference = portal.locator(".ixs-workforce-reference")
+    expect(reference).to_contain_text("QA <b>RH</b>")
+    expect(reference).to_contain_text("Banda B2")
+    expect(reference.locator("b")).to_have_count(0)
+    expect(reference.locator("small")).to_have_attribute(
+        "title", "Vigente · Fila 15 · Revisión 2"
+    )
+    expect(reference.locator("xpath=ancestor::tr")).to_contain_text("20")
+    assert portal.evaluate(
+        "document.documentElement.scrollWidth <= innerWidth + 1"
+    )
+
+
 def test_query_uses_api_and_filters_only_records(portal, effort, fixed_day):
     _, _, calls = effort
     requests = []

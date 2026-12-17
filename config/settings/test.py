@@ -43,3 +43,4 @@ REST_FRAMEWORK = {
 
 # Un corte manual local no debe afectar las fechas de los fixtures.
 OPERATIONS_CAPACITY_CUTOFF = ""
+PLANILLA_MASTER_SPREADSHEET_ID = ""

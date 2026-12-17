@@ -26,8 +26,10 @@ from apps.ejecutivo.services.project_dashboard import (
 )
 from apps.ejecutivo.services.project_detail import (
     ProjectDetailSources,
+    build_category_distribution,
     build_error_detail,
     build_project_detail,
+    build_role_breakdown,
     find_project_row,
 )
 from apps.ejecutivo.services.project_hours import (
@@ -112,7 +114,24 @@ def load_project_detail(
             band_info=load_band_info_by_resource(reader),
         )
 
-        return build_project_detail(project_id, sources, now)
+        from apps.ejecutivo.services.project_resource_roles import (
+            enrich_resource_roles,
+        )
+
+        result = build_project_detail(project_id, sources, now)
+        enrich_resource_roles(project_id, result["filas"])
+        result["porRol"] = build_role_breakdown(result["filas"])
+        result["distribucionCategoria"] = build_category_distribution(
+            result["filas"], result["totales"]["horasReales"]
+        )
+        from apps.ejecutivo.services.project_workforce_reference import (
+            enrich_workforce_reference,
+        )
+
+        reference = enrich_workforce_reference(result["filas"], sources.entries)
+        if reference is not None:
+            result["planilla"] = reference
+        return result
     except DashboardError as error:
         logger.warning("Detalle de %s no disponible: %s", project_id, error)
         return build_error_detail(project_id, describe_error(error))

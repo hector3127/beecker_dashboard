@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 
 from apps.datastore.models import (
@@ -49,7 +50,6 @@ CLIENT_COLUMNS: tuple[tuple[str, int, str], ...] = (
     ("DataRevenue", 1, "Cliente"),
     ("Backlog_Proyectos", 0, "Account Name"),
     ("CatalagoProyectos", 7, "Cliente"),
-    ("Clientes", 0, "Cliente"),
 )
 PERSON_COLUMNS: tuple[tuple[str, int, str, str], ...] = (
     ("Proyectos", 4, "Scrum_Master", "scrum_master"),
@@ -315,23 +315,35 @@ def build_persons(
     Returns:
         llave normalizada -> persona.
     """
-    grouped = collect_names(
-        [(s, i, h) for s, i, h, _ in PERSON_COLUMNS], sheets, result.warnings
-    )
-    roles: dict[str, set[str]] = defaultdict(set)
-    for sheet, index, header, role in PERSON_COLUMNS:
-        for value in (
-            read_column(sheets.get(sheet, []), index, header, sheet, []) or []
-        ):
-            if name_key(value):
-                roles[name_key(value)].add(role)
-    clockify_ids = roster_clockify_ids(sheets, result.warnings)
-    for user_id, user_name in clockify_users():
-        key = name_key(user_name)
-        if key:
-            grouped[key][clean_text(user_name)] += 1
-            roles[key].add("usuario_clockify")
-            clockify_ids.setdefault(key, user_id)
+    workforce = bool(settings.PLANILLA_MASTER_SPREADSHEET_ID)
+    canonical, preferred = {}, {}
+    if workforce:
+        from apps.datastore.services.workforce_catalog import person_inputs
+
+        grouped, roles, clockify_ids, canonical, preferred = person_inputs(
+            PERSON_COLUMNS, sheets, result, clockify_users()
+        )
+    else:
+        grouped = collect_names(
+            [(s, i, h) for s, i, h, _ in PERSON_COLUMNS],
+            sheets,
+            result.warnings,
+        )
+        roles = defaultdict(set)
+        for sheet, index, header, role in PERSON_COLUMNS:
+            for value in (
+                read_column(sheets.get(sheet, []), index, header, sheet, [])
+                or []
+            ):
+                if name_key(value):
+                    roles[name_key(value)].add(role)
+        clockify_ids = roster_clockify_ids(sheets, result.warnings)
+        for user_id, user_name in clockify_users():
+            key = name_key(user_name)
+            if key:
+                grouped.setdefault(key, Counter())[clean_text(user_name)] += 1
+                roles[key].add("usuario_clockify")
+                clockify_ids.setdefault(key, user_id)
 
     manual = {a.key: a for a in PersonAlias.objects.filter(manual=True)}
     by_key: dict[str, Person] = {}
@@ -339,13 +351,24 @@ def build_persons(
         if key in manual:
             person = manual[key].person
         else:
+            person_key = canonical.get(key, key)
             person, _ = Person.objects.get_or_create(
-                key=key, defaults={"name": pick_name(spellings)}
+                key=person_key, defaults={"name": pick_name(spellings)}
             )
-            person.name = pick_name(spellings)
+            person.name = preferred.get(person_key, pick_name(spellings))
         person.roles = sorted(set(person.roles) | roles[key])
         if clockify_ids.get(key):
-            person.clockify_user_id = clockify_ids[key]
+            if key in manual and person.clockify_user_id not in {
+                "",
+                clockify_ids[key],
+            }:
+                result.warnings.append(
+                    f"{key}: el alias manual tiene otro ID; requiere revisión."
+                )
+            else:
+                person.clockify_user_id = clockify_ids[key]
+        elif workforce and key not in manual:
+            person.clockify_user_id = ""
         person.save()
         by_key[key] = person
         if key not in manual:

@@ -42,6 +42,18 @@ def load_capacity(month: str, refresh: bool = False) -> CapacityLoad:
         Los datos, o vacios con el motivo si no se pudo leer.
     """
     key = f"{CAPACITY_CACHE_PREFIX}{month}"
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    if enabled(month):
+        import hashlib
+        import json
+
+        key += (
+            ":hr-assignments-v1:"
+            + hashlib.sha256(
+                json.dumps(signature(), sort_keys=True).encode()
+            ).hexdigest()
+        )
     data = None if refresh else cache.get(key)
 
     if not isinstance(data, dict):

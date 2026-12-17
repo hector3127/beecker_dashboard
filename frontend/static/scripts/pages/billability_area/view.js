@@ -2,7 +2,7 @@ import { months } from "./model.js";
 import { el, node, text, input, select, label, button, icon } from "./ui.js";
 import { overview } from "./general.js";
 import { selectedArea } from "./selected-area.js";
-import { resourceDetail, percentResources } from "./resources.js";
+import { resourceDetail, percentResources } from "./resources.js?v=20261216-personnel-sources";
 import { hoursDetail } from "./hours.js";
 import { kpis } from "./kpis.js";
 

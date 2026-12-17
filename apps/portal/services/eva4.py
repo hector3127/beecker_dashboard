@@ -119,7 +119,9 @@ def cached_eva4(month: str | None = None) -> dict[str, Any]:
     if operational_results.enabled():
         chosen = resolve_month(month, timezone.localdate()).strftime("%Y-%m")
         return operational_results.read("eva4", {"month": chosen}) or {
-            "available": False
+            "available": False,
+            "month": chosen,
+            "error": f"EVA-04 pendiente de preparar para {chosen}.",
         }
     return cache.get(snapshot_key(month)) or {"available": False}
 

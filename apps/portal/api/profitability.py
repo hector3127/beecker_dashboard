@@ -1,5 +1,6 @@
 """Existing financial account evidence, with the usual capability and scope."""
 
+from rest_framework.exceptions import NotFound, ParseError, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,6 +12,17 @@ from apps.portal.services.account_profitability import (
 from apps.portal.services.executive_period import applied, bounds
 from apps.portal.services.finance_review import presentation
 from apps.portal.services.financial_cache import cached_financial_snapshot
+from apps.profitability.commercial import reference as commercial_reference
+from apps.profitability.commercial import status as commercial_status
+from apps.profitability.operational_estimates import (
+    account_estimates,
+)
+from apps.profitability.operational_estimates import (
+    status as operational_status,
+)
+from apps.profitability.project_catalog import catalog as project_catalog
+from apps.profitability.sources import catalog
+from apps.profitability.workforce import START
 from core.utils.dates import to_datetime
 from core.utils.text import normalize_name
 
@@ -67,7 +79,10 @@ class ProfitabilityPortfolioView(APIView):
     def get(self, request):
         """Public authorized accounts and scoped company totals."""
         scope = scope_for(request)
-        with applied(requested_period(request)):
+        period = requested_period(request)
+        if period and period.start < START:
+            raise ParseError("Rentabilidad de cuentas inicia en 2026.")
+        with applied(period):
             rows = load_account_profitability().get("accounts", [])
             rows = [row for row in rows if scope.allows_account(row["name"])]
             snapshot = cached_financial_snapshot()
@@ -132,6 +147,13 @@ class ProfitabilityPortfolioView(APIView):
                     "accounts": accounts,
                     "totals": presentation(request, totals),
                     "project_dates": project_dates(scope),
+                    "project_catalog": project_catalog(scope),
+                    "client_catalog": catalog(scope),
+                    "clockify_from": clockify_from(),
+                    "revenue_from": revenue_from(),
+                    "workforce_source": workforce_status(),
+                    "operational_source": operational_status(),
+                    "commercial_source": commercial_status(),
                 },
                 "meta": {
                     "start": first.isoformat(),
@@ -140,3 +162,182 @@ class ProfitabilityPortfolioView(APIView):
                 },
             }
         )
+
+
+def clockify_from():
+    """First month stored locally; costs cannot be read before it."""
+    from apps.datastore.models import ClockifyMonthSync
+
+    first = ClockifyMonthSync.objects.order_by("month").first()
+    return max(first.month, START).isoformat() if first else None
+
+
+def workforce_status():
+    """Publish source availability without disclosing HR identities."""
+    from apps.profitability.workforce_rates import WorkforceRates
+
+    return WorkforceRates(load_people=False).metadata()
+
+
+class ProfitabilityOperationalEstimatesView(APIView):
+    """Read only the independent account's imported operational source."""
+
+    permission_classes = ProfitabilityPortfolioView.permission_classes
+
+    def get(self, request):
+        """Expose account-scoped rows with their independent revision."""
+        account = request.query_params.get("nombre", "").strip()
+        pid = request.query_params.get("id", "").strip()
+        if not account:
+            raise ParseError("Falta cuenta.")
+        if not scope_for(request).allows_account(account):
+            raise PermissionDenied("No tienes acceso a esta cuenta.")
+        result = account_estimates(account, pid)
+        return Response(
+            {
+                "data": result,
+                "meta": {"from": START.isoformat(), "scope": "project_total"},
+            }
+        )
+
+
+class ProfitabilityCommercialView(APIView):
+    """Read only the permitted account's exact commercial source evidence."""
+
+    permission_classes = ProfitabilityPortfolioView.permission_classes
+
+    def get(self, request):
+        """Never turn monthly recognized revenue into a sold price."""
+        account = request.query_params.get("nombre", "").strip()
+        if not account:
+            raise ParseError("Falta cuenta.")
+        if not scope_for(request).allows_account(account):
+            raise PermissionDenied("No tienes acceso a esta cuenta.")
+        result = commercial_reference(
+            account, request.query_params.get("id", "").strip()
+        )
+        return Response({"data": result, "meta": {"from": START.isoformat()}})
+
+
+class ProfitabilityControlView(APIView):
+    """Read prepared comparisons and review tasks within the allowed scope."""
+
+    permission_classes = ProfitabilityPortfolioView.permission_classes
+
+    def get(self, request):
+        """Filter account and project before consolidating unique records."""
+        from apps.profitability.controls import report
+
+        scope = scope_for(request)
+        account = request.query_params.get("nombre", "").strip()
+        if account and not scope.allows_account(account):
+            raise PermissionDenied("No tienes acceso a esta cuenta.")
+        return Response(
+            {
+                "data": report(
+                    scope, account, request.query_params.get("id", "").strip()
+                ),
+                "meta": {},
+            }
+        )
+
+
+class ProfitabilityProjectWorkforceView(APIView):
+    """An independent estimate for one authorized account and project."""
+
+    permission_classes = ProfitabilityPortfolioView.permission_classes
+
+    def get(self, request):
+        """Read persisted entry allocation, HR history and annual rates only."""
+        from apps.portal.services.financial_sources import financial_reader
+        from apps.portal.services.revenue_costs import project_ids
+        from apps.profitability.models import SourceSnapshot
+        from apps.profitability.workforce_costs import (
+            estimate_project,
+            project_evidence,
+        )
+        from core.data_cache import read_revision
+
+        account = request.query_params.get("nombre", "").strip()
+        pid = request.query_params.get("id", "").strip()
+        if not account or not pid:
+            raise ParseError("Falta cuenta o Project ID.")
+        if not scope_for(request).allows_account(account):
+            raise PermissionDenied("No tienes acceso a esta cuenta.")
+        with applied(requested_period(request)):
+            revision = read_revision()
+            first, last = bounds()
+            if first < START:
+                raise ParseError("La estimación por Planilla inicia en 2026.")
+            allowed = {
+                value.casefold(): value
+                for value in project_ids(financial_reader(), account)
+            }
+            own_revision = None
+            if pid.casefold() not in allowed:
+                own_revision = list(
+                    SourceSnapshot.objects.order_by("name").values_list(
+                        "name", "revision", "error"
+                    )
+                )
+                own = account_estimates(account, pid)
+                reference = commercial_reference(account, pid)
+                if (own.get("available") and own.get("projects")) or (
+                    reference.get("available")
+                    and reference.get("opportunities")
+                ):
+                    allowed[pid.casefold()] = pid
+            if pid.casefold() not in allowed:
+                raise NotFound("El proyecto no pertenece a esta cuenta.")
+            saved, error = project_evidence(allowed[pid.casefold()], account)
+            result = estimate_project(saved, first, last)
+            if error:
+                result.update(preparing=False, error=error)
+            latest = workforce_status()
+            used = result.get("source", {})
+            if (
+                read_revision() != revision
+                or latest.get("revision") != used.get("revision")
+                or latest.get("rate_revisions") != used.get("rate_revisions")
+                or (
+                    own_revision is not None
+                    and own_revision
+                    != list(
+                        SourceSnapshot.objects.order_by("name").values_list(
+                            "name", "revision", "error"
+                        )
+                    )
+                )
+            ):
+                result.update(
+                    available=False,
+                    complete=False,
+                    cost=None,
+                    hours=None,
+                    people=[],
+                    entries=[],
+                    preparing=False,
+                    error="Las fuentes cambiaron; vuelve a consultar.",
+                )
+        return Response(
+            {
+                "data": result,
+                "meta": {"start": first.isoformat(), "end": last.isoformat()},
+            }
+        )
+
+
+def revenue_from():
+    """First DataRevenue date that counts as revenue; margins start there."""
+    from apps.datastore.models import SheetSnapshot
+    from apps.portal.services.revenue import REVENUE_STATUSES
+
+    saved = SheetSnapshot.objects.filter(name="DataRevenue").first()
+    days = [
+        day
+        for row in (saved.rows[1:] if saved and saved.rows else [])
+        if len(row) > 7
+        and str(row[0]).strip().casefold() in REVENUE_STATUSES
+        and (day := to_datetime(row[6]))
+    ]
+    return min(days).date().isoformat() if days else None

@@ -328,14 +328,13 @@ class ClockifyTimeEntryLoader:
             date_range,
             (projects, load_project_links(self._reader)),
         )
-        entries, request_count = self._download_report(
-            plan,
-            load_costing_rate_by_resource(self._reader),
-        )
+        rates = load_costing_rate_by_resource(self._reader)
+        entries, request_count = self._download_report(plan, rates)
         cache_key = (
             f"{self._cache_prefix}:report:{plan.clockify_project_id}:"
             f"{plan.internal_id}:{plan.start_date}:{plan.end_date}:cr-v3"
             f"{self._store_stamp}"
+            f"{getattr(rates, 'cache_token', '')}"
         )
         self._cache_store.set(
             cache_key,
@@ -677,6 +676,7 @@ class ClockifyTimeEntryLoader:
             f"{self._cache_prefix}:report:{plan.clockify_project_id}:"
             f"{plan.internal_id}:{plan.start_date}:{plan.end_date}:cr-v3"
             f"{self._store_stamp}"
+            f"{getattr(rates, 'cache_token', '')}"
         )
         cached_entries = self._cache_store.get(cache_key)
 

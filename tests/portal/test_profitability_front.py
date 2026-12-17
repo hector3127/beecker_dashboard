@@ -11,6 +11,13 @@ pytestmark = pytest.mark.django_db
 URL = "/api/v1/profitability/portfolio/"
 
 
+def test_profitability_rejects_pre_2026_period_without_affecting_other_views(
+    client,
+):
+    response = client.get(URL, {"periodo": "anio", "anio": 2025})
+    assert response.status_code == 400
+
+
 @pytest.fixture
 def sources(monkeypatch):
     rows = [
@@ -48,6 +55,31 @@ def test_existing_values_and_missing_data_are_preserved(client, sources):
     assert data["data"]["accounts"][1]["cost"] is None
     assert data["meta"]["start"] == "2026-11-01"
     assert data["meta"]["end"] == "2026-11-30"
+
+
+def test_own_catalog_does_not_change_the_existing_financial_reference(
+    client, sources, enforced
+):
+    from apps.datastore.models import Client
+    from apps.profitability.sources import save_source
+    from core.data_cache import read_revision
+
+    revision = read_revision()
+    save_source("Clientes", [["Cliente"], ["Acme"], ["Beta"]])
+    enforced(
+        "ana",
+        caps=frozenset({"view_costs"}),
+        scope=AccessScope.limited(accounts=["Acme"]),
+    )
+    data = client.get(URL).json()["data"]
+    assert data["accounts"][0]["cost"] == 40
+    assert [row["name"] for row in data["client_catalog"]["accounts"]] == [
+        "Acme"
+    ]
+    assert data["client_catalog"]["revision"] == 1
+    assert data["clockify_from"] is None  # No local Clockify months yet.
+    assert Client.objects.count() == 0
+    assert read_revision() == revision
 
 
 def test_foreign_accounts_and_company_totals_are_not_disclosed(

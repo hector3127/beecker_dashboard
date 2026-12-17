@@ -22,6 +22,8 @@ from apps.gse.services.clockify_month import MonthReportLoader
 from core.exceptions import DashboardError, describe_error
 from tests.fakes import InMemorySheetRepository
 from tests.gse import sample_data
+from tests.portal.test_workforce_capacity import employee
+from tests.portal.test_workforce_capacity import source as source
 
 NOW = datetime(2026, 10, 2, 18, 0, tzinfo=UTC)
 EXPECTED = json.loads(
@@ -156,7 +158,10 @@ def build_report_loader(sheets):
     ("scenario", "expected"),
     list(zip(sample_data.IDS_SCENARIOS, EXPECTED["ids"], strict=True)),
 )
-def test_clockify_ids_match_original(scenario, expected):
+def test_retired_id_writer_never_changes_original_sheets(
+    scenario, expected, settings
+):
+    settings.PLANILLA_MASTER_SPREADSHEET_ID = ""
     dataset, month, report_only, script_name = scenario
     sheets = InMemorySheetRepository(
         copy.deepcopy(sample_data.build_write_datasets()[dataset]),
@@ -168,12 +173,10 @@ def test_clockify_ids_match_original(scenario, expected):
         build_report_loader(sheets),
     )
 
+    before = copy.deepcopy(sheets.sheets)
     result = get_clockify_ids(context, month, report_only)
-
-    assert result == expected["result"]
-    assert normalize(trimmed_sheets(sheets.sheets)) == normalize(
-        expected["sheets"],
-    )
+    assert result["ok"] is False
+    assert sheets.sheets == before
 
 
 def test_save_month_without_lock_raises_gse_error(monkeypatch):
@@ -189,7 +192,9 @@ def test_save_month_without_lock_raises_gse_error(monkeypatch):
         BaseWriter(sheets, CONNECTION, NOW).save_month("2026-09", [], None)
 
 
-def test_ids_without_lock_return_error(monkeypatch):
+@pytest.mark.django_db
+def test_ids_without_lock_return_error(monkeypatch, source):
+    employee(source)
     sheets = InMemorySheetRepository(
         copy.deepcopy(sample_data.build_datasets()["main"]),
     )
@@ -208,11 +213,13 @@ def test_ids_without_lock_return_error(monkeypatch):
 
     assert result == {
         "ok": False,
-        "error": "La hoja está siendo actualizada. Reintenta.",
+        "error": "Los vínculos están siendo actualizados. Reintenta.",
     }
 
 
-def test_ids_require_client_configuration():
+@pytest.mark.django_db
+def test_ids_require_client_configuration(source):
+    employee(source)
     sheets = InMemorySheetRepository(
         copy.deepcopy(sample_data.build_datasets()["main"]),
     )
@@ -223,7 +230,9 @@ def test_ids_require_client_configuration():
     assert result == {"ok": False, "error": "Clockify no está configurado."}
 
 
-def test_ids_list_users_by_pages_until_short_page():
+@pytest.mark.django_db
+def test_ids_list_users_by_pages_until_short_page(source):
+    employee(source)
     sheets = InMemorySheetRepository(
         copy.deepcopy(sample_data.build_write_datasets()["ids_with_d"]),
     )
@@ -248,7 +257,9 @@ def test_ids_list_users_by_pages_until_short_page():
     assert all(call[2] == 200 for call in client.calls)
 
 
-def test_ids_stop_when_listing_takes_too_long():
+@pytest.mark.django_db
+def test_ids_stop_when_listing_takes_too_long(source):
+    employee(source)
     sheets = InMemorySheetRepository(
         copy.deepcopy(sample_data.build_write_datasets()["ids_with_d"]),
     )

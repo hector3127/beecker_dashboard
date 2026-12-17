@@ -121,13 +121,22 @@ def enrich(
     azure_ok: bool,
     context: Any,
     cut: date,
+    *,
+    reader: Any = None,
 ) -> dict[str, Any]:
     """Extract Clockify and return immutable evidence plus projected values."""
     projected = metric_rows(rows, items, summary.get("iteration_tree", {}), cut)
     data = {"rows": projected}
     if context is not None:
         projects, workspace, months = context
-        data = extract_hours(data, projects, workspace, months, cut)
+        data = extract_hours(
+            data,
+            projects,
+            workspace,
+            months,
+            cut,
+            **({"reader": reader} if reader is not None else {}),
+        )
     for row, metric in zip(rows, projected, strict=True):
         if not azure_ok:
             metric["azure_pending"] = True

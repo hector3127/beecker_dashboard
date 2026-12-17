@@ -3,7 +3,7 @@ import {
   currentRecords,
   effortModel,
 } from "./aer_effort_model.js";
-import { renderEffort, openRecords } from "./aer_effort_view.js?v=20261127-aer-refresh";
+import { renderEffort, openRecords } from "./aer_effort_view.js?v=20261215-planilla-resources";
 
 export function createAerEffort(api) {
   let generation = 0;

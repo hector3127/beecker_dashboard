@@ -3,6 +3,7 @@
 import re
 import time
 from datetime import date
+from threading import Lock
 from typing import Any
 
 from django.conf import settings
@@ -13,6 +14,7 @@ from apps.azure_devops.gateway import AzureDevOpsGateway
 from apps.clockify.services.clockify_client import ClockifyClient
 from apps.datastore.models import (
     AzureHistoryFeed,
+    ClockifyMonthSync,
     EvaAzureSource,
     EvaExtraction,
     EvaScopeSnapshot,
@@ -26,21 +28,27 @@ from apps.datastore.services.evidence_store import source_storage
 from apps.portal.constants import EVA1_EXCLUDED_AZURE_PROJECTS
 from apps.portal.services.azure_history import attach_history, feed_identity
 from apps.portal.services.eva_azure_source import BUSINESS_ID, candidate_rows
-from apps.portal.services.summary_eva_metrics import at_cut, enrich
+from apps.portal.services.summary_eva_metrics import at_cut, enrich, metric_rows
 from apps.portal.services.summary_iterations import (
     calendar_fields,
     iteration_blocks,
 )
-from core.data_cache import bump_revision
+from core.data_cache import bump_revision, read_revision
 from core.exceptions import DashboardError
 from core.utils.parallel import map_in_parallel
 
 
 def extract_summaries(
-    *, from_local: bool = False, with_eva: bool = True
+    *,
+    from_local: bool = False,
+    with_eva: bool = True,
+    progress=lambda text: None,
 ) -> EvaExtraction:
     """Store every PAT-visible project, without service or closure filters."""
     started = time.perf_counter()
+    inputs = read_revision()
+    completed = 0
+    progress_lock = Lock()
     previous = (
         EvaExtraction.objects.filter(
             published=True, metrics__kind="summary_inventory"
@@ -70,6 +78,7 @@ def extract_summaries(
             assert gateway is not None
             catalog = gateway.create_client().list_summary_projects()
         clock_context = None
+        clockify_stamp = ""
         local_projects = []
         if with_eva and from_local and settings.CLOCKIFY_STORE_ENABLED:
             workspace = settings.CLOCKIFY_WORKSPACE_ID
@@ -80,7 +89,7 @@ def extract_summaries(
             try:
                 workspace = settings.CLOCKIFY_WORKSPACE_ID
                 client = ClockifyClient(settings.CLOCKIFY_API_KEY)
-                _, months = store_state()
+                clockify_stamp, months = store_state()
                 try:
                     projects = client.list_projects(workspace)
                 except DashboardError:
@@ -90,7 +99,16 @@ def extract_summaries(
                 clock_context = (
                     include_report_projects(projects, workspace),
                     workspace,
-                    frozenset(m for m in months if m < run.cut.replace(day=1)),
+                    frozenset(m for m in months if m < run.cut.replace(day=1))
+                    | frozenset(
+                        item.month
+                        for item in ClockifyMonthSync.objects.select_related(
+                            "run"
+                        )
+                        if settings.CLOCKIFY_STORE_ENABLED
+                        and item.run.status == "ok"
+                        and timezone.localtime(item.synced_at).date() >= run.cut
+                    ),
                 )
             except DashboardError:
                 pass
@@ -213,9 +231,7 @@ def extract_summaries(
                         azure_ok = True
                     except DashboardError:
                         items, azure_ok = [], False
-                evidence = enrich(
-                    rows, summary, items, azure_ok, clock_context, run.cut
-                )
+                evidence = enrich(rows, summary, items, azure_ok, None, run.cut)
                 if from_local:
                     for row in rows:
                         metric = row["eva_metrics"]
@@ -255,9 +271,61 @@ def extract_summaries(
                         for r in rows
                     }
                 summary["eva_evidence"] = evidence
+            nonlocal completed
+            with progress_lock:
+                completed += 1
+                if completed % 25 == 0 or completed == len(catalog):
+                    progress(
+                        f"EVA / Azure: {completed}/{len(catalog)} "
+                        "proyectos leídos."
+                    )
             return project, summary, rows
 
         results = map_in_parallel(read, catalog, 4)
+        batch = None
+        if with_eva and not from_local and clock_context is not None:
+            from apps.portal.services.inventory_hour_batch import (
+                InventoryHourBatch,
+            )
+
+            batch = InventoryHourBatch(*clock_context, run.cut, progress)
+            batch.prefetch(
+                [
+                    metric_rows(
+                        rows,
+                        summary["eva_evidence"]["work_items"],
+                        summary.get("iteration_tree", {}),
+                        run.cut,
+                    )
+                    for _, summary, rows in results
+                ]
+            )
+            for index, (_, summary, rows) in enumerate(results, 1):
+                prior = summary["eva_evidence"]
+                evidence = enrich(
+                    rows,
+                    summary,
+                    prior["work_items"],
+                    prior["azure_ok"],
+                    clock_context,
+                    run.cut,
+                    reader=batch,
+                )
+                evidence["observed_date"] = run.cut.isoformat()
+                evidence["clockify_mapping"] = {
+                    r["scope"]: r["eva_metrics"].get("clockify_project_id")
+                    for r in rows
+                }
+                summary["eva_evidence"] = evidence
+                if index % 25 == 0 or index == len(results):
+                    progress(
+                        f"EVA / métricas: {index}/{len(results)} "
+                        "proyectos calculados."
+                    )
+        if read_revision() != inputs:
+            raise ValueError(
+                "Las fuentes locales cambiaron durante EVA; vuelve a extraer."
+            )
         with transaction.atomic():
             for project, summary, rows in results:
                 source = EvaAzureSource.objects.create(
@@ -302,7 +370,25 @@ def extract_summaries(
                 "clockify_requests": sum(
                     r[1].get("eva_evidence", {}).get("clockify_requests", 0)
                     for r in results
+                )
+                + (
+                    batch.requests + batch.summary_requests
+                    if batch is not None
+                    else 0
                 ),
+                "clockify_empty_verifications": batch.summary_requests
+                if batch is not None
+                else 0,
+                "clockify_batch_requests": batch.requests
+                if batch is not None
+                else 0,
+                "clockify_batch_months": batch.months
+                if batch is not None
+                else 0,
+                "clockify_failed_batches": batch.failures
+                if batch is not None
+                else 0,
+                "clockify_store_observed_at": clockify_stamp,
                 "azure_metric_failures": sum(
                     not r[1].get("eva_evidence", {}).get("azure_ok", False)
                     for r in results

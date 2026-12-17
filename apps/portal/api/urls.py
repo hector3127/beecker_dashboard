@@ -41,7 +41,13 @@ from apps.portal.api.operations import (
     FacturabilitySpecialtyView,
     InvestmentScreenView,
 )
-from apps.portal.api.profitability import ProfitabilityPortfolioView
+from apps.portal.api.profitability import (
+    ProfitabilityCommercialView,
+    ProfitabilityControlView,
+    ProfitabilityOperationalEstimatesView,
+    ProfitabilityPortfolioView,
+    ProfitabilityProjectWorkforceView,
+)
 from apps.portal.api.project_actions import (
     ProjectActionsReadView,
     ProjectActionsWriteView,
@@ -140,6 +146,26 @@ Se publican bajo FRONTEND_API_BASE (por defecto /api/v1/).
 app_name = "api_v1"
 
 urlpatterns = [
+    path(
+        "profitability/control/",
+        ProfitabilityControlView.as_view(),
+        name="profitability_control",
+    ),
+    path(
+        "profitability/commercial/",
+        ProfitabilityCommercialView.as_view(),
+        name="profitability_commercial",
+    ),
+    path(
+        "profitability/operational-estimates/",
+        ProfitabilityOperationalEstimatesView.as_view(),
+        name="profitability_operational_estimates",
+    ),
+    path(
+        "profitability/project-workforce/",
+        ProfitabilityProjectWorkforceView.as_view(),
+        name="profitability_project_workforce",
+    ),
     path(
         "profitability/portfolio/",
         ProfitabilityPortfolioView.as_view(),

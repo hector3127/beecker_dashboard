@@ -193,8 +193,10 @@ def test_a_sheet_whose_column_moved_is_skipped_with_a_warning():
     assert not Project.objects.filter(internal_id="TBD").exists()
 
 
-def test_clients_sheet_adds_names_without_projects_or_duplicate_clients():
+def test_profitability_clients_do_not_extend_the_operational_catalog():
     sheets = sample_sheets()
+    catalogs.build_catalogs(sheets)
+    original = dict(Client.objects.values_list("key", "pk"))
     sheets["Clientes"] = [
         ["Cliente"],
         ["Cliente nuevo"],
@@ -203,8 +205,6 @@ def test_clients_sheet_adds_names_without_projects_or_duplicate_clients():
         [""],
         ["(No value)"],
     ]
-    catalogs.build_catalogs(sheets)
-    original = dict(Client.objects.values_list("key", "pk"))
     project_clients = dict(
         Project.objects.values_list("internal_id", "client_id")
     )
@@ -215,7 +215,7 @@ def test_clients_sheet_adds_names_without_projects_or_duplicate_clients():
         == project_clients
     )
     assert Client.objects.filter(key="grupo posadas").count() == 1
-    assert Client.objects.filter(key="cliente nuevo").exists()
+    assert not Client.objects.filter(key="cliente nuevo").exists()
     assert not Project.objects.filter(client__key="cliente nuevo").exists()
 
 
@@ -224,9 +224,7 @@ def test_manual_client_links_survive_the_new_clients_source():
     sheets["Clientes"] = [["Cliente"], ["GNP"]]
     catalogs.build_catalogs(sheets)
     target = Client.objects.get(key="grupo posadas")
-    alias = ClientAlias.objects.get(key="gnp")
-    alias.client, alias.manual = target, True
-    alias.save()
+    ClientAlias.objects.create(key="gnp", client=target, manual=True)
     catalogs.build_catalogs(sheets)
     assert ClientAlias.objects.get(key="gnp").client_id == target.pk
     assert Project.objects.get(internal_id="GPO.007").client_id == target.pk

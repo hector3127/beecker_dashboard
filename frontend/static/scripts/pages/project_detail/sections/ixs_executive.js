@@ -6,7 +6,7 @@ import {
   renderRegisteredFollowup,
   timelineSwitcher,
   resourceTable,
-} from "./ixs_executive_view.js?v=20261201-finance-review";
+} from "./ixs_executive_view.js?v=20261216-personnel-sources";
 import {openConsumedCost} from "./consumed_cost_dialog.js?v=20261201-cost-layout";
 
 export { resourceTable };

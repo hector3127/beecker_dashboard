@@ -108,6 +108,18 @@ def test_source_revision_invalidates_without_serving_prior_generation():
     publish()
     bump_revision()
     assert store.read("executive") is None
+
+
+def test_eva4_explains_missing_preparation_after_a_source_update(monkeypatch):
+    monkeypatch.setattr(store.timezone, "localdate", lambda: date(2026, 10, 31))
+    publish("eva4", {"available": True}, {"month": "2026-10"})
+    bump_revision()
+    with patch.object(eva4, "_calculate_eva4", side_effect=AssertionError):
+        report = eva4.load_eva4("2026-10")
+    assert report["available"] is False
+    assert report["month"] == "2026-10"
+    assert "pendiente de preparar" in report["error"]
+    assert "summary" not in report
     assert OperationalPreparation.objects.count() == 1
 
 

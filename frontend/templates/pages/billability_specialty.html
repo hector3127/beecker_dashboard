@@ -26,7 +26,7 @@
 </section>
 <section class="card">
 <div class="specialty-heading">{% include "partials/billability_specialty_icon.html" with kind="table" %}<div><h2>Por rol · {{ selected.label }}</h2>
-<div class="hs">{% if roc_source %}HC T: recursos del calendario ROC confirmado. Capacidad: días laborables × recursos × 8 h.{% else %}HC T: personas con banda vigente en Bandas/rol, incluidas las que no registraron horas. Capacidad: días vigentes × 8 h.{% endif %} Fijo: facturables AER ÷ capacidad. Variable: demás facturables ÷ capacidad que queda. Libre: personas equivalentes sin asignar (negativo = déficit).</div></div></div>
+<div class="hs">{% if roc_source %}HC T: recursos del calendario ROC confirmado. Capacidad: días laborables × recursos × 8 h.{% else %}HC T: personas de la plantilla vigente del periodo, incluidas las que no registraron horas. Capacidad: días vigentes × 8 h.{% endif %} Fijo: facturables AER ÷ capacidad. Variable: demás facturables ÷ capacidad que queda. Libre: personas equivalentes sin asignar (negativo = déficit).</div></div></div>
 {% if specialty_quarters %}
 {% include 'partials/billability_specialty_quarters.html' %}
 {% else %}

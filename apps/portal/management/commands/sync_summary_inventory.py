@@ -23,5 +23,12 @@ class Command(BaseCommand):
                 self.stdout.write("Ya hay una extracción de Summary en curso.")
                 return
             self.stdout.write(f"Cierres mensuales: {close_due_months()}")
-            run = extract_summaries(from_local=options["from_local"])
+
+            def report(message):
+                self.stdout.write(message)
+                self.stdout.flush()
+
+            run = extract_summaries(
+                from_local=options["from_local"], progress=report
+            )
             self.stdout.write(str(run.metrics))

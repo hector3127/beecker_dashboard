@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="{% static 'app/styles/pages/portal-loading.css' %}">
 <link rel="stylesheet" href="{% static 'app/styles/pages/legacy-base.css' %}">
 <link rel="stylesheet" href="{% static 'app/styles/pages/ds.css' %}">
-<link rel="stylesheet" href="{% static 'app/styles/pages/billability.css' %}?v=20261123-review">
-<link rel="stylesheet" href="{% static 'app/styles/pages/period-picker.css' %}"><link rel="stylesheet" href="{% static 'app/styles/pages/role-picker.css' %}?v=20261123-review">{% endblock %}
+<link rel="stylesheet" href="{% static 'app/styles/pages/billability.css' %}?v=20261216-personnel-sources">
+<link rel="stylesheet" href="{% static 'app/styles/pages/period-picker.css' %}"><link rel="stylesheet" href="{% static 'app/styles/pages/role-picker.css' %}?v=20261216-personnel-sources">{% endblock %}
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span>{% if error %}Fuente no disponible{% elif loaded_at %}Datos al {{ loaded_at|date:"d/m/Y, H:i" }}{% else %}Sin fecha de actualización{% endif %}</span>{% endblock %}
 {% block content %}
 {% if error %}<div class="err">No se pudo leer todo: {{ error }}</div>{% endif %}
@@ -38,14 +38,19 @@
 <tr><th>Capacidad</th><th>Hrs AER</th><th>% fijo</th><th>HC</th><th>Capacidad</th><th>Hrs</th><th>% variable</th><th>HC</th><th>TYM</th><th>IXB</th><th>SaaS</th><th>RaaS</th><th>Otros</th><th>Libre</th><th>FTE libre</th><th>Global</th></tr>
 </thead>
 <tbody>
-{% for m in months %}<tr{% if m.month in in_period %} class="hl"{% endif %}><td>{{ m.label }}{% if m.month in published_months %} · cierre{% endif %}</td><td class="b">{{ m.capacity|floatformat:"0g" }}</td><td>{{ m.fixed_hours|floatformat:"0g" }}</td><td>{% if m.fixed_percent is not None %}{{ m.fixed_percent|floatformat:"0" }}%{% else %}—{% endif %}</td><td>{{ m.fixed_hc|floatformat:"0" }}</td><td class="b">{{ m.variable_capacity|floatformat:"0g" }}</td><td>{{ m.variable_hours|floatformat:"0g" }}</td><td>{% if m.variable_percent is not None %}{{ m.variable_percent|floatformat:"0" }}%{% else %}—{% endif %}</td><td>{{ m.variable_hc|floatformat:"0" }}</td>{% for h in m.service_hours %}<td>{{ h|floatformat:"0g" }}</td>{% endfor %}<td>{{ m.other_hours|floatformat:"0g" }}</td><td class="free b">{{ m.free_hours|floatformat:"0g" }}</td><td class="free">{{ m.free_fte|floatformat:"0" }}</td><td class="gl" data-percent="{{ m.global_percent|default_if_none:''|stringformat:'s' }}">{% if m.global_percent is not None %}{{ m.global_percent|floatformat:"0" }}%{% else %}—{% endif %}</td></tr>
+{% for m in months %}<tr{% if m.month in in_period %} class="hl"{% endif %}><td>{{ m.label }}{% if m.month in published_months %} · cierre{% endif %}</td>
+{% if m.error %}
+{% for unused in "1234567890123456" %}<td title="{{ m.error }}">—</td>{% endfor %}
+{% else %}
+<td class="b">{{ m.capacity|floatformat:"0g" }}</td><td>{{ m.fixed_hours|floatformat:"0g" }}</td><td>{% if m.fixed_percent is not None %}{{ m.fixed_percent|floatformat:"0" }}%{% else %}—{% endif %}</td><td>{{ m.fixed_hc|floatformat:"0" }}</td><td class="b">{{ m.variable_capacity|floatformat:"0g" }}</td><td>{{ m.variable_hours|floatformat:"0g" }}</td><td>{% if m.variable_percent is not None %}{{ m.variable_percent|floatformat:"0" }}%{% else %}—{% endif %}</td><td>{{ m.variable_hc|floatformat:"0" }}</td>{% for h in m.service_hours %}<td>{{ h|floatformat:"0g" }}</td>{% endfor %}<td>{{ m.other_hours|floatformat:"0g" }}</td><td class="free b">{{ m.free_hours|floatformat:"0g" }}</td><td class="free">{{ m.free_fte|floatformat:"0" }}</td><td class="gl" data-percent="{{ m.global_percent|default_if_none:''|stringformat:'s' }}">{% if m.global_percent is not None %}{{ m.global_percent|floatformat:"0" }}%{% else %}—{% endif %}</td>
+{% endif %}</tr>
 {% endfor %}</tbody>
 </table>
 </div>
 </section>
 
-{% if no_roster %}<p class="note">Bandas/rol no trae banda para: {{ no_roster }}. En esos meses la capacidad usa a las personas con horas en GSE, porque no se conoce la plantilla vigente.</p>{% endif %}
+{% if no_roster %}<p class="note">No hay referencia de plantilla para: {{ no_roster }}. En esos meses la capacidad usa a las personas con horas en GSE, porque no se conoce la plantilla vigente.</p>{% endif %}
 {% if not roc_source %}<p class="note">Los cierres publicados conservan las cifras de GSE. Para el detalle disponible, hasta septiembre de 2026 se cuentan las horas del proyecto según su servicio; desde octubre se usa la marca Billable de Clockify. El trabajo fijo corresponde a AER. % fijo = horas fijas ÷ capacidad; % variable = horas variables ÷ capacidad restante; global = horas facturables ÷ capacidad. FTE libre expresa el saldo de horas como personas equivalentes.</p>{% endif %}
 
 {% endblock %}
-{% block scripts %}{{ audit_months|json_script:"specialty-audit-months" }}<script type="module" src="{% static 'app/scripts/pages/billability/main.js' %}?v=20261123-review"></script>{% endblock %}
+{% block scripts %}{{ audit_months|json_script:"specialty-audit-months" }}<script type="module" src="{% static 'app/scripts/pages/billability/main.js' %}?v=20261216-personnel-sources"></script>{% endblock %}

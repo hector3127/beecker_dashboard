@@ -67,6 +67,8 @@ def extract_hours(
     workspace: str,
     synced: frozenset[date],
     cut: date,
+    *,
+    reader: Any = None,
 ) -> Json:
     """Persist exact billable evidence for inventory scopes and date ranges."""
     started = time.perf_counter()
@@ -101,13 +103,24 @@ def extract_hours(
                 local = read_month_rows(provider, month, synced)
                 if local is None:
                     try:
-                        fetched, count = client.fetch_detailed_report_counted(
-                            workspace,
-                            provider,
-                            max(start, month),
-                            min(end, finish),
-                            REPORT_TIMEZONE,
-                        )
+                        if reader is not None:
+                            fetched, count = reader.fetch(
+                                provider,
+                                month,
+                                max(start, month),
+                                min(end, finish),
+                                client,
+                            )
+                        else:
+                            fetched, count = (
+                                client.fetch_detailed_report_counted(
+                                    workspace,
+                                    provider,
+                                    max(start, month),
+                                    min(end, finish),
+                                    REPORT_TIMEZONE,
+                                )
+                            )
                         requests += count
                         entries.extend(fetched)
                     except DashboardError:
@@ -142,7 +155,11 @@ def extract_hours(
             ):
                 tasks = {
                     str(t["id"]): str(t.get("name", ""))
-                    for t in client.list_project_tasks(workspace, provider)
+                    for t in (
+                        reader.tasks(provider, client)
+                        if reader is not None
+                        else client.list_project_tasks(workspace, provider)
+                    )
                 }
                 for entry in entries:
                     if not entry.get("taskName"):

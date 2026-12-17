@@ -179,6 +179,8 @@ def installed_capacity_metrics(prepare: bool = False) -> dict[str, Any]:
         if not item or item.get("error"):
             pending.append(month)
             continue
+        if item.get("partial"):
+            pending.append(month)
         capacity += item["base"]
         consumed += item["consumed"]
         billable += item["billable"]

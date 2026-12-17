@@ -18,8 +18,8 @@ from apps.portal.services.capacity import format_month
 Horas del mes que no se facturan a un proyecto, leidas del detalle de GSE:
 - Comercial: categorias "Inversion Comercial" y "Pre-Venta".
 - Operativa: categorias "Inversion Operaciones" e "Internos".
-GSE no trae el Delivery Manager de cada registro, asi que se agrupa por
-especialidad (ROL de Bandas/rol).
+La vista acumulada clasifica la especialidad con Planilla Máster cuando
+está configurada; no modifica las horas originales de inversión.
 """
 
 NO_AREA = "Sin especialidad"
@@ -276,7 +276,9 @@ def accumulated_investment_context(
     detail = [
         {
             "recurso": row["resource"],
-            "area": roles.get(norm(row["resource"]), NO_AREA),
+            "area": row.get(
+                "specialty", roles.get(norm(row["resource"]), NO_AREA)
+            ),
             "proyecto": row["project"],
             "horas": row["hours"],
             "categorias": [

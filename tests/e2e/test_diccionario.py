@@ -23,7 +23,7 @@ def test_lists_every_concept_with_the_reference_layout(portal, query):
     )
     assert portal.locator("[data-dictionary-entry]").count() == len(CONCEPTS)
     expect(portal.locator("#dictionary-updated")).to_have_text(
-        "Definiciones al 17/11/2026"
+        "Definiciones al 16/12/2026"
     )
     expect(
         portal.get_by_role("link", name="Volver al resumen ejecutivo")

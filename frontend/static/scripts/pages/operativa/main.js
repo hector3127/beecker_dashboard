@@ -9,7 +9,7 @@ import { el } from '#app/lib/dom.js';
 import { formatDateTime } from '#app/lib/format.js';
 import { slugify } from '#app/lib/slug.js';
 import { renderBilling } from './sections/billing.js?v=20261127-loading';
-import { renderCapacity } from './sections/capacity.js?v=20261127-loading';
+import { renderCapacity } from './sections/capacity.js?v=20261215-planilla-capacity';
 import { renderEva } from './sections/eva.js?v=20261124-hover';
 import { renderHealth } from './sections/health.js?v=20261123-review';
 import { renderManagers } from './sections/managers.js?v=20261123-review';

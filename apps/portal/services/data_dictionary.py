@@ -9,7 +9,7 @@ INDICATORS = [
             "incluidos los de factoraje."
         ),
         "Financieros",
-        "Suma de importes facturados y cobrados, incluido factoraje.",
+        "Suma de registros únicos facturados o cobrados, incluido factoraje.",
     ),
     (
         "Importe cobrado",
@@ -54,21 +54,29 @@ INDICATORS = [
     (
         "Costo de horas registradas",
         (
-            "Costo de las horas registradas en el periodo, calculado con "
-            "la tarifa interna de cada banda."
+            "Valor de las horas trabajadas según la tarifa de costo "
+            "aplicable en Finanzas. Cada registro se cuenta una sola vez; "
+            "los vínculos o tarifas faltantes dejan el resultado parcial."
         ),
         "Financieros",
-        "Suma de horas de cada registro único × tarifa interna de su banda.",
+        "Suma de horas de cada registro único × tarifa de costo aplicable.",
     ),
     (
         "Utilidad bruta",
-        ("Revenue del periodo menos costos del periodo, expresada en dinero."),
+        (
+            "Dinero que queda del revenue al descontar el costo disponible "
+            "del mismo alcance. Es parcial mientras falten costos."
+        ),
         "Financieros",
-        "Revenue − costos del periodo.",
+        "Revenue − costos disponibles del periodo.",
     ),
     (
         "Margen bruto",
-        "Utilidad bruta como porcentaje del revenue del periodo.",
+        (
+            "Porcentaje del revenue que queda después del costo disponible. "
+            "Un margen parcial puede cambiar al completar costos; "
+            "no representa la rentabilidad proyectada al cierre."
+        ),
         "Financieros",
         "Utilidad bruta ÷ revenue × 100. Sin revenue: no disponible.",
     ),
@@ -86,7 +94,10 @@ INDICATORS = [
     ),
     (
         "Margen vendido",
-        "Porcentaje de margen registrado al vender la oportunidad.",
+        (
+            "Margen comercial reportado para la oportunidad en DataRevenue. "
+            "Debe validarse contra la venta aprobada; no es el margen real."
+        ),
         "Financieros",
         (
             "Margen registrado en la venta. Si existen valores "
@@ -108,7 +119,11 @@ INDICATORS = [
     ),
     (
         "Desviación de margen",
-        "Margen real menos margen vendido, en puntos porcentuales.",
+        (
+            "Diferencia entre el margen real y el vendido. Un valor positivo "
+            "está por encima de lo vendido; uno negativo indica pérdida de "
+            "margen. Por ejemplo, 60% menos 55% son 5 puntos porcentuales."
+        ),
         "Financieros",
         "Margen real − margen vendido (pp).",
     ),
@@ -234,6 +249,31 @@ INDICATORS = [
         "Operativos",
         "Suma de horas de registros únicos con la etiqueta INV_COMERCIAL.",
     ),
+    (
+        "TP · carga total (KPIs DM)",
+        (
+            "Total de proyectos del Delivery Manager en el corte guardado, "
+            "incluidos suspendidos y proyectos con información pendiente."
+        ),
+        "Operativos",
+        "Conteo de proyectos del corte; es el denominador de T y C.",
+    ),
+    (
+        "T · en tiempo (KPIs DM)",
+        "Porcentaje de la carga del DM que cumple el tiempo previsto.",
+        "Operativos",
+        "Proyectos con desviación de días ≤ 0 ÷ TP × 100.",
+    ),
+    (
+        "C · cumplimiento en costo (KPIs DM)",
+        (
+            "Porcentaje de proyectos dentro del presupuesto de horas. "
+            "No mide margen financiero. Un proyecto sin dato permanece en "
+            "TP y no se acredita como cumplido."
+        ),
+        "Operativos",
+        "Proyectos con consumo de presupuesto ≤ 100% ÷ TP × 100.",
+    ),
 ]
 
 SOURCES = {
@@ -251,12 +291,18 @@ SOURCE_OVERRIDES = {
     "Capacidad del equipo": "Bandas/rol + calendario laboral",
     "Capacidad total": "Capacidad instalada · Bandas/rol + Clockify",
     "Capacidad consumida": "Capacidad instalada · Clockify",
+    "Costo de horas registradas": (
+        "Clockify + CrossMargen + Bandas/rol + Master rates"
+    ),
+    "TP · carga total (KPIs DM)": "Capturas guardadas de KPIs DM",
+    "T · en tiempo (KPIs DM)": "Capturas guardadas de KPIs DM",
+    "C · cumplimiento en costo (KPIs DM)": "Capturas guardadas de KPIs DM",
 }
 CONCEPTS = [
     (name, definition, SOURCE_OVERRIDES.get(name, SOURCES[category]))
     for name, definition, category, _ in INDICATORS
 ]
-DEFINITIONS_DATE = "2026-12-01"
+DEFINITIONS_DATE = "2026-12-16"
 
 GLOSSARY = (
     (
@@ -309,10 +355,26 @@ def indicator_concepts() -> list[dict[str, str]]:
             "definition": definition,
             "category": category,
             "calculation": calculation,
-            "source": SOURCE_OVERRIDES.get(name, SOURCES[category]),
+            "source": source_description(
+                SOURCE_OVERRIDES.get(name, SOURCES[category])
+            ),
         }
         for name, definition, category, calculation in INDICATORS
     ]
+
+
+def source_description(source: str) -> str:
+    """Name HR for migrated periods without relabelling historical sources."""
+    from django.conf import settings
+
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        month = getattr(settings, "PLANILLA_CAPACITY_FROM_MONTH", "2026-12")
+        source = source.replace(
+            "Bandas/rol",
+            f"Planilla Máster desde {month} "
+            "(Bandas/rol en periodos anteriores)",
+        )
+    return source
 
 
 def glossary_groups() -> list[dict[str, object]]:

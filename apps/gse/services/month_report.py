@@ -151,6 +151,18 @@ def build_month(
 
     month = month_value
     selected_area = read_area_argument(area_value)
+    from apps.portal.services.workforce_capacity import enabled
+
+    if enabled(month):
+        from apps.gse.services.workforce_month import read_month
+
+        return read_month(
+            context.reader,
+            month,
+            selected_area,
+            billable=context.use_clockify_billable,
+            all_billable=context.all_project_hours_billable,
+        )
     sheet = read_roster_sheet(
         context.reader,
         "Bandas/rol requiere Nombre y ROL.",

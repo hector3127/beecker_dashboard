@@ -1,5 +1,8 @@
 """GSE reconoce ROL e ID Clockify aunque cambie el orden de columnas."""
 
+import pytest
+
+from apps.gse.exceptions import GseError
 from apps.gse.services.batch_read import get_batch
 from apps.gse.services.clockify_ids import write_ids
 from apps.gse.services.month_report import get_month
@@ -35,15 +38,11 @@ def test_batch_hours_and_bands_use_role_header_in_column_b():
     assert moved == original
 
 
-def test_ids_use_existing_column_c_and_preserve_other_columns():
+@pytest.mark.django_db
+def test_id_updater_leaves_old_roster_columns_untouched(settings):
+    settings.PLANILLA_MASTER_SPREADSHEET_ID = ""
     reader = reordered_context().reader
     before = [row[:] for row in reader.sheets["Bandas/rol"]]
-    result = write_ids(reader, [("Pedro Ruiz", "new-id")])
-    assert result["guardados"] == 1
-    after = reader.sheets["Bandas/rol"]
-    assert len(after[2]) == len(before[2])
-    pedro = next(row for row in after if row[0] == "Pedro Ruiz")
-    assert pedro[2] == "new-id"
-    assert pedro[3:] == next(
-        row[3:] for row in before if row[0] == "Pedro Ruiz"
-    )
+    with pytest.raises(GseError, match="Planilla Máster"):
+        write_ids(reader, [("Pedro Ruiz", "new-id")])
+    assert reader.sheets["Bandas/rol"] == before

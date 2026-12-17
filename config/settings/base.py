@@ -114,6 +114,7 @@ INSTALLED_APPS = [
     "apps.gmail.apps.GmailConfig",
     "apps.portal.apps.PortalConfig",
     "apps.datastore.apps.DatastoreConfig",
+    "apps.profitability.apps.ProfitabilityConfig",
     "apps.access.apps.AccessConfig",
 ]
 
@@ -260,6 +261,14 @@ LOGIN_URL = "admin:login"
 # Google Sheets: sustituye a SpreadsheetApp.getActiveSpreadsheet().
 GOOGLE_SPREADSHEET_ID = os.getenv("GOOGLE_SPREADSHEET_ID", "").strip()
 
+# Fuente de RH independiente del Panel Scrum y del catálogo operativo.
+PLANILLA_MASTER_SPREADSHEET_ID = os.getenv(
+    "PLANILLA_MASTER_SPREADSHEET_ID", ""
+).strip()
+PLANILLA_CAPACITY_FROM_MONTH = os.getenv(
+    "PLANILLA_CAPACITY_FROM_MONTH", "2026-12"
+).strip()
+
 # Una ruta relativa se toma desde la carpeta del proyecto, para que
 # funcione aunque el comando se ejecute desde otra carpeta (por ejemplo
 # una tarea programada).
@@ -365,7 +374,9 @@ GMAIL_DELIVERY_MODE = os.getenv("GMAIL_DELIVERY_MODE", "draft").strip().lower()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
-DASHBOARD_AI_BACKEND = os.getenv("DASHBOARD_AI_BACKEND", "gemini").strip().lower()
+DASHBOARD_AI_BACKEND = (
+    os.getenv("DASHBOARD_AI_BACKEND", "gemini").strip().lower()
+)
 
 LOGGING = {
     "version": 1,

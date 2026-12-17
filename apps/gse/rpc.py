@@ -73,12 +73,23 @@ def build_result_cache() -> ResultCache:
 @register_rpc("gseObtenerAreas")
 def get_gse_areas() -> JsonObject:
     """
-    Lista las areas (ROL de Bandas/rol) sin llamar a Clockify.
+    Lista las áreas de la plantilla del periodo sin llamar a Clockify.
 
     Returns:
         {"ok": True, "areas": [...]} o {"ok": False, "error"}.
     """
     try:
+        from apps.portal.services.workforce_capacity import enabled
+
+        month = timezone.localdate().strftime("%Y-%m")
+        if enabled(month):
+            result = get_gse_month(month)
+            if not result.get("ok"):
+                return result
+            return {
+                "ok": True,
+                "areas": sorted(a["area"] for a in result["areas"]),
+            }
         return {"ok": True, "areas": list_areas(build_sheet_repository())}
     except DashboardError as error:
         logger.warning("GSE areas no disponibles: %s", error.detail)
@@ -106,6 +117,13 @@ def get_gse_month(
         El resultado del mes o {"ok": False, "mes", "error"}.
     """
     try:
+        from apps.portal.services.workforce_capacity import enabled
+
+        if isinstance(month, str) and enabled(month):
+            from apps.gse.services.workforce_month import read_month
+            from apps.portal.services.financial_sources import LocalSheets
+
+            return read_month(LocalSheets(), month, str(selected_area or ""))
         reader = build_sheet_repository()
 
         if force_refresh:
@@ -228,7 +246,7 @@ def get_gse_clockify_ids(
     report_only: object = False,
 ) -> JsonObject:
     """
-    Busca los IDs de Clockify y los guarda en la columna de Bandas/rol.
+    Vincula IDs de Clockify al directorio local de Planilla Máster.
 
     Args:
         month: Mes YYYY-MM para el reporte cuando no se puede listar.
@@ -238,20 +256,16 @@ def get_gse_clockify_ids(
         {"ok", "guardados", "pendientes", "fuente", "aviso"} o
         {"ok": False, "error"}.
     """
-    try:
-        sheets = build_sheet_repository()
-        context = build_context(sheets)
-    except DashboardError as error:
-        return {"ok": False, "error": describe_error(error)}
+    from apps.gse.services.clockify_ids import local_month_identities
 
     api_key = settings.CLOCKIFY_API_KEY
 
     return get_clockify_ids(
         IdsContext(
-            sheets,
+            None,
             ClockifyClient(api_key) if api_key else None,
             settings.CLOCKIFY_WORKSPACE_ID,
-            context.load_api_hours,
+            local_month_identities,
         ),
         month,
         report_only,

@@ -46,3 +46,14 @@ def test_tarifas_ejecutivo_original(case: Any) -> None:
         name: rates.get(normalize_band(band), 0.0)
         for name, band in bands.items()
     } == case["expected"]
+
+
+def test_tarifas_siguen_el_encabezado_costing_rate() -> None:
+    # Master rates sin las columnas B y C: la tarifa quedó en la B.
+    values = [["Banda Salarial", "Costing Rate"], ["A1", "5.94"], ["C3", 27.51]]
+    assert read_rate_by_band(values) == {"A1": 5.94, "C3": 27.51}
+    anterior = [
+        ["Banda Salarial", "Costing Rate", "AUX COL", "Costing Rate"],
+        ["A1", "", 1, 5.94],
+    ]
+    assert read_rate_by_band(anterior) == {"A1": 5.94}

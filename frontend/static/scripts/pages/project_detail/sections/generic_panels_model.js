@@ -23,6 +23,7 @@ export function resourcesModel(data) {
       ].map(String),
       state: String(row.estado),
       badge: resourceStateClass(row.estado),
+      ...(row.planilla ? { planilla: row.planilla } : {}),
     })),
     totals: [
       total.horasEstimadas || 0,

@@ -16,6 +16,19 @@ def fail(*args, **kwargs):
     raise AssertionError("A prepared report must be read")
 
 
+def test_missing_prepared_eva4_explains_why_the_report_is_empty(
+    portal, settings, monkeypatch, enforced_csp
+):
+    settings.OPERATIONAL_PREPARED_ENABLED = True
+    monkeypatch.setattr(store.timezone, "localdate", lambda: TODAY)
+    monkeypatch.setattr("apps.portal.services.eva4._calculate_eva4", fail)
+    portal.goto(portal.base + "/operativa/eva-4/")
+    expect(portal.locator("#eva4-error")).to_contain_text(
+        "EVA-04 pendiente de preparar para 2026-10"
+    )
+    expect(portal.locator(".eva4-kpis")).to_have_count(0)
+
+
 @pytest.mark.parametrize("width", [1450, 390])
 def test_prepared_eva4_keeps_filters_without_source_recalculation(
     portal, settings, monkeypatch, enforced_csp, width
@@ -41,6 +54,32 @@ def test_prepared_eva4_keeps_filters_without_source_recalculation(
     )
     assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors
+
+
+def test_new_profitability_source_update_keeps_existing_eva4_ready(
+    portal, settings, monkeypatch, enforced_csp
+):
+    from apps.profitability.sources import save_source
+    from core.data_cache import read_revision
+
+    settings.OPERATIONAL_PREPARED_ENABLED = True
+    monkeypatch.setattr(store.timezone, "localdate", lambda: TODAY)
+    with store.preparation_scope() as state:
+        store.stage("eva4", {"month": "2026-10"}, report())
+        store.publish(state, read_revision())
+    monkeypatch.setattr("apps.portal.services.eva4._calculate_eva4", fail)
+    portal.goto(portal.base + "/operativa/eva-4/")
+    expect(portal.locator("#eva4-count")).to_have_text(
+        "3 de 3 procesos activos"
+    )
+    revision = read_revision()
+    save_source("Clientes", [["Cliente"], ["Cuenta de la nueva integración"]])
+    portal.reload()
+    expect(portal.locator("#eva4-count")).to_have_text(
+        "3 de 3 procesos activos"
+    )
+    expect(portal.locator("#eva4-error")).to_be_empty()
+    assert read_revision() == revision
 
 
 @pytest.mark.parametrize("width", [1450, 390])

@@ -258,7 +258,11 @@ def test_nightly_command_loads_both_sources_before_one_preparation(
 
     def command(name, **kwargs):
         calls.append(name)
-        assert kwargs["sin_preparar"]
+        if name not in {
+            "sync_profitability_commercial",
+            "prepare_profitability_control",
+        }:
+            assert kwargs["sin_preparar"]
         if failed and name == "sync_datastore":
             raise failed("Source failure")
 
@@ -273,7 +277,13 @@ def test_nightly_command_loads_both_sources_before_one_preparation(
             call_command("sync_dashboard", stdout=StringIO())
     else:
         call_command("sync_dashboard", stdout=StringIO())
-    assert calls == ["sync_datastore", "sync_roc_clockify", "prepare"]
+    assert calls == [
+        "sync_datastore",
+        "sync_profitability_commercial",
+        "sync_roc_clockify",
+        "prepare",
+        "prepare_profitability_control",
+    ]
 
 
 def test_source_only_commands_do_not_prepare_between_downloads(monkeypatch):
@@ -286,7 +296,7 @@ def test_source_only_commands_do_not_prepare_between_downloads(monkeypatch):
     monkeypatch.setattr(
         sync_roc_clockify,
         "sync_roc",
-        lambda *args: SimpleNamespace(
+        lambda *args, **kwargs: SimpleNamespace(
             entry_count=0, total_seconds=0, end_date=date(2026, 11, 30)
         ),
     )

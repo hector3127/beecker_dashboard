@@ -495,6 +495,23 @@ class LazyProjectEntries:
         from apps.ejecutivo.services.summary_project import summary_project_row
 
         loader = self._get_loader()
+        row = summary_project_row(project_id)
+        if (
+            row
+            and str(row.get("Servicio", "")).upper() in {"IXB", "RAAS", "SAAS"}
+            and row.get("Fecha_Inicio")
+            and row.get("Fecha_Fin_Estimada")
+        ):
+            from apps.portal.services.capacity_cutoff import source_date
+
+            start = date.fromisoformat(str(row["Fecha_Inicio"]))
+            finish = min(
+                date.fromisoformat(str(row["Fecha_Fin_Estimada"])),
+                source_date(),
+            )
+            return loader.load_project(
+                project_id, (start, finish), authoritative_range=True
+            )
         try:
             return loader.load_project(project_id, full_span=full_span)
         except ClockifyProjectError:

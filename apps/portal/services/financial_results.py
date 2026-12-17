@@ -68,6 +68,10 @@ def identity() -> dict[str, Any]:
         k: v.isoformat() if hasattr(v, "isoformat") else v
         for k, v in values.items()
     }
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    if enabled(last.strftime("%Y-%m")):
+        encoded["workforce_bands"] = signature()
     values["signature"] = hashlib.sha256(
         canonical_bytes(
             {

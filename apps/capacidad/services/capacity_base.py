@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
@@ -55,6 +55,9 @@ class CapacitySources:
     projects: list[dict[str, CellValue]]
     delivery_managers: Mapping[str, str]
     mpb_projects: dict[str, MpbProject]
+    people: Mapping[str, JsonObject] | None = None
+    person_aliases: Mapping[str, str] = field(default_factory=dict)
+    workforce: JsonObject | None = None
 
 
 @dataclass(slots=True)
@@ -122,10 +125,22 @@ def build_capacity_base(
     Returns:
         El mismo objeto que regresaba capacidadInstaladaBase().
     """
-    band_column = find_band_column(sources.bands, month)
-    people = read_people(sources.bands, band_column.index)
+    band_column = (
+        find_band_column(sources.bands, month)
+        if sources.people is None
+        else BandColumn(-1, "")
+    )
+    people = (
+        read_people(sources.bands, band_column.index)
+        if sources.people is None
+        else sources.people
+    )
     rows = build_assignment_rows(sources, people)
-    assigned_names = {normalize_capacity_text(row["recurso"]) for row in rows}
+    assigned_names = {
+        sources.person_aliases.get(name, name)
+        for row in rows
+        for name in [normalize_capacity_text(row["recurso"])]
+    }
 
     for person in people.values():
         if (
@@ -140,11 +155,11 @@ def build_capacity_base(
         f"Bandas/rol no tiene columna para {band_column.month_name} "
         f"{year_text}. Banda aparece como NA; el resumen usa solo los "
         "recursos asignados."
-        if band_column.index < 0
+        if band_column.index < 0 and sources.people is None
         else ""
     )
 
-    return {
+    result = {
         "ok": True,
         "mes": month,
         "actual": current_month,
@@ -162,6 +177,11 @@ def build_capacity_base(
         ),
         "fuentes": list(SOURCES),
     }
+    if sources.workforce is not None:
+        result["workforce"] = sources.workforce
+        result["fuentes"] = ["Recursos", "Planilla Máster", "Azure DevOps"]
+        result["bandaColumna"] = "Planilla Máster · " + month
+    return result
 
 
 def find_band_column(bands: SheetTable, month: str) -> BandColumn:
@@ -313,8 +333,11 @@ def build_assignment_rows(
             or "",
         ).strip()
         normalized_name = normalize_capacity_text(name)
+        person_key = sources.person_aliases.get(
+            normalized_name, normalized_name
+        )
         normalized_id = normalize_capacity_text(project_id)
-        person = people.get(normalized_name) or {
+        person = people.get(person_key) or {
             "nombre": name,
             "banda": NO_BAND,
             "rol": "",

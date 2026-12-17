@@ -1,5 +1,35 @@
 # Ejecución programada de la base diaria
 
+## Requisito para Genesis: almacenamiento con retención limitada
+
+Revisión local del 09/12/2026: archivo SQLite de 2,625,724,416 bytes
+(2.63 GB); `tmp` suma 37,031,065,388 bytes, de los que 21,243,419,823
+corresponden a 119 archivos en `tmp/backups`. Son mediciones de archivos,
+no de la futura PostgreSQL de Genesis. `sync_dashboard` no crea respaldos
+completos del archivo SQLite en cada ejecución.
+
+Los documentos fuente ya se comprimen y se comparten por hash. Eso evita
+duplicar contenido idéntico, pero no limita las versiones que sí cambian.
+Actualmente no hay una política automática general de retención: la lectura
+local encontró 36 extracciones EVA, 132 preparaciones financieras y 36,309
+preparaciones operativas. Esos conteos no demuestran que sean eliminables.
+
+Antes de habilitar el trabajo nocturno en Genesis falta:
+
+- Excluir del despliegue `tmp`, respaldos SQLite, capturas y salidas de ensayo.
+- Separar estado vigente y resultados recalculables de cierres aprobados,
+  líneas base, cambios autorizados y evidencia histórica necesaria.
+- Implementar depuración transaccional con simulación previa, conservando
+  el corte vigente, recuperación ante fallos y todas las referencias históricas.
+  Una evidencia sólo puede eliminarse cuando ya no tenga consumidores.
+- Archivar evidencia histórica necesaria y respaldos fuera del disco de la
+  aplicación, con retención explícita y restauración verificada por infraestructura.
+- Rotar logs y medir tamaño, crecimiento por ejecución y espacio disponible.
+
+Esta revisión no activa depuración, no borra respaldos ni históricos y no
+habilita tareas programadas. La optimización de consultas no sustituye esta
+política pendiente de almacenamiento.
+
 ## Flujo vigente: lunes a viernes a las 23:00
 
 Desde el 01/12/2026, para actualizar todas las fuentes y ROC en una sola ejecución:
@@ -9,9 +39,18 @@ Desde el 01/12/2026, para actualizar todas las fuentes y ROC en una sola ejecuci
 ```
 
 El comando guarda primero las fuentes generales y después ROC. Sólo entonces prepara
-Finanzas, Operativa y Comercial. Conserva los errores de cada fuente, continúa con las
+Facturabilidad, seguida de Finanzas, Operativa y Comercial. La fase mensual rápida
+publica los meses sincronizados y los cortes conocidos antes de los procesos largos;
+no depende del inventario EVA ni de la inversión. Conserva los errores de cada fuente, continúa con las
 independientes y termina con error ante fallos de ejecución. Los datos parciales siguen
 visibles como pendientes, nunca se sustituyen por ceros.
+
+Rentabilidad captura su referencia comercial desde DataRevenue local después de las
+fuentes generales e importa Planilla Máster cuando está configurada. Al terminar la
+preparación general ejecuta `prepare_profitability_control`: cruce de Project IDs y
+presupuesto vigente frente a consumo, guardado en `ControlSnapshot` del módulo nuevo.
+Su fallo se informa por separado. Este control no publica ni reemplaza resultados
+de las pantallas anteriores; las tareas Windows y los cierres conservan su estado.
 
 La fecha de lectura usa el último día cubierto por la sincronización de Clockify y su
 fecha observada. No exige diciembre mientras sólo está cargado noviembre ni invalida
@@ -43,6 +82,76 @@ No se instaló ninguna tarea ni se cambió un servidor al preparar este ajuste.
 Los comandos individuales conservan su uso. `--sin-preparar` permite guardar fuentes
 sin reconstruir las vistas entre pasos; `sync_dashboard` lo usa internamente. Una
 ejecución manual de un periodo incompleto sigue mostrando el motivo del pendiente.
+
+Para recuperar sólo Facturabilidad desde las fuentes locales, sin descargar datos
+ni reconstruir Finanzas/EVA/inversión:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py prepare_operational_details --apply --facturability-only
+# O un único mes:
+.\.venv\Scripts\python.exe manage.py prepare_operational_details --apply --facturability-only --month 2026-12
+```
+
+La preparación conserva los cortes explícitos conocidos y añade el corte de la
+ejecución actual y los meses recién sincronizados. No publica ni modifica cierres
+aprobados. Si falta una fuente, conserva el motivo y la tabla muestra guiones.
+
+## Optimización de transporte y tiempos (09/12/2026)
+
+`sync_dashboard` conserva su comando y orden de publicación. Ahora muestra inicio,
+duración y errores por etapa, tiempo total, progreso por mes de Clockify y avance
+de Azure/lotes/métricas EVA. La salida se vacía inmediatamente también al redirigirla
+a un archivo. Las fórmulas y los cierres aprobados se conservan.
+
+**ROC:** `sync_roc_clockify` usa por defecto evidencia mensual verificada en la base
+(`portal.0020`, `RocClockifyMonth`). Los meses abiertos según el bloqueo y la ventana
+de edición, nuevos, con otro corte o con nueva sincronización general se descargan.
+Para los meses históricos compara cada día registros, segundos y distribución por
+proyecto con el resumen remoto. Descarga el detalle si cambian. Cada siete días
+revisa también el detalle completo para detectar cambios de texto/tarea que puedan
+conservar los totales. La primera ejecución inicializa los meses que aún no tengan
+evidencia; no se promete que esa primera corrida sea la más rápida.
+
+Un resumen inaccesible obliga a leer detalle completo y no acredita reutilización
+futura. Detalle incompleto o discrepante conserva el corte anterior. La evidencia
+mensual se publica dentro de la misma transacción del corte anual: un fallo no
+adelanta verificaciones. Las inclusiones ROC locales confirmadas siguen separadas
+del grupo remoto y se agregan una sola vez. Los campos sensibles que ya se omitían
+del reporte tampoco se guardan en la evidencia mensual.
+
+Para forzar el detalle anual completo:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py sync_roc_clockify --hasta 2026-12-08 --completa
+```
+
+**EVA:** se leen primero los Summary/iteraciones/work items y se agrupan los meses
+sin cobertura local en lotes de hasta 100 IDs exactos. Los lotes verifican paginación,
+IDs, fechas y conteos; el recorte por proyecto y las reglas S#/CR# se mantienen. Un
+lote no válido vuelve a la lectura individual existente. Un proyecto sin filas
+requiere acreditar su cero por una consulta individual de alcance; el silencio de
+un lote nunca sustituye un fallo de permisos. Sólo una sincronización
+correcta del mismo día permite reutilizar el mes local actual. Se guarda su fecha
+observada; no se presenta como una nueva descarga. La coalescencia de lecturas y
+tareas idénticas vive únicamente durante el job, sin caché externa permanente.
+
+Mediciones verificadas, con alcance explícito:
+
+- Reproducción de los 456 proyectos/695 bloques publicados: 1290 solicitudes
+  originales frente a 209 en reproducción (71 de lotes, 133 individuales y
+  5 verificaciones de ceros),
+  sin diferencias en cifras/estados comprobados. No es un tiempo de corrida total.
+- Consulta real de dos proyectos de julio de 2024: un lote frente a dos lecturas
+  originales, con las mismas 28 observaciones normalizadas.
+- Enero/febrero ROC reales: 14425 registros, 51.367 s y 16 peticiones de detalle en
+  la primera lectura; 10.665 s y cero de detalle al reutilizar tras verificación.
+  Mismos registros y segundos. Sólo se publicaron los dos checkpoints mensuales;
+  las hojas, horas generales, corte ROC anual, cierres y KPI DM quedaron intactos.
+
+Evidencias: `tmp/sync-batch-replay-20261209.json`,
+`tmp/inventory-batch-live-20261209.json` y
+`tmp/sync-live-verification-20261209.json`. El 403 de tareas AEC.003 sigue siendo un
+problema de permisos del proveedor; se informa y no se oculta con esta optimización.
 
 ## Referencia de tareas anteriores
 

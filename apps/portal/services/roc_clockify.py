@@ -190,7 +190,7 @@ def download(client, workspace, group, start, end, progress):
     return entries
 
 
-def sync_roc(api_key, workspace, end, progress=print):
+def sync_roc(api_key, workspace, end, progress=print, *, incremental=False):
     """Reemplazo atómico e idempotente de la base ROC de 2026."""
     if end.year != 2026:
         raise ValueError("Esta importación está limitada al año 2026.")
@@ -198,10 +198,24 @@ def sync_roc(api_key, workspace, end, progress=print):
     mapping = service_map()
     client = ClockifyClient(api_key)
     group = find_group(client, workspace, end.replace(day=1))
-    rows = download(client, workspace, group, start, end, progress)
+    from apps.portal.services import roc_incremental
+    from core.data_cache import read_revision
+
+    inputs = read_revision()
+    staged = []
+    if incremental:
+        rows, staged = roc_incremental.download(
+            client, workspace, group, end, progress
+        )
+    else:
+        rows = download(client, workspace, group, start, end, progress)
     if not rows:
         raise ValueError("Reporte ROC vacío; no se reemplazó la base.")
     rows = include_confirmed_people(rows, start, end)
+    if read_revision() != inputs:
+        raise ValueError(
+            "Las fuentes locales cambiaron durante ROC; vuelve a sincronizar."
+        )
     with transaction.atomic():
         run = RocClockifyImport.objects.create(
             workspace_id=workspace,
@@ -248,4 +262,12 @@ def sync_roc(api_key, workspace, end, progress=print):
         from apps.portal.services.roc_prepared_hours import prepare_months
 
         prepare_months()
+        if incremental:
+            roc_incremental.publish(staged)
+        else:
+            from apps.portal.models import RocClockifyMonth
+
+            RocClockifyMonth.objects.filter(
+                workspace_id=workspace, group_id=group
+            ).delete()
     return run

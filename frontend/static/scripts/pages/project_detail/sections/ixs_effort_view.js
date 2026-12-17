@@ -1,8 +1,7 @@
 import { el } from "#app/lib/dom.js";
-import { formatRole } from "#app/lib/format.js";
 import { icon } from "./ixs_icons.js";
 import { num, pct, resourceKey } from "./ixs_executive_model.js";
-import { h, div, kpi, heading, balanceBadge, kpiInfo } from "./ixs_executive_view.js";
+import { h, div, kpi, heading, balanceBadge, kpiInfo, personnelRole } from "./ixs_executive_view.js?v=20261215-planilla";
 import { effortModel } from "./ixs_effort_model.js";
 
 const small = (text) => h("small", "", text);
@@ -12,24 +11,24 @@ const hours = (value) => value == null ? "—" : num(value, 2);
 export function effortResources(rows = [], totals = null, filtered = false) {
   const td = (value) => h("td", "", value);
   return div("ixs-table-scroll", h("table", "ixs-table ixs-effort-resource-table",
-    h("thead", "", h("tr", "", ["#", "Recurso", "Rol", "Asignadas (h)", "Facturables (h)",
+    h("thead", "", h("tr", "", ["#", "Recurso", "Rol y referencia", "Asignadas (h)", "Facturables (h)",
       "No fact. (h)", "Saldo (h)", "Consumo (%)"].map(label=>el("th",{scope:"col"},label)))),
     h("tbody", "", rows.length ? rows.map((row,index)=>h("tr", "",
       td(index+1), td(div("effort-person", b(row.nombre || "—"),
         row.activo === false ? h("span","effort-inactive","Sin asignación vigente") : null)),
-      td(/sin asignacion en recursos/i.test(row.posicion || "") ? "Sin rol asignado" : formatRole(row.posicion)),
-      td(hours(row.horasEstimadas)), td(hours(row.horasReales)), td(hours(row.horasNoFact)),
-      td(balanceBadge(row.balance)), td(Number(row.horasEstimadas)>0
+      td(personnelRole(row)),
+      td(row.asignacionPendiente ? "Pendiente" : hours(row.horasEstimadas)), td(hours(row.horasReales)), td(hours(row.horasNoFact)),
+      td(row.asignacionPendiente ? "Pendiente" : balanceBadge(row.balance)), td(!row.asignacionPendiente && Number(row.horasEstimadas)>0
         ? h("span",`effort-consumption ${Number(row.pctCumplimiento)>100 ? "over" : ""}`,pct(row.pctCumplimiento)) : "—")))
       : h("tr", "", el("td",{colspan:8},"Sin recursos para esta búsqueda."))),
     totals ? h("tfoot","",h("tr","",el("th",{colspan:3,scope:"row"},filtered ? "Total asignaciones (todas)" : "Total asignaciones"),
-      td(hours(totals.horasEstimadas)), td(hours(totals.horasReales)), td(hours(totals.horasNoFact)),
-      td(balanceBadge(totals.balance)), td(Number(totals.horasEstimadas)>0 ? pct(totals.pctCumplimientoHoras) : "—"))) : null));
+      td(totals.asignacionPendiente ? "Pendiente" : hours(totals.horasEstimadas)), td(hours(totals.horasReales)), td(hours(totals.horasNoFact)),
+      td(totals.asignacionPendiente ? "Pendiente" : balanceBadge(totals.balance)), td(!totals.asignacionPendiente && Number(totals.horasEstimadas)>0 ? pct(totals.pctCumplimientoHoras) : "—"))) : null));
 }
 
 export function renderEffortResources(target, data, query = "") {
   const term=resourceKey(query);
-  const rows=(data.filasRecursosCompleto || []).filter(row=>!term || resourceKey(`${row.nombre || ""} ${row.posicion || ""}`).includes(term));
+  const rows=(data.filasRecursosCompleto || []).filter(row=>!term || resourceKey(`${row.nombre || ""} ${row.posicion || ""} ${row.planilla?.job || ""} ${row.planilla?.band || ""}`).includes(term));
   target.replaceChildren(effortResources(rows,data.totalesRecursos,!!term));
   const count=target.closest(".ixs-exec-workload")?.querySelector(".effort-resource-count");
   if(count) count.textContent=term ? `${rows.length} de ${(data.filasRecursosCompleto || []).length} recursos` : `${rows.length} recursos`;
@@ -50,7 +49,7 @@ export function renderEffort(target, data, actions = {}) {
   };
   const pending=(id)=>el("section",{id,class:"ixs-card"},small("Consultando Clockify…"));
   const table=div("ixs-effort-compact");
-  const search=el("input",{id:"ixs-effort-resource-search",type:"search",placeholder:"Buscar persona o rol", "aria-label":"Buscar persona o rol"});
+  const search=el("input",{id:"ixs-effort-resource-search",type:"search",placeholder:"Buscar persona, rol, puesto o banda", "aria-label":"Buscar persona o rol"});
   search.addEventListener("input",()=>renderEffortResources(table,data,search.value));
   const resourceHead=el("button",{type:"button",class:"ixs-btn effort-excess-button",onclick:actions.excess},
     icon("eye"),"Ver horas fuera de las estimadas");
@@ -60,7 +59,7 @@ export function renderEffort(target, data, actions = {}) {
   const resources=h("section","ixs-card ixs-exec-workload",
     heading("people","Consumo por recurso",resourceHead),
     div("effort-record-totals",
-      stat("people","Asignadas a recursos",hours(totals.horasEstimadas)+" h","effort-allocation-note"),
+      stat("people","Asignadas a recursos",totals.asignacionPendiente ? "Pendiente" : hours(totals.horasEstimadas)+" h","effort-allocation-note"),
       stat("clock","Registradas",knownConsumption ? hours(eff.real)+" h" : "—"),
       stat("check","Facturables",knownConsumption ? hours(eff.fact)+" h" : "—"),
       stat("layers","No facturables",knownConsumption ? hours(eff.noFact)+" h" : "—")),

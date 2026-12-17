@@ -232,7 +232,9 @@ export function renderExcess(
             ),
           );
         })
-      : [empty("No hay registros excedidos en las fechas seleccionadas.")]),
+      : [empty(state.allocationPending
+          ? "Pendiente de asignar horas por recurso para evaluar excesos."
+          : "No hay registros excedidos en las fechas seleccionadas.")]),
   );
 }
 

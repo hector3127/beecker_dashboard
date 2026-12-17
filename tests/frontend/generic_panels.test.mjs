@@ -95,6 +95,17 @@ test("resource presentation keeps rounding/defaults and does not change source v
   assert.deepEqual(data, before);
 });
 
+test("personnel reference leaves financial cells and totals unchanged", () => {
+  const row = { nombre: "Ana", posicion: "QA", banda: "Z9", costingRate: 22,
+    horasEstimadas: 20, horasReales: 16, horasNoFact: 4, costoReal: 352 };
+  const baseline = resourcesModel({ filasRecursosCompleto: [row] });
+  const reference = { job: "Analista", band: "B2", kind: "current" };
+  const result = resourcesModel({ filasRecursosCompleto: [{ ...row, planilla: reference }] });
+  assert.deepEqual(result.rows[0].cells, baseline.rows[0].cells);
+  assert.deepEqual(result.totals, baseline.totals);
+  assert.deepEqual(result.rows[0].planilla, reference);
+});
+
 test("milestone grouping retains original order, additional notes and status fallback", () => {
   const rows = [
     {

@@ -263,6 +263,7 @@ def test_ids_continue_the_report_and_return(portal, area, monkeypatch):
     assert calls == [("2026-02", False), ("2026-02", True)]
     portal.get_by_role("link", name="← Regresar a Operativa").click()
     portal.wait_for_url("**/operativa/")
+    portal.wait_for_load_state("networkidle")
 
 
 def test_clockify_source_keeps_pending_and_failed_months(

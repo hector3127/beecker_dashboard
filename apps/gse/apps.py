@@ -8,7 +8,7 @@ Registra la app y sus funciones RPC.
 
 
 class GseConfig(AppConfig):
-    """Horas de Clockify por area (ROL de Bandas/rol)."""
+    """Horas de Clockify por área de la plantilla del periodo."""
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.gse"

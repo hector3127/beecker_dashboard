@@ -4,7 +4,7 @@ import { formatRole } from '#app/lib/format.js';
 import { el, svg } from '#app/lib/dom.js';
 import { date, fmt, fullDate, indicators, isWeekend, selectedPeople, selectedRows, scopedData, MATRIX_COLUMNS, columnEntry } from './model.js?v=20261127-consistency';
 import { openColumnMenu } from '../eva3/column_menu.js';
-import { renderResourceDetail } from './resource_detail.js?v=20261127-consistency';
+import { renderResourceDetail } from './resource_detail.js?v=20261216-personnel-sources';
 import { renderMonthlySummary } from './summary.js?v=20261127-consistency';
 
 const paths = {
@@ -140,7 +140,7 @@ export function render(box, st, paint) {
   const detailData = scopedData(data, st);
   const stats = [
     [data.ui?.peopleLabel || 'Personas vigentes', ind.people, `${ind.withHours} con horas registradas`],
-    ['Capacidad base', fmt(ind.base) + ' h', data.ui?.baseNote || 'Suma de capacidad por persona'],
+    [data.workforce?.partial ? 'Capacidad disponible (parcial)' : 'Capacidad base', fmt(ind.base) + ' h', data.ui?.baseNote || 'Suma de capacidad por persona'],
     ['Horas registradas', fmt(ind.registered) + ' h', `${fmt(ind.billable)} h facturables`],
     ['Saldo disponible', fmt(ind.balance) + ' h', ind.balance < 0 ? 'Se superó la capacidad' : 'Capacidad base − horas registradas'],
     ['Utilización', ind.utilization == null ? '—' : fmt(ind.utilization) + '%', `${ind.over} persona(s) sobre jornada`],
@@ -162,5 +162,14 @@ export function render(box, st, paint) {
     box.lastElementChild?.replaceWith(section);
   }
   box.append(el('details', { class: 'ci-info' }, el('summary', { text: 'Fuentes y cálculo' }),
-    data.ui?.notes || ' personas de Bandas/rol con rol Dev, QA, ROC, Arq, BA o SM y banda vigente en el mes (sin banda, Baja ni NA). Horas: todo Clockify de esas personas, facturable o no, de lunes a viernes sin festivos de México, excepto Comida. Capacidad base = suma de las horas disponibles por persona. Delivery Manager y nombre del proyecto salen del inventario Summary, con respaldo de MPB, Proyectos e Histórico.'));
+    data.ui?.notes || data.workforce?.note || ' personas de Bandas/rol con rol Dev, QA, ROC, Arq, BA o SM y banda vigente en el mes (sin banda, Baja ni NA). Horas: todo Clockify de esas personas, facturable o no, de lunes a viernes sin festivos de México, excepto Comida. Capacidad base = suma de las horas disponibles por persona. Delivery Manager y nombre del proyecto salen del inventario Summary, con respaldo de MPB, Proyectos e Histórico.'));
+  if (data.workforce) {
+    const source = data.workforce;
+    box.append(el('details', { class: 'ci-info' },
+      el('summary', {text: `Planilla Máster · ${source.pending.length} pendientes de revisión`}),
+      el('p', {text: `Referencia al ${source.observed_on} · Revisión ${source.revision}`}),
+      ...(source.error ? [el('p', {text: 'Actualización pendiente: ' + source.error})] : []),
+      ...source.pending.map(item => el('p', {text: `${item.name}: ${item.reason}`})),
+      ...source.excluded.map(item => el('p', {text: `${item.name}: ${item.reason}${item.department ? ' · ' + item.department : ''}`}))));
+  }
 }

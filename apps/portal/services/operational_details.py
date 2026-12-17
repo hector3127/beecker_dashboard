@@ -173,9 +173,15 @@ def prepare_facturability_month(month: str) -> None:
         store.publish(state, revision)
 
 
-def prepare_known_facturability_cuts() -> dict[str, Any]:
-    """Refresh every explicitly prepared month/cut after a source change."""
-    from apps.portal.services.capacity_cutoff import applied_cutoff, source_date
+def prepare_known_facturability_cuts(
+    *, months: list[str] | None = None
+) -> dict[str, Any]:
+    """Refresh current and known monthly cuts independently of EVA reports."""
+    from apps.portal.services.capacity_cutoff import (
+        applied_cutoff,
+        configured_cutoff,
+        source_date,
+    )
     from apps.portal.services.facturability_loader import (
         _calculate_month_sources,
     )
@@ -188,11 +194,33 @@ def prepare_known_facturability_cuts() -> dict[str, Any]:
         ).values_list("parameters", flat=True)
         if "capacity_cutoff" in p and p["month"] <= last_month
     }
+    # A new synchronized month has no preparation metadata yet. Also prepare
+    # the calling process's cut, even if only another web cut was known.
+    current_months = (
+        set(months or [])
+        if months is not None
+        else {
+            value.strftime("%Y-%m")
+            for value in ClockifyMonthSync.objects.filter(
+                month__year=source_date().year
+            ).values_list("month", flat=True)
+            if value.strftime("%Y-%m") <= last_month
+        }
+        | {month for month, _ in selections}
+    )
+    if months is not None:
+        selections = {
+            (month, cut) for month, cut in selections if month in months
+        }
+    current = {(month, configured_cutoff()) for month in current_months}
+    selections.update(current)
     errors = []
     with sync_lock("operational:facturability-cuts", 7200) as acquired:
         if not acquired:
             return {"ok": False, "error": "Preparación de cortes en curso."}
-        for month, cut in sorted(selections):
+        # Publish the current cut before spending time on older manual cuts.
+        ordered = [*sorted(current), *sorted(selections - current)]
+        for month, cut in ordered:
             with applied_cutoff(cut):
                 saved = store.read("facturability", {"month": month})
                 if saved is not None:

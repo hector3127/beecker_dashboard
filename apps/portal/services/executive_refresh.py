@@ -172,7 +172,11 @@ def _prepare(query: str) -> bool:
         for name in [
             "DataRevenue",
             "Backlog_Proyectos",
-            "Bandas/rol",
+            *(
+                []
+                if settings.PLANILLA_MASTER_SPREADSHEET_ID
+                else ["Bandas/rol"]
+            ),
             "Master rates",
             "MPB",
             "Historico_Proyectos",

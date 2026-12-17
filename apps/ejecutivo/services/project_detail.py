@@ -287,6 +287,7 @@ def build_resource_rows(
         rows.append(
             {
                 "posicion": "Sin asignacion en Recursos",
+                "asignacionPendiente": True,
                 "nombre": name,
                 "banda": band or "",
                 "costingRate": costing_rate or 0,
@@ -355,6 +356,8 @@ def build_totals(rows: Sequence[JsonObject]) -> JsonObject:
         totals["horasEstimadas"] - totals["horasReales"],
         2,
     )
+    if any(row.get("asignacionPendiente", False) for row in rows):
+        totals["asignacionPendiente"] = True
     totals["pctCumplimientoHoras"] = (
         round_half_up(totals["horasReales"] / totals["horasEstimadas"] * 100, 1)
         if totals["horasEstimadas"]

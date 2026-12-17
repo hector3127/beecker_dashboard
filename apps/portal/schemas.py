@@ -534,7 +534,7 @@ class MonthFacturability:
 
 @dataclass(frozen=True, slots=True)
 class SpecialtyRow:
-    """Facturabilidad de una especialidad (ROL de Bandas/rol)."""
+    """Facturabilidad de una especialidad de la plantilla del periodo."""
 
     name: str
     headcount: float

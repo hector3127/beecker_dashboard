@@ -14,6 +14,12 @@ const frozen = JSON.parse(
 );
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const json = plain;
+test("missing resource budgets do not classify recorded hours as excess", () => {
+  const resources = [{ nombre: "Ana Pérez", horasEstimadas: 0, asignacionPendiente: true }];
+  const records = [{ id: "1", recurso: "Ana Pérez", duracion: 8, billable: true }];
+  assert.deepEqual(excessByPerson(resources, records), []);
+  assert.equal(excessByPerson([{...resources[0], asignacionPendiente:false}], records)[0].excess, 8);
+});
 test("effort keeps original totals, zero fallbacks, nonbillable hours and rounding", () => {
   assert.equal(frozen.totals.length, 12);
   for (const { data, expected } of frozen.totals) {

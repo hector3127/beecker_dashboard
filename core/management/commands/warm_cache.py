@@ -20,13 +20,14 @@ from core.utils.parallel import map_in_parallel
 
 """BKD.006.008 - Precalentar cache
 Equivale a dejar un trigger en Apps Script: consulta las vistas para que
-el primer usuario no espere a Clockify, Azure ni Sheets. Todo es de solo
-lectura. Prepara Ejecutiva, Operativa, Comercial y sus componentes.
+el primer usuario no espere a Clockify, Azure ni Sheets. No sincroniza fuentes;
+prepara resultados y lecturas.
+Prepara Ejecutiva, Operativa, Comercial y sus componentes.
 El panel anterior solo se incluye si se solicita explicitamente --legacy.
 Uso: python manage.py warm_cache [--base-only] [--legacy] [--refresh]
 """
 
-# Hojas que mas leen las vistas; la cache compartida las reutiliza.
+# Precarga exclusiva de --legacy; conserva las fuentes históricas.
 HOT_SHEETS: tuple[str, ...] = (
     sheet_names.SHEET_PROJECTS,
     sheet_names.SHEET_PROJECTS_HISTORY,

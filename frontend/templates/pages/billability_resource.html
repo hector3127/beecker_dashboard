@@ -40,7 +40,7 @@
 {% empty %}<tr><td class="bii-81a741" colspan="20">Sin datos.</td></tr>{% endfor %}</tbody>{% if rows %}<tfoot><tr><td class="bii-200a92"><b>Promedio del equipo</b></td><td></td>{% for p in team_by_month %}<td>{% if p is not None %}<div class="c {% if p >= 80 %}cg{% elif p >= 50 %}cy{% else %}cr{% endif %}">{{ p|floatformat:"0" }}%</div>{% endif %}</td>{% endfor %}<td>{% if team_average is not None %}<div class="c avg {% if team_average >= 80 %}cg{% elif team_average >= 50 %}cy{% else %}cr{% endif %}">{{ team_average|floatformat:"0" }}%</div>{% endif %}</td></tr></tfoot>{% endif %}
 </table></div>{% endif %}
 </section>
-{% if no_roster %}<p class="note">Bandas/rol no trae banda para: {{ no_roster }}. En esos meses la capacidad usa a las personas con horas en GSE, porque no se conoce la plantilla vigente.</p>{% endif %}
+{% if no_roster %}<p class="note">No hay referencia de plantilla para: {{ no_roster }}. En esos meses la capacidad usa a las personas con horas en GSE, porque no se conoce la plantilla vigente.</p>{% endif %}
 
 {{ resource_months|json_script:'resource-record-months' }}
 {% endblock %}

@@ -43,6 +43,7 @@ export function effortModel(d) {
 }
 
 export function excessByPerson(resources, records) {
+  const pending = new Set((resources || []).filter(x=>x.asignacionPendiente).map(x=>resourceKey(x.nombre)));
   const people = new Map();
   (resources || []).forEach((x) =>
     people.set(resourceKey(x.nombre), {
@@ -71,6 +72,7 @@ export function excessByPerson(resources, records) {
     }
     const key = resourceKey(x.recurso),
       hours = Number(x.duracion);
+    if (pending.has(key)) return;
     if (!key || !Number.isFinite(hours) || hours <= 0) return;
     if (!people.has(key))
       people.set(key, {

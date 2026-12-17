@@ -13,6 +13,7 @@ import {
 import { clamp } from "./aer_executive_model.js";
 import {aerKpi,wrapAerPanorama,aerHours as hours} from "./aer_kpi.js?v=20261127-aer-refresh";
 import {formatNumber} from "#app/lib/format.js";
+import { personnelRole } from "./ixs_executive_view.js?v=20261215-planilla";
 
 const pct = (n) => `${formatNumber(Number(n || 0),0)}%`;
 const section = (name, hint) =>
@@ -259,7 +260,8 @@ export function renderEffort(target, m, actions) {
                         .join("")
                         .toUpperCase(),
                     ),
-                    div("nm", h("b", "", text(x.recurso))),
+                    div("nm", h("b", "", text(x.recurso)),
+                      x.planilla ? personnelRole({ posicion: x.rol, planilla: x.planilla }) : null),
                   ),
                 ),
                 ...[

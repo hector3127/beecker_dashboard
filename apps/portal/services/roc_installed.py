@@ -31,19 +31,49 @@ def installed_roc(month, category=""):
             "ok": False,
             "error": "Falta la importación o capacidad ROC de este mes.",
         }
-    snapshot = SheetSnapshot.objects.filter(name="Bandas/rol").first()
+    hr = summary.get("workforce")
+    snapshot = (
+        SheetSnapshot.objects.filter(name="Bandas/rol").first()
+        if not hr
+        else None
+    )
     reader = SimpleNamespace(
         sheet_exists=lambda name: name == "Bandas/rol" and snapshot is not None,
         read_values=lambda name: snapshot.rows if snapshot else [],
     )
     try:
-        roster = read_team(reader, month)
+        if hr:
+            from apps.portal.services.roc_workforce import roster as hr_roster
+
+            roster = [
+                {
+                    "nombre": p["name"],
+                    "clockifyId": p["clockify_id"],
+                    "rol": p["role"],
+                    "banda": p["band"],
+                }
+                for p in hr_roster(month)
+            ]
+        else:
+            roster = read_team(reader, month)
     except CapacityError:
         roster = []
     by_id = {p["clockifyId"]: p for p in roster if p["clockifyId"]}
     by_name = {normalize_capacity_text(p["nombre"]): p for p in roster}
     metadata = project_metadata()
     people, matrix = {}, {}
+    if hr:
+        people = {
+            p["clockifyId"] or "hr:" + p["nombre"]: {
+                **p,
+                "capacidadHoras": summary["working_days"]
+                * summary["hours_per_day"],
+                "total": 0,
+                "facturables": 0,
+                "noFacturables": 0,
+            }
+            for p in roster
+        }
     from apps.portal.services.roc_consumption import (
         GROUPS,
         current_mapping,
@@ -138,6 +168,7 @@ def installed_roc(month, category=""):
     ]
     return {
         "ok": True,
+        **({"workforce": hr} if hr else {}),
         "roc": True,
         "mes": month,
         "jornada": summary["hours_per_day"],
@@ -169,9 +200,13 @@ def installed_roc(month, category=""):
                     if summary.get("capacity_adjustment")
                     else ""
                 )
-                + "Rol y banda son metadatos; se excluyen residentes. "
-                "La base individual es una referencia del mes completo; "
-                "no reconstruye altas o bajas. Residentes excluidos."
+                + (
+                    hr["note"]
+                    if hr
+                    else "Rol y banda son metadatos; se excluyen residentes. "
+                    "La base individual es una referencia del mes completo; "
+                    "no reconstruye altas o bajas. Residentes excluidos."
+                )
             ),
         },
     }

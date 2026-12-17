@@ -1367,6 +1367,29 @@
   width: 100%;
   min-width: 730px;
 }
+.project-detail-page .ixs-workforce-reference {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 290px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  text-align: left;
+}
+.project-detail-page .ixs-workforce-role { font-weight: 600; }
+.project-detail-page .ixs-workforce-job { font-size: 12px; }
+.project-detail-page .ixs-workforce-band {
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--ix-soft, #f4effc);
+  font-size: 11px;
+}
+.project-detail-page .ixs-workforce-source {
+  color: #776389;
+  font-size: 11px;
+}
 .ixs-effort-resource-table td,
 .ixs-effort-resource-table th {
   padding: 6px 8px;

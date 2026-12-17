@@ -25,7 +25,7 @@ from apps.capacidad.services.project_range import (
     AzureIterationSource,
     resolve_project_range,
 )
-from apps.capacidad.services.sheet_table import read_sheet_table
+from apps.capacidad.services.sheet_table import SheetTable, read_sheet_table
 from apps.clockify.services.date_ranges import ProjectDateRangeResolver
 from apps.dashboard.services.delivery_managers import load_delivery_managers
 from core.exceptions import DashboardError, describe_error
@@ -66,10 +66,13 @@ def load_capacity_base(
     """
     try:
         month_text = parse_month(month, today)
+        from apps.portal.services.workforce_capacity import enabled
+
+        use_workforce = enabled(month_text)
         reader = build_reader()
         reader.prefetch(
             [
-                SHEET_BANDS,
+                *([] if use_workforce else [SHEET_BANDS]),
                 SHEET_RESOURCES,
                 sheet_names.SHEET_PROJECTS,
                 sheet_names.SHEET_PROJECTS_HISTORY,
@@ -77,8 +80,17 @@ def load_capacity_base(
             ],
         )
         mpb_projects, mpb_notice = load_optional_mpb_projects(reader)
+        people, aliases, metadata = None, {}, None
+        if use_workforce:
+            from apps.capacidad.services.workforce_assignments import personnel
+
+            people, aliases, metadata = personnel(month_text)
         sources = CapacitySources(
-            bands=read_sheet_table(reader, SHEET_BANDS, BAND_HEADERS),
+            bands=(
+                SheetTable([], [], 0)
+                if use_workforce
+                else read_sheet_table(reader, SHEET_BANDS, BAND_HEADERS)
+            ),
             resources=read_sheet_table(
                 reader,
                 SHEET_RESOURCES,
@@ -87,6 +99,9 @@ def load_capacity_base(
             projects=read_optional_projects(reader),
             delivery_managers=load_delivery_managers(reader),
             mpb_projects=mpb_projects,
+            people=people,
+            person_aliases=aliases,
+            workforce=metadata,
         )
 
         result = build_capacity_base(
@@ -94,6 +109,35 @@ def load_capacity_base(
             month_text,
             today.strftime("%Y-%m"),
         )
+        if metadata is not None:
+            from apps.capacidad.services.capacity_text import (
+                normalize_capacity_text,
+            )
+            from apps.capacidad.services.workforce_assignments import validate
+
+            missing = {
+                row["recurso"]
+                for row in result["filas"]
+                if aliases.get(
+                    normalize_capacity_text(row["recurso"]),
+                    normalize_capacity_text(row["recurso"]),
+                )
+                not in people
+            }
+            metadata["pending"].extend(
+                {
+                    "name": name,
+                    "reason": "Asignación sin persona en Planilla Máster",
+                }
+                for name in sorted(missing)
+            )
+            metadata["partial"] = bool(metadata["pending"])
+            if metadata["partial"]:
+                result["bandasAviso"] = (
+                    f"Planilla Máster: {len(metadata['pending'])} pendientes "
+                    "de referencia. Las asignaciones conservan sus horas."
+                )
+            validate(metadata)
     except DashboardError as error:
         logger.warning("Capacidad instalada no disponible: %s", error.detail)
         return {"ok": False, "error": describe_error(error)}

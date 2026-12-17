@@ -128,7 +128,7 @@ export function renderCapacity(root, capacity) {
       stat('Horas no facturables',known(capacity.nonbillable) ? capacity.nonbillable : capacity.consumed - capacity.billable,ratio(known(capacity.nonbillable) ? capacity.nonbillable : capacity.consumed - capacity.billable,capacity.base),'capacity-stat-available'),
       stat('Horas registradas',capacity.consumed,'Facturables y no facturables','capacity-stat-estimated')),
     el('div',{class:'capacity-notes'},el('span',{'aria-hidden':'true',text:'ⓘ'}),
-      el('div',{},el('p',{text:capacity.refresh_error || 'Horas reales de Clockify de las personas con banda vigente en el mes, facturables o no y sin Comida.'}),
+      el('div',{},el('p',{text:capacity.refresh_error || (capacity.workforce ? 'Plantilla de Planilla Máster y horas reales de Clockify. ' + (capacity.workforce.partial ? 'Datos parciales: revisa los pendientes en Capacidad instalada.' : 'Vigencias de RH; se conservan las exclusiones de capacidad confirmadas.') : 'Horas reales de Clockify de las personas con banda vigente en el mes, facturables o no y sin Comida.')}),
         el('p',{text:`Capacidad ${capacity.through ? 'al '+capacity.through.split('-').reverse().join('/') : 'base del mes'}: ${hours(capacity.base,0)}${capacity.cutoff ? ' · corte '+capacity.cutoff.slice(11,16) : ''}. Horas registradas: ${hours(capacity.consumed)}.`}))));
   details?.replaceChildren(...(capacity.categories || []).map(row => {
     const params = new URLSearchParams({mes: capacity.month, categoria: row.label, vista: 'matriz'});

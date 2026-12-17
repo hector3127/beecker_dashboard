@@ -15,6 +15,105 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PAGE = "/proyectos/AMK.008/"
 
 
+@pytest.mark.parametrize("width", [1450, 390])
+def test_workforce_reference_is_visible_searchable_and_safe(
+    portal, effort, fixed_day, width
+):
+    data, _, _ = effort
+    data["filasRecursosCompleto"][0]["planilla"] = {
+        "reason": "", "job": "Senior Development Lead <b>RH</b>",
+        "band": "B3", "kind": "current", "date": "2026-12-15",
+        "source": "Planilla Máster",
+    }
+    portal.set_viewport_size({"width": width, "height": 950})
+    open_effort(portal)
+    search = portal.get_by_label("Buscar persona o rol", exact=True)
+    search.fill("Senior Development Lead")
+    table = portal.locator(".ixs-effort-resource-table")
+    expect(table.locator("tbody tr")).to_have_count(1)
+    reference = table.locator(".ixs-workforce-reference")
+    expect(reference.locator(".ixs-workforce-job")).to_have_text(
+        "Senior Development Lead <b>RH</b>"
+    )
+    expect(reference.locator(".ixs-workforce-job b")).to_have_count(0)
+    expect(reference).to_contain_text("Banda B3")
+    expect(reference).to_contain_text("Planilla Máster · Referencia actual")
+    search.fill("B3")
+    expect(table.locator("tbody tr")).to_have_count(1)
+    assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    Path("outputs/planilla-etapa2-20261215").mkdir(parents=True, exist_ok=True)
+    table.scroll_into_view_if_needed()
+    portal.screenshot(
+        path=f"outputs/planilla-etapa2-20261215/{width}.png", full_page=True
+    )
+
+
+@pytest.mark.parametrize("width", [1450, 1000, 390])
+def test_resource_table_headers_stay_above_rows_on_both_scroll_axes(
+    portal, effort, fixed_day, width
+):
+    data, _, _ = effort
+    template = copy.deepcopy(data["filasRecursosCompleto"][0])
+    data["filasRecursosCompleto"] = [
+        {**template, "nombre": f"Persona {index}"} for index in range(40)
+    ]
+    portal.set_viewport_size({"width": width, "height": 950})
+    open_effort(portal)
+    scroll = portal.locator(".ixs-effort-compact")
+    scroll.scroll_into_view_if_needed()
+    for bottom in (False, True):
+        scroll.evaluate("""(node, bottom) => {
+          node.scrollTop = bottom ? node.scrollHeight : 220;
+          node.scrollLeft = bottom ? node.scrollWidth : 100;
+        }""", bottom)
+        portal.evaluate("() => new Promise(requestAnimationFrame)")
+        result = scroll.evaluate("""node => {
+          const box = node.getBoundingClientRect();
+          const heads = [...node.querySelectorAll('thead th')];
+          const frozen = heads[1].getBoundingClientRect();
+          return heads.map((th, index) => {
+            const r = th.getBoundingClientRect();
+            const left = Math.max(r.left, box.left + 1,
+              index > 1 ? frozen.right : box.left + 1);
+            const right = Math.min(r.right,
+              box.left + node.clientLeft + node.clientWidth);
+            const visible = right - left > 4;
+            const top = Math.max(r.top, box.top + 1);
+            const hit = visible ? document.elementFromPoint(
+              (left + right) / 2, top + Math.min(r.height / 2, 8)
+            ) : null;
+            return {text:th.textContent, delta:r.top-box.top,
+              uncovered:!visible || hit?.closest('th') === th};
+          });
+        }""")
+        assert all(abs(item["delta"] - 1) < 2 for item in result), result
+        # Horizontally frozen names can cover the scrolling # column.
+        assert all(item["uncovered"] for item in result[1:]), result
+    assert portal.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    Path("outputs/effort-scroll-20261215").mkdir(parents=True, exist_ok=True)
+    portal.screenshot(
+        path=f"outputs/effort-scroll-20261215/{width}.png", full_page=True
+    )
+
+
+def test_pending_allocation_preserves_consumption_and_azure_role(
+    portal, effort, fixed_day
+):
+    data, _, _ = effort
+    for row in data["filasRecursosCompleto"]:
+        row["asignacionPendiente"] = True
+        row["horasEstimadas"] = 0
+    data["filasRecursosCompleto"][0]["posicion"] = "Arquitecto"
+    data["totalesRecursos"]["asignacionPendiente"] = True
+    open_effort(portal)
+    expect(portal.locator(".effort-allocation-note")).to_contain_text("Pendiente")
+    first = portal.locator(".ixs-effort-resource-table tbody tr").first
+    expect(first.locator("td").nth(2)).to_have_text("ARQ")
+    expect(first.locator("td").nth(3)).to_have_text("Pendiente")
+    expect(first.locator("td").nth(6)).to_have_text("Pendiente")
+    expect(first.locator(".ixs-balance-badge")).to_have_count(0)
+
+
 @pytest.fixture
 def effort(portal, ixs, monkeypatch):
     from apps.portal.api import project_detail as api
@@ -355,18 +454,18 @@ def test_effort_budget_resource_comparison_and_responsive_layout(
     expect(cards).to_have_count(3)
     expect(cards.nth(0)).to_contain_text("Presupuesto del proyecto")
     expect(cards.nth(0).locator(".value")).to_have_text("100 h")
-    expect(cards.nth(1).locator(".value")).to_have_text("42.75 h")
-    expect(cards.nth(2).locator(".value")).to_have_text("57.25 h")
-    expect(portal.locator(".effort-record-totals")).to_contain_text("49.86 h")
-    expect(portal.locator(".effort-record-totals")).to_contain_text("45.86 h")
+    expect(cards.nth(1).locator(".value")).to_have_text("43 h")
+    expect(cards.nth(2).locator(".value")).to_have_text("57 h")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("50 h")
+    expect(portal.locator(".effort-record-totals")).to_contain_text("46 h")
     expect(portal.locator(".effort-record-totals")).to_contain_text("4 h")
     expect(portal.locator(".effort-allocation-note")).to_contain_text("80 h")
     table = portal.locator(".ixs-effort-resource-table")
     luis = table.locator("tbody tr").filter(has_text="Luis Gómez")
     expect(luis.locator("td").nth(3)).to_have_text("20")
-    expect(luis.locator("td").nth(4)).to_have_text("12.5")
+    expect(luis.locator("td").nth(4)).to_have_text("13")
     expect(luis.locator("td").nth(5)).to_have_text("4")
-    expect(luis.locator("td").nth(6)).to_have_text("7.5")
+    expect(luis.locator("td").nth(6)).to_have_text("8")
     expect(table.locator("thead")).not_to_contain_text("Estado")
     assert table.evaluate("""table => {
       const cell=table.querySelectorAll('thead th')[3];
@@ -473,10 +572,10 @@ def test_effort_overrun_and_unavailable_consumption_are_distinct(
     open_effort(portal)
     cards = portal.locator(".ixs-effort-kpis6 .ixs-kpi")
     expect(cards.nth(1).locator(".value")).to_have_text(
-        "92.75 h" if available else "—"
+        "93 h" if available else "—"
     )
     expect(cards.nth(2).locator(".value")).to_have_text(
-        "-31.75 h" if available else "—"
+        "-32 h" if available else "—"
     )
     expect(cards.nth(2)).to_have_attribute(
         "data-tone", "red" if available else "violet"

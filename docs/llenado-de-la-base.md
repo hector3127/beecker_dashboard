@@ -1,5 +1,114 @@
 # Cómo se llena la base de datos
 
+## Fuentes propias de Rentabilidad de cuentas
+
+La hoja `Clientes` pertenece al módulo nuevo EVA Account Profitability.
+Se guarda en sus tablas `profitability_*`, con versión e identidades propias;
+no alimenta el catálogo operativo ni invalida los informes existentes.
+Para actualizar sólo ese módulo:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py sync_profitability_sources
+```
+
+La sincronización general también la incluye, conservando esta separación.
+Un error de `Clientes` se informa en Rentabilidad y no impide guardar las
+hojas existentes. Los nombres no sustituyen los IDs oficiales de cuenta ni
+confirman automáticamente su correspondencia con los proyectos actuales.
+
+### Alcance de Planilla Máster y tarifas (08/12/2026)
+
+Héctor establece el **01/01/2026** como inicio de los cálculos de la nueva
+integración de Planilla Máster y tarifas, incluyendo los ejercicios siguientes.
+La importación de la Planilla está aplicada en la base local desde el
+08/12/2026. Su conexión con los cálculos existentes requiere una fase posterior.
+
+- Incluir a las personas con un periodo laboral que coincida con 2026 o un
+  ejercicio posterior, aunque su fecha de alta sea anterior.
+- Conservar altas, bajas, reingresos y cambios anteriores como antecedentes
+  para establecer la banda y situación vigentes al inicio de 2026. Una banda
+  actual no acredita por sí sola la banda de un periodo anterior.
+- Valorar las horas desde 2026 con la banda vigente en su fecha y la tarifa
+  confirmada para ese ejercicio. Conservar las tarifas de cada año al agregar
+  las del siguiente; una tarifa faltante permanece pendiente.
+- Este alcance corresponde a la integración nueva. Los registros históricos
+  existentes y las reglas de los informes actuales se conservan.
+
+### Importar y actualizar Planilla Máster
+
+Configurar `PLANILLA_MASTER_SPREADSHEET_ID` con el archivo de RH compartido
+con la cuenta técnica en modo lector. Es una fuente distinta del Panel Scrum;
+no sustituye `GOOGLE_SPREADSHEET_ID`.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate profitability
+.\.venv\Scripts\python.exe manage.py sync_workforce --dry-run
+.\.venv\Scripts\python.exe manage.py sync_workforce
+```
+
+El comando usa exclusivamente lectura de Google Sheets. Publica las cuatro
+pestañas juntas en una revisión propia de `profitability_sourcesnapshot` y las
+normaliza en `WorkforcePerson`, `EmploymentPeriod` y `WorkforceChange`.
+Guarda pestaña/fila de origen, conserva reingresos y antecedentes, y distingue
+cambios fechados de solicitudes en pausa, canceladas o en proceso. Si falla la
+lectura o validación, conserva la última publicación válida y registra el error.
+Las filas retiradas de la fuente quedan como evidencia con `present=False`.
+
+Los nombres completos se normalizan y cruzan con los registros Clockify
+locales desde 2026 y con las identidades/alias existentes. Sólo se asigna un ID
+cuando la coincidencia es única y no se comparte entre nombres distintos de
+esta importación. Los vínculos ambiguos quedan pendientes. No escribe en el
+catálogo original de personas ni en `Bandas/rol` o `Master rates`.
+
+`sync_dashboard` incluye esta importación cuando el ID está configurado, antes
+de la preparación final. El comando independiente no reconstruye los reportes
+anteriores ni cambia su revisión. `sync_datastore` y
+`sync_profitability_sources` conservan su alcance previo; para RH se usa
+`sync_workforce` o la ejecución general `sync_dashboard`.
+
+Comprobación real inicial: 63 vigentes, 142 periodos de baja y 116 cambios
+(111 fechados y 5 no ejecutados). Los 114 nombres con algún periodo laboral
+que coincide con 2026 en adelante tienen un vínculo único con Clockify,
+incluidos los 63 vigentes. Se conservan dos discrepancias entre banda vigente
+e histórico y dos movimientos con datos de puesto incompletos. Una segunda
+importación mantuvo revisión 1 y los mismos conteos, sin duplicados.
+
+### Estimación operativa por Planilla en Rentabilidad
+
+El detalle de proyecto del módulo nuevo consulta
+`/api/v1/profitability/project-workforce/` con cuenta, Project ID y periodo.
+Requiere el permiso de costos y pertenencia exacta del proyecto a la cuenta
+autorizada. Usa registros Clockify locales, los alcances existentes de
+proyecto/tarea/fecha/país, y las bandas documentadas en Planilla para cada
+fecha desde 2026. No convierte la banda vigente de hoy en banda histórica.
+
+Para conservar las tarifas estándar de un ejercicio confirmado, después de
+sincronizar `Master rates`:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py import_workforce_rates --year 2026
+```
+
+El año es obligatorio. `AnnualRateSchedule` conserva las revisiones de cada
+ejercicio; repetir una captura idéntica no genera otra. Al preparar 2027 se
+debe indicar 2027 y sus tarifas confirmadas, conservando las de 2026. Si Flor
+completa bandas del ejercicio 2026, repetir el comando con ese año registra
+una revisión nueva. La sincronización nocturna de RH no supone que una hoja
+sin columna de año corresponda automáticamente al nuevo ejercicio.
+
+La tarjeta y tabla de **Costo operativo estimado** usan esta fuente, con año,
+revisión de tarifa y fila de origen de la banda. El estado de resultados y
+el GM acumulado conservan la referencia financiera anterior; esta estimación
+no se presenta como costo contable ni sustituye su margen. La API conserva
+el desglose por ID de registro para auditoría y deduplica esos IDs.
+
+Si no existe evidencia financiera preparada del alcance, se reutiliza el
+selector establecido en un borrador local en memoria, sin publicar informes,
+sin tarifas heredadas y sin llamadas HTTP. Los registros sin banda, tarifa,
+periodo laboral o asignación fiable quedan pendientes. Costo desconocido no
+equivale a cero. Si cambia una revisión durante la consulta, no se devuelve
+una mezcla de fuentes. Los reportes actuales conservan sus cálculos.
+
 Este documento explica, paso por paso, **qué consulta `sync_datastore` a Google
 Sheets, Clockify y Azure DevOps, y en qué tabla guarda cada cosa**. Se escribió
 leyendo el código de `apps/datastore/` (no es una propuesta: describe lo que hay
@@ -502,3 +611,150 @@ intermitentes.
   (por ejemplo, intercambiar horas entre dos registros del mismo mes), la
   comparación por totales no lo detecta; se corrige en la siguiente recarga del
   mes.
+
+## 12. Concentrado de estimación operativa (08/12/2026)
+
+`Estimacion_operativa` en Panel Scrum enlaza `Resumen!A3:AJ` de la Guía de
+Control de Proyectos mediante IMPORTRANGE. No escribir ni corregir los datos
+importados a mano en esa pestaña. Si la conexión devuelve un error en los
+encabezados, resolverlo en Sheets; se conserva la última copia válida con
+su aviso de error y no se presenta como vigente.
+
+La sincronización normal de hojas incluye esta fuente. Para actualizar sólo
+las fuentes propias de Rentabilidad:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py sync_profitability_sources
+```
+
+Este comando también actualiza Clientes. No prepara ni modifica los informes
+financieros/operativos originales. La nueva fuente usa SourceSnapshot y las
+tablas OperationalEstimateImport/Row, migración profitability.0004.
+Cada revisión conserva sus filas originales y su lectura tipada; repetir una
+lectura idéntica no crea otra observación.
+
+| Columna de origen | Dato en Rentabilidad |
+| --- | --- |
+| Project ID / Client | Relación exacta con proyecto y cuenta; sin deducir país ni bloque padre |
+| Budget | Presupuesto en horas registrado en el concentrado |
+| Burn | Consumo registrado en el concentrado, separado del Clockify actual |
+| .000 Ops / Com / PRD | Horas de inversión operativa, comercial y de producto |
+| ETC | Valor original de la hoja, sin recalcular ni asumir forecast |
+| Plan Start / Finish | Fechas planeadas de esta revisión |
+| Actual Start / Finish | Fechas reales reportadas; un error permanece pendiente |
+| Versión Calculadora / Delivery Manager / Stage | Contexto de la fila importada |
+
+El presupuesto y las inversiones son totales de proyecto, no importes USD
+ni cantidades que se prorrateen por el filtro mensual. No se suman de nuevo
+a los costos actuales. KO original, aprobación y proyección al cierre siguen
+por validar; ninguna revisión importada se etiqueta como línea base aprobada.
+
+Se conservan todas las filas como evidencia. Las consultas muestran las que
+tienen fechas de 2026 en adelante; las fechas insuficientes o con error quedan
+visibles para revisión. Un Project ID repetido no toma la última versión ni
+suma filas: su valor consolidado queda pendiente hasta confirmar la fila
+oficial. Los errores en otras columnas no borran un Budget válido.
+
+La API `profitability/operational-estimates/` exige `view_costs` y alcance de
+cuenta. La vista de cuenta/proyecto añade el bloque Estimación operativa con
+fila, revisión y enlace de origen. Usa sólo la copia local, sin consultar
+Sheets al navegar ni invalidar la revisión de los informes originales.
+
+## 13. Referencia comercial disponible: DataRevenue (08/12/2026)
+
+Héctor confirma que DataRevenue es el único extracto del archivo comercial
+disponible. No hay conexión directa al CRM completo ni se interpreta esta
+fuente como calculadora comercial original aprobada.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py sync_profitability_commercial
+```
+
+Lee la copia **local ya sincronizada** de DataRevenue; este comando no
+descarga Sheets. `sync_dashboard` lo ejecuta después de sync_datastore,
+antes de ROC y la preparación. Un fallo queda reportado y no omite los
+otros trabajos. No se modifican tareas programadas de Windows.
+
+La migración profitability.0005 agrega CommercialImport y CommercialRow.
+La fuente propia `Comercial:DataRevenue` conserva revisiones y coordenadas,
+sin apropiarse de la hoja original ni incrementar la revisión compartida.
+La fecha de origen es la sincronización de DataRevenue, no la hora de
+importación. Si la copia original se actualiza antes de capturarla, la API
+deja la referencia pendiente hasta actualizar su propia revisión.
+
+| Campo disponible | Uso en el módulo nuevo |
+| --- | --- |
+| Status | Estados reconocidos de la fuente; cancelados no acreditan venta |
+| Cliente / Nombre de la oportunidad / Project ID | Vínculo exacto por cuenta y bloque; no crea IDs oficiales de CRM |
+| Service Type | Contexto original, sin reclasificar la venta |
+| Horas vendidas | Valores reportados, sin sumarlos por mensualidad ni atribuirles alcance total |
+| Fecha Revenue Ajustado | Cobertura desde 2026; no se presenta como fecha de cierre comercial |
+| USD Global Adj | Revenue reportado, nunca precio original de venta ni presupuesto comercial |
+| Gross Margin Comercial | Porcentaje reportado; se conserva su traza por fila |
+
+`profitability/commercial/` exige costos y alcance de cuenta. La cuenta y el
+proyecto muestran Referencia comercial, filas/revisión y pendientes. Sólo
+un margen consistente, de una oportunidad vinculada únicamente al proyecto
+y sin vínculos/fechas faltantes, puede aparecer en Vendido (DataRevenue),
+siempre como referencia parcial. No se promedian márgenes contradictorios
+ni oportunidades distintas; no se reparte una venta entre varios proyectos.
+Los márgenes negativos son válidos; los superiores a 100% se señalan para
+revisión, conservando su valor original en la evidencia.
+
+Precio y moneda originales, costo comercial, descuentos, IDs oficiales,
+alcance de horas y línea base aprobada siguen pendientes. No se calculan
+a partir del margen ni de las mensualidades. AMK.015 no tiene coincidencia
+exacta en el extracto actual: se conserva ese aviso, aunque sí tenga
+presupuesto operativo y horas de ejecución.
+
+## 14. Control preparado de presupuesto y consumo (08/12/2026)
+
+```powershell
+.\.venv\Scripts\python.exe manage.py prepare_profitability_control
+```
+
+La migración `profitability.0006` incorpora `ControlSnapshot`. Este comando
+lee las fuentes locales y prepara únicamente el control de Rentabilidad.
+No descarga archivos ni publica resultados financieros u operativos de las
+pantallas anteriores. `sync_dashboard` lo ejecuta tras la preparación general,
+con bloqueo propio y reporte independiente de fallos. No habilita tareas
+Windows ni cierres automáticos.
+
+La firma incluye revisión compartida, fuentes propias, tarifas por ejercicio,
+inventario Azure publicado y corte de Clockify. Una combinación idéntica se
+reutiliza; si cambia una fuente se exige una nueva preparación. Una mezcla
+de generaciones se descarta. La lectura `profitability/control/` aplica los
+permisos de costos y cuenta antes de consolidar; no entrega los registros
+personales del libro de cálculo interno.
+
+- Cruce por cuenta exacta o alias registrado y Project ID exacto, conservando
+  S#/CR#. La presencia en una fuente no acredita una línea base aprobada.
+- Budget vigente en horas frente al consumo de esos mismos proyectos desde
+  2026 hasta el corte. Son totales de alcance; no se prorratean con el filtro
+  financiero mensual ni se presentan como forecast.
+- Porcentaje = horas / Budget; saldo = Budget menos horas; exceso = diferencia
+  positiva del consumo sobre Budget. Se presentan sólo con cobertura completa.
+  Proyectos anteriores a 2026, fechas inciertas o meses sin sincronizar dejan
+  la comparación pendiente. Cero confirmado se conserva; faltante no es cero.
+- Los presupuestos repetidos o con padre y bloque superpuestos se excluyen
+  del subtotal hasta validar su alcance. No se elige la última fila.
+- Cada ID de registro Clockify cuenta una sola vez. Cantidades contradictorias
+  quedan pendientes. El costo de las horas observadas usa Planilla histórica
+  y tarifas anuales, separado del costo financiero publicado. Un costo parcial
+  se marca incluso cuando las horas permiten calcular el saldo.
+
+Fuentes y pendientes incorpora búsqueda por proyecto, fuente y responsable,
+filas de origen y acceso al proyecto. Identifica excesos, vínculos, bandas,
+tarifas y presupuestos ambiguos. La estimación por persona permite desplegar
+fecha, ID Clockify, tarea, duración y origen de tarifa, sin cambiar el cálculo.
+Un proyecto respaldado por una fuente propia puede consultarse aunque no
+tenga fila financiera; los importes financieros ausentes siguen pendientes.
+
+Control real: 201 relaciones cuenta/proyecto; 44 con presupuesto consolidable,
+14 excesos confirmados y 6 IDs con posible solapamiento de alcance. AMK.015:
+1006 h de presupuesto, 275.493333 h registradas, saldo 730.506667 h; costo
+disponible USD 2755.84, parcial por 7 h sin banda histórica acreditada. La UI
+redondea la presentación, manteniendo el detalle original en la base.
+
+KO inicial aprobado, cambios autorizados, costo presupuestado por recurso,
+campos comerciales ausentes, SOW/ODC y forecast al cierre siguen pendientes.

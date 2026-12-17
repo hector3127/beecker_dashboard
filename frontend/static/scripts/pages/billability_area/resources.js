@@ -350,7 +350,7 @@ export function resourceDetail(state, selection, model, actions) {
     ),
     text(
       "p",
-      "0: mes consultado sin horas para esta fila. NA: mes sin consultar, fallido o sin detalle. La banda se obtiene por persona y mes de Bandas/rol y se aplica a todos sus proyectos. Las horas se cuentan una sola vez por proyecto; el total suma los meses disponibles.",
+      "0: mes consultado sin horas para esta fila. NA: mes sin consultar, fallido o sin detalle. La banda se consulta por persona y mes en la fuente de personal del periodo y se aplica a todos sus proyectos. Las horas se cuentan una sola vez por proyecto; el total suma los meses disponibles.",
       "gse-note",
     ),
   );

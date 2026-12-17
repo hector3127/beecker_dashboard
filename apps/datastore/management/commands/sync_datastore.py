@@ -21,6 +21,7 @@ from apps.datastore.services.sheet_sync import sync_sheets
 from core.exceptions import DashboardError
 from core.sheets.factory import build_sheet_repository
 from core.sheets.store_read_cache import STORED_SHEETS, read_snapshot
+from core.utils.job_timing import timed_stage
 
 """BKD.130.005 - Sincronizar la base diaria
 Pasos: hojas (Sheets), azure (Azure DevOps), clockify (horas) y catalogos
@@ -82,6 +83,11 @@ class Command(BaseCommand):
     """Descarga meses completos de Clockify a la base."""
 
     help = "Llena la base diaria con las horas de Clockify."
+
+    def report(self, message: str) -> None:
+        """Flush progress while large provider stages are running."""
+        self.stdout.write(message)
+        self.stdout.flush()
 
     def add_arguments(self, parser: CommandParser) -> None:
         """Agrega --mes, --desde y --hasta."""
@@ -193,7 +199,8 @@ class Command(BaseCommand):
                         )
                     )
                     continue
-                failures.extend(runners[step]())
+                with timed_stage(self.report, f"Fuentes / {step}"):
+                    failures.extend(runners[step]())
         from apps.portal.services.prepared_refresh import refresh
 
         if not options["sin_preparar"]:
@@ -220,12 +227,11 @@ class Command(BaseCommand):
     def sync_eva(self) -> list[str]:
         """Publish a provider-native EVA cut, independent of Sheets failures."""
         try:
-            call_command(
-                "sync_azure_history", stdout=self.stdout, stderr=self.stderr
-            )
-            call_command(
-                "sync_summary_inventory", stdout=self.stdout, stderr=self.stderr
-            )
+            for command in ("sync_azure_history", "sync_summary_inventory"):
+                with timed_stage(self.report, command):
+                    call_command(
+                        command, stdout=self.stdout, stderr=self.stderr
+                    )
         except (CommandError, DashboardError) as error:
             return [f"EVA: {error}"]
         return []
@@ -386,6 +392,7 @@ class Command(BaseCommand):
             kind,
             lock_seen=lock_seen,
             notes=notes,
+            progress=self.report,
         )
         finished = run.finished_at or timezone.now()
         seconds = (finished - run.started_at).total_seconds()

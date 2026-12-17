@@ -351,7 +351,7 @@ export function bindAudit() {
       source.textContent = `Base Clockify sincronizada: ${new Date(data.synced_at).toLocaleString('es-MX')}. ` +
         (data.published_revision ? `Existe cierre publicado (revisión ${data.published_revision}: ${data.published_source}). El detalle se obtiene de los registros del mes.` : 'Mes sin cierre general publicado.');
       if (data.source_notice) source.textContent = data.source_notice + ` Sincronizado: ${new Date(data.synced_at).toLocaleString('es-MX')}.`;
-      if (data.unmatched?.length) source.textContent += ` Personas sin coincidencia en Bandas/rol: ${data.unmatched.join(', ')}.`;
+      if (data.unmatched?.length) source.textContent += ` Personas sin coincidencia en la plantilla del mes: ${data.unmatched.join(', ')}.`;
       render();
     } catch (error) {
       if (current === sequence) status.textContent = `No se pudo cargar: ${error.message || 'Intenta de nuevo.'}`;

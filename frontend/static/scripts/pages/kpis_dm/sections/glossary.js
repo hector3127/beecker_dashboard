@@ -17,58 +17,56 @@ const icon = (name) =>
   svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
     ...ICONS[name].map(([tag, attrs]) => svg(/** @type {string} */ (tag), /** @type {any} */ (attrs))));
 
-/** @type {{ name: string, note: string, icon: keyof typeof ICONS, terms: [string, string, keyof typeof ICONS][] }[]} */
+/** @type {{ name: string, icon: keyof typeof ICONS, terms: [string, string, keyof typeof ICONS][] }[]} */
 const GROUPS = [
   {
     name: "Carga y tiempo",
-    note: "Qué proyectos se cuentan y cuántos van en tiempo.",
     icon: "load",
     terms: [
-      ["TP · carga total", "Proyectos guardados del Delivery Manager en la captura, incluidos los suspendidos. Los pendientes permanecen en TP.", "load"],
-      ["T · en tiempo", "T: proyectos con desviación ≤ 0 / TP × 100. Cero días de desviación cuenta como en tiempo.", "clock"],
-      ["Fuera de tiempo", "Conteo de proyectos con desviación mayor a cero. Es independiente de fuera de costo.", "alert"],
+      ["TP · carga total", "Total de proyectos asignados al DM en el corte guardado. Incluye suspendidos y proyectos con datos pendientes; es la base para calcular T y C.", "load"],
+      ["T · en tiempo", "Indica qué proporción de la carga no tiene retraso. T: proyectos con desviación ≤ 0 / TP × 100. Cero días de desviación cuenta como en tiempo; un proyecto sin fecha suficiente no se acredita como cumplido.", "clock"],
+      ["Fuera de tiempo", "Cantidad de proyectos con días de retraso mayores que cero. Un proyecto también puede estar fuera del presupuesto de horas; los dos conteos no se suman para obtener proyectos únicos.", "alert"],
+      ["Mejor y peor racha", "Mejor: DM con más meses al 100% de C. Peor: DM con más meses entre 0% y 50% de C. Se usa el rango de meses seleccionado y sólo meses con datos; no tienen que ser consecutivos.", "load"],
     ],
   },
   {
     name: "Costo",
-    note: "Cumplimiento del presupuesto de horas.",
     icon: "check",
     terms: [
-      ["C · cumplimiento en costo", "C: proyectos con avance ≤ 100% / TP × 100. Exactamente 100% cuenta como cumplimiento; más alto es mejor.", "check"],
-      ["Fuera de costo", "Conteo de proyectos con avance mayor a 100%. Un proyecto puede estar fuera de tiempo y de costo a la vez.", "alert"],
-      ["Datos pendientes", "Un guion (—) indica que no hay información suficiente; no equivale a cero y no suma al numerador.", "info"],
+      ["C · cumplimiento en costo", "Mide cumplimiento del presupuesto de horas, no utilidad ni margen en dinero. C: proyectos con avance ≤ 100% / TP × 100. Consumir exactamente el presupuesto cuenta como cumplimiento; un porcentaje C más alto es mejor.", "check"],
+      ["Fuera de costo", "Cantidad de proyectos que consumieron más horas que su presupuesto (avance mayor a 100%). No expresa un importe en USD. Puede coincidir con los proyectos fuera de tiempo.", "alert"],
+      ["Datos pendientes", "El guion (—) significa información insuficiente, no cero. Un proyecto pendiente permanece en TP, pero no se acredita como cumplimiento de T o C. Por eso los porcentajes pueden ser parciales.", "info"],
     ],
   },
   {
     name: "Periodos",
-    note: "Cómo se eligen los cortes y los promedios.",
     icon: "calendar",
     terms: [
-      ["Corte mensual", "Cada mes usa su captura del último lunes a jueves; viernes, sábado y domingo retroceden al jueves.", "calendar"],
-      ["Histórico por trimestre", "Promedio de los meses del trimestre, como AVERAGE en Excel. TP es la carga promedio mensual redondeada.", "load"],
-      ["Mes abierto (*)", "El mes en curso es provisional. Los meses futuros no tienen datos y los años se eligen en el filtro superior.", "info"],
+      ["Corte mensual", "Consulta la captura guardada del mes y conserva su fecha real. El cierre de referencia es el último lunes a jueves del mes. Un mes sin captura queda pendiente; un cierre aprobado no se reconstruye con datos actuales.", "calendar"],
+      ["Histórico por trimestre", "Promedio de los valores mensuales disponibles del trimestre, no sólo del último mes. TP es la carga mensual promedio; T y C promedian sus porcentajes. Los meses sin dato se excluyen, no cuentan como cero.", "load"],
+      ["Mes o trimestre abierto (*)", "El asterisco señala un periodo provisional o incompleto. Sus cifras pueden cambiar al completar las capturas; un mes futuro o sin información no se presenta como cero.", "info"],
+      ["Filtros y comparación", "El mes controla tarjetas y tabla por DM; el año controla tendencia e históricos. La selección de DMs se aplica a todo. El rango limita el histórico mensual y las rachas. En las tarjetas, la flecha va del mes anterior al consultado.", "calendar"],
     ],
   },
 ];
 
-/** @returns {HTMLElement} */
-export function renderGlossary() {
+/** @param {{storage?: {latest_cut?: string | null}, metrics?: {monthly_closes_enabled?: boolean}}} [data] @returns {HTMLElement} */
+export function renderGlossary(data = {}) {
   const groups = GROUPS.map((group, index) =>
     el("section", { class: `kpi-gl-group kpi-gl-group-${index + 1}` },
       el("div", { class: "kpi-gl-heading" },
         el("span", { class: "kpi-gl-icon" }, icon(group.icon)),
-        el("div", {}, el("h3", { text: group.name }), el("p", { text: group.note }))),
-      el("dl", {}, ...group.terms.map(([term, text, name], position) =>
+        el("h3", { text: group.name })),
+      el("dl", {}, ...group.terms.map(([term, text, name]) =>
         el("div", { class: "kpi-gl-term" },
-          el("dt", {}, el("span", { class: `kpi-gl-icon kpi-gl-icon-${position + 1}` }, icon(name)), term),
+          el("dt", {}, el("span", { class: `kpi-gl-icon kpi-gl-icon-${name}` }, icon(name)), term),
           el("dd", { text }))))));
   return el("details", { class: "kpi-glossary kpi-definition-note" },
     el("summary", {},
       el("span", { class: "kpi-gl-question", "aria-hidden": "true", text: "?" }),
       el("span", { class: "kpi-gl-title" },
-        el("strong", { text: "¿Qué significa cada indicador?" }),
-        el("span", { text: "TP, T y C: qué cuenta cada uno y cómo se calcula en esta vista." })),
+        el("strong", { text: "¿Qué significa cada indicador?" })),
       el("span", { class: "kpi-gl-hint" }, icon("book"), " Consultar glosario")),
     el("div", { class: "kpi-gl-grid" }, ...groups),
-    el("p", { class: "kpi-gl-foot", text: "Las cifras se leen de tablas propias de KPIs, sin recalcular desde EVA, Azure ni Clockify. La programación diaria y el cierre mensual se activarán en Genesis." }));
+    el("details", { class: "kpi-gl-foot kpi-origin-note" }, el("summary", { text: "Origen y actualización" }), el("p", { text: `Fuente: capturas guardadas del reporte KPI de Delivery Managers. Última captura: ${data.storage?.latest_cut || 'sin captura disponible'}. Consultar no modifica los cierres aprobados. ${data.metrics?.monthly_closes_enabled ? 'La actualización del reporte está habilitada.' : 'La actualización programada sigue pendiente de su integración en Genesis.'}` })));
 }

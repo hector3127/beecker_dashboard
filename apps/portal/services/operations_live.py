@@ -23,6 +23,19 @@ def person_capacity(person, month, workday=8):
 
     first = date.fromisoformat(month + "-01")
     last = report_day(month)
+    if "capacidadFechas" in person:
+        from apps.portal.services.holidays import mexican_holidays
+
+        holidays = mexican_holidays(first.year)
+        days = [date.fromisoformat(d) for d in person["capacidadFechas"]]
+        return min(
+            person["capacidadHoras"],
+            sum(
+                first <= d <= last and d.weekday() < 5 and d not in holidays
+                for d in days
+            )
+            * workday,
+        )
     end = min(
         last, date.fromisoformat(person.get("capacidadFin") or last.isoformat())
     )
@@ -130,6 +143,8 @@ def live_gse(gse, month, reader):
         others + people,
     )
     result["installed_live"] = True
+    if team.get("workforce"):
+        result["workforce"] = team["workforce"]
     return result
 
 

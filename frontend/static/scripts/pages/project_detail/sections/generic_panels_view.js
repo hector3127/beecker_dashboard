@@ -1,12 +1,13 @@
 import { el } from "#app/lib/dom.js";
-import { resourcesModel, milestonesModel } from "./generic_panels_model.js";
+import { resourcesModel, milestonesModel } from "./generic_panels_model.js?v=20261215-planilla-resources";
+import { personnelRole } from "./ixs_executive_view.js?v=20261215-planilla";
 
 export function resourcePanel(data) {
   const model = resourcesModel(data);
   const titles = [
-    "Rol",
+    "Rol y referencia",
     "Recurso",
-    "Banda",
+    "Banda de costo",
     "Costing Rate",
     "Hrs Estimadas",
     "Hrs Reales",
@@ -43,7 +44,10 @@ export function resourcePanel(data) {
             el(
               "tr",
               {},
-              ...row.cells.map((cell) => el("td", {}, cell)),
+              ...row.cells.map((cell, index) => el("td", {},
+                index === 0 && row.planilla
+                  ? personnelRole({ posicion: cell, planilla: row.planilla })
+                  : cell)),
               el(
                 "td",
                 {},

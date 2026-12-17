@@ -3,7 +3,7 @@
 import { apiGet } from '#app/data/api-client.js';
 import { el } from '#app/lib/dom.js';
 import { csv, options, selectedRows } from './model.js?v=20261127-consistency';
-import { icon, render } from './view.js?v=20261127-consistency';
+import { icon, render } from './view.js?v=20261216-personnel-sources';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -40,19 +40,21 @@ async function load() {
   current = new AbortController();
   const signal = current.signal, token = ++state.request;
   state.data = null;
+  byId('ci-roster-source').textContent = 'Plantilla del periodo';
   byId('ci-content').replaceChildren();
-  message('Leyendo Bandas/rol y Clockify…');
+  message('Consultando plantilla y horas de Clockify…');
   try {
     const { data } = await apiGet('screens/capacidad/diaria/', { mes: state.mes }, { signal, timeout: 90000 });
     if (token !== state.request) return;
-    if (!data || !data.ok) { message(data?.error || 'No se pudieron leer las hojas.', true); return; }
+    if (!data || !data.ok) { message(data?.error || 'No se pudieron leer los datos del periodo.', true); return; }
     state.data = data;
+    byId('ci-roster-source').textContent = data.workforce?.name || 'Bandas/rol';
     state.mes = data.mes;
     const requestedPerson = new URLSearchParams(location.search).get('persona');
     state.detailResource = data.personas.some(p => p.nombre === requestedPerson) ? requestedPerson : '';
     fillFilters();
     paint();
-    message(`Mes ${data.mes} · Bandas/rol + Clockify · ${data.resumen.personas ?? data.personas.length} personas vigentes` + (data.clockify_month ? ` · Sincronizado: ${new Date(data.clockify_month.synced_at).toLocaleString('es-MX')}` : ''));
+    message(`Mes ${data.mes} · ${data.workforce?.name || 'Bandas/rol'} + Clockify · ${data.resumen.personas ?? data.personas.length} personas con capacidad` + (data.clockify_month ? ` · Sincronizado: ${new Date(data.clockify_month.synced_at).toLocaleString('es-MX')}` : ''));
   } catch (error) {
     if (!signal.aborted && token === state.request) message(error instanceof Error ? error.message : String(error), true);
   }

@@ -41,7 +41,7 @@ def test_sync_roc_keeps_november_general_area_and_resource_views_ready(
             store.publish(state, read_revision())
         return [{"ok": True}]
 
-    def sync(*args):
+    def sync(*args, **kwargs):
         bump_revision()
         return SimpleNamespace(
             entry_count=12, total_seconds=3600, end_date=date(2026, 11, 27)

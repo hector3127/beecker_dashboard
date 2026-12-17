@@ -1,4 +1,4 @@
-import { renderEffort, effortResources, renderEffortResources } from "./ixs_effort_view.js?v=20261127-consistency";
+import { renderEffort, effortResources, renderEffortResources } from "./ixs_effort_view.js?v=20261215-planilla";
 import {
   renderClockify,
   activityModal,
@@ -52,7 +52,7 @@ export function createEffortController(api) {
   const paintExcess = () => {
     if (!document.getElementById("ixs-excess-records")) return;
     renderExcess(
-      state,
+      {...state, allocationPending:!!data?.totalesRecursos?.asignacionPendiente},
       state.cargando || state.error ? [] : excess(),
       pages,
       sorts,

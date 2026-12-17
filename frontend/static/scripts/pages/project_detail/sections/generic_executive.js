@@ -2,7 +2,7 @@ import { el } from "#app/lib/dom.js";
 import { genericExecutiveModel } from "./generic_executive_model.js";
 import { genericHeader } from "./generic_header_view.js";
 import { genericTimelineView } from "./generic_timeline_view.js";
-import { resourcePanel, milestonePanel } from "./generic_panels_view.js";
+import { resourcePanel, milestonePanel } from "./generic_panels_view.js?v=20261215-planilla-resources";
 
 export function createGenericExecutive(store, services) {
   return {

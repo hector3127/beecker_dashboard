@@ -46,18 +46,24 @@ def build_time_entry_from_report(
         or UNKNOWN_RESOURCE_NAME,
     )
     hours = parse_duration_hours(time_interval.get("duration"), entry_id)
+    entry_date = parse_entry_day(time_interval.get("start"), report_timezone)
+    rate = costing_rate_by_resource.get(normalize_name(resource_name), 0.0)
+    if hasattr(costing_rate_by_resource, "for_entry"):
+        rate = costing_rate_by_resource.for_entry(
+            resource_name,
+            entry_date.date() if entry_date else None,
+            to_text(report_entry.get("userId") or user.get("id")),
+            entry_id,
+        )
 
     return TimeEntry(
         entry_id=entry_id,
         project_id=internal_project_id,
         resource_name=resource_name,
-        entry_date=parse_entry_day(time_interval.get("start"), report_timezone),
+        entry_date=entry_date,
         duration_hours=round_half_up(hours, 2),
         is_billable=bool(report_entry.get("billable")),
-        costing_rate=costing_rate_by_resource.get(
-            normalize_name(resource_name),
-            0.0,
-        ),
+        costing_rate=rate,
         description=to_text(report_entry.get("description")),
         tags=read_tag_names(report_entry.get("tags")),
         task_name=read_task_name(report_entry),

@@ -290,6 +290,7 @@ def sync_months(
     sleep: Callable[[float], None] = time.sleep,
     lock_seen: str | None = None,
     notes: Iterable[str] = (),
+    progress: Callable[[str], None] | None = None,
 ) -> SyncRun:
     """
     Descarga y guarda varios meses; un mes con error no borra los demas.
@@ -302,6 +303,7 @@ def sync_months(
         sleep: Pausa entre paginas.
         lock_seen: Fecha lockTimeEntries vista al planear la corrida.
         notes: Por que se eligieron esos meses.
+        progress: Informa inicio, fin y duración de cada mes, si se indica.
 
     Returns:
         La corrida con su resultado.
@@ -310,18 +312,35 @@ def sync_months(
         kind=kind, lock_seen=lock_seen, notes="\n".join(notes)
     )
     errors: list[str] = []
-    for month in months:
+    for index, month in enumerate(months, 1):
+        started = time.perf_counter()
+        if progress:
+            progress(
+                f"Clockify {index}/{len(months)} · {month:%Y-%m}: descargando…"
+            )
         try:
             rows, requests = download_month(client, workspace_id, month, sleep)
-            run.entries += save_month(month, rows, run)
+            count = save_month(month, rows, run)
+            run.entries += count
             run.requests += requests
             run.months.append(month.strftime("%Y-%m"))
             logger.info(
                 "Clockify %s: %d registros", f"{month:%Y-%m}", len(rows)
             )
+            if progress:
+                progress(
+                    f"Clockify {index}/{len(months)} · {month:%Y-%m}: "
+                    f"{count} registros guardados en "
+                    f"{time.perf_counter() - started:.1f} s"
+                )
         except ClockifyRequestError as error:
             errors.append(f"{month:%Y-%m}: {error}")
             logger.warning("Clockify %s fallo: %s", f"{month:%Y-%m}", error)
+            if progress:
+                progress(
+                    f"Clockify {month:%Y-%m}: falló en "
+                    f"{time.perf_counter() - started:.1f} s"
+                )
     run.status = "failed" if errors else "ok"
     run.error = "\n".join(errors)
     run.finished_at = timezone.now()

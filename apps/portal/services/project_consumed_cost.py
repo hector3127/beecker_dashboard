@@ -93,7 +93,7 @@ def price_entries(
             )
             continue
         band, band_month, rate, source = resolve_entry_rate(
-            context, entry.resource_name, day
+            context, entry.resource_name, day, entry.entry_id
         )
         if rate is None or rate <= 0:
             missing += duration

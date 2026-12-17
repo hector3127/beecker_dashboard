@@ -72,10 +72,10 @@ def test_summary_only_project_opens_without_any_project_sheet(block):
     assert summary_project_row("SBM.P.012") is None
 
 
-def test_missing_sheet_range_uses_exact_summary_dates(block):
+def test_summary_dates_take_priority_over_loader_default_range(block):
     entries = LazyProjectEntries(InMemorySheetRepository({}))
     loader = Mock()
-    loader.load_project.side_effect = [ClockifyProjectError("Sin rango"), []]
+    loader.load_project.return_value = []
     entries._loader = loader
     assert entries.full(block.project_id) == []
     assert loader.load_project.call_args.args == (
@@ -83,6 +83,88 @@ def test_missing_sheet_range_uses_exact_summary_dates(block):
         (date(2026, 8, 13), date(2026, 12, 7)),
     )
     assert loader.load_project.call_args.kwargs == {"authoritative_range": True}
+    assert loader.load_project.call_count == 1
+
+
+def test_project_burn_and_resource_hours_exclude_other_sprints(block):
+    from core.time_entries.models import TimeEntry
+
+    def entry(key, task, hours, billable=True):
+        return TimeEntry(
+            entry_id=key,
+            project_id=block.project_id,
+            resource_name="Persona",
+            entry_date=datetime(2026, 11, 24),
+            duration_hours=hours,
+            is_billable=billable,
+            costing_rate=10,
+            task_name=task,
+        )
+
+    records = [
+        entry("own", "Development_S1", 8),
+        entry("other", "Development_S2", 49),
+        entry("nonbillable", "Development_S1", 2, False),
+        entry("untagged", "", 1),
+    ]
+    result = load_executive_dashboard(
+        InMemorySheetRepository({}),
+        block.project_id,
+        (lambda _: records, lambda: records),
+        datetime(2026, 11, 24),
+    )
+    assert not result.get("errorServidor")
+    assert result["presupuesto"]["burn"] == 9
+    assert result["totalesRecursos"]["horasReales"] == 9
+    assert result["totalesRecursos"]["horasNoFact"] == 2
+    assert result["presupuesto"]["etc"] == 482
+    assert result["filasRecursosCompleto"][0]["asignacionPendiente"]
+    assert result["totalesRecursos"]["asignacionPendiente"]
+
+
+def test_summary_hours_stop_at_requested_cut(block, monkeypatch):
+    monkeypatch.setattr(
+        "apps.portal.services.capacity_cutoff.source_date",
+        lambda: date(2026, 12, 1),
+    )
+    entries = LazyProjectEntries(InMemorySheetRepository({}))
+    entries._loader = Mock()
+    entries._loader.load_project.return_value = []
+    assert entries.full(block.project_id) == []
+    entries._loader.load_project.assert_called_once_with(
+        block.project_id,
+        (date(2026, 8, 13), date(2026, 12, 1)),
+        authoritative_range=True,
+    )
+
+
+def test_azure_roles_match_unique_people_and_preserve_manual_roles(block):
+    from apps.ejecutivo.services.project_resource_roles import (
+        enrich_resource_roles,
+    )
+
+    block.row["metadata"] = {
+        "desarrolladores": "Daniel León y Ana Pérez",
+        "arquitecto": "Dante Galicia",
+        "tester": "Luis García",
+    }
+    block.save()
+    rows = [
+        {"nombre": "Daniel Leon Pineda", "posicion": ""},
+        {"nombre": "Ana Pérez", "posicion": "Business Analyst"},
+        {"nombre": "Dante Emanuel Galicia Martinez", "posicion": ""},
+        {"nombre": "Luis Garcia Diaz", "posicion": ""},
+        {"nombre": "Luis Garcia Perez", "posicion": ""},
+    ]
+    enrich_resource_roles(block.project_id, rows)
+    assert rows[0]["posicion"] == "Developer"
+    assert rows[0]["rolFuente"] == "Azure Summary"
+    assert rows[1]["posicion"] == "Business Analyst"
+    assert rows[2]["posicion"] == "Arquitecto"
+    assert rows[3]["posicion"] == rows[4]["posicion"] == ""
+    other = [{"nombre": "Daniel Leon Pineda", "posicion": ""}]
+    enrich_resource_roles("SBM.P.012_S2", other)
+    assert other[0]["posicion"] == ""
 
 
 def test_missing_summary_dates_remain_an_error_not_zero_hours(block):

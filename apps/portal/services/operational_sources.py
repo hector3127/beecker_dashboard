@@ -436,7 +436,17 @@ def tagged_investment(
 
 def team_capacity_cache_key(month: str) -> str:
     """Clave compartida del resumen de capacidad instalado por mes."""
-    return "portal:team-capacity:v14:" + month
+    result = "portal:team-capacity:v14:" + month
+    from apps.portal.services.workforce_capacity import enabled, signature
+
+    if enabled(month):
+        result += (
+            ":hr:"
+            + hashlib.sha256(
+                json.dumps(signature(), sort_keys=True).encode()
+            ).hexdigest()
+        )
+    return result
 
 
 def legacy_capacity(month: Any, *, cached_only: bool = False) -> Any:
@@ -521,6 +531,12 @@ def legacy_capacity(month: Any, *, cached_only: bool = False) -> Any:
             ),
             workday_hours=team["jornada"],
             clockify_month=team["clockify_month"],
+        )
+    if team.get("workforce"):
+        result.update(
+            workforce=team["workforce"],
+            roster_source="Planilla Máster · Operaciones",
+            pending=len(team["workforce"]["pending"]),
         )
     if durable:
         operational_results.stage("capacity_summary", {"month": month}, result)

@@ -22,6 +22,15 @@ def capacity_entries(month=None):
     rows = RocClockifyEntry.objects.exclude(project_id=FOOD_PROJECT_ID)
     if month:
         rows = rows.filter(month=str(month)[:7] + "-01")
+        from apps.portal.services.workforce_capacity import enabled
+
+        if enabled(str(month)[:7]):
+            from apps.portal.services.roc_workforce import (
+                eligible_entries,
+                roster,
+            )
+
+            return eligible_entries(rows, roster(str(month)[:7]))
     return without_residents(rows)
 
 
@@ -81,19 +90,42 @@ def monthly_summary(month):
         }
         consumption = totals["consumption"]
     capacity = float(plan.capacity_hours) if plan else None
+    from apps.portal.services.workforce_capacity import enabled
+
+    hr = None
+    if enabled(str(month)):
+        from apps.portal.services.roc_workforce import roster
+
+        hr = roster(str(month))
+        capacity = (
+            (len(hr) * plan.working_days * float(plan.hours_per_day))
+            if plan
+            else None
+        )
     return {
         "month": start.strftime("%Y-%m"),
         "capacity": capacity,
-        "resources": plan.resources if plan else None,
+        "resources": len(hr)
+        if hr is not None
+        else plan.resources
+        if plan
+        else None,
         "working_days": plan.working_days if plan else None,
         "hours_per_day": float(plan.hours_per_day) if plan else None,
-        "capacity_adjustment": float(
+        "capacity_adjustment": 0
+        if hr is not None and plan
+        else float(
             plan.capacity_hours
             - plan.resources * plan.working_days * plan.hours_per_day
         )
         if plan
         else None,
-        "source": plan.source if plan else "",
+        "source": "Planilla Máster; " + plan.source
+        if hr is not None and plan
+        else plan.source
+        if plan
+        else "",
+        **({"workforce": hr.metadata} if hr is not None else {}),
         "actual": actual,
         "billable": billable,
         "entries": entries,
@@ -105,7 +137,8 @@ def monthly_summary(month):
         "consumption": consumption,
         "cut": run.end_date.isoformat() if covered else None,
         "partial": bool(
-            covered
+            (hr is not None and hr.metadata["partial"])
+            or covered
             and run
             and run.end_date
             < start.replace(day=calendar.monthrange(start.year, start.month)[1])

@@ -22,11 +22,13 @@ from apps.ejecutivo.services.history_stages import (
     milestones_from_stages,
     read_history_stages,
 )
+from apps.ejecutivo.services.ixb_rules import belongs_to_nomenclature
 from apps.ejecutivo.services.project_completion import project_completion
 from apps.ejecutivo.services.project_detail import (
     calculate_elapsed_pct,
     find_project_row,
 )
+from apps.ejecutivo.services.project_hours import hierarchy_nomenclature
 from apps.ejecutivo.services.project_milestones import (
     calculate_project_milestones,
     safe_iso,
@@ -129,10 +131,12 @@ def build_executive_dashboard(
             sources.current_schedule.get("finish") or ""
         )
 
+    nomenclature = hierarchy_nomenclature(project_id, sources.project_rows)
     project_entries = [
         entry
         for entry in sources.portfolio_entries
         if entry.project_id == project_id
+        and (not nomenclature or belongs_to_nomenclature(entry, nomenclature))
     ]
     budget = to_number(project.get("Budget_Hrs"))
     burn = round_half_up(

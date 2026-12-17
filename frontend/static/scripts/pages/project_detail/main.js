@@ -5,7 +5,7 @@ import { createClockifyRange } from "./sections/project_clockify_range.js";
 import { createGenericSources } from "./sections/generic_sources.js";
 import { createGenericRisk } from "./sections/generic_risk.js";
 import { mountGenericLayout } from "./sections/generic_layout_view.js";
-import { createGenericExecutive } from "./sections/generic_executive.js";
+import { createGenericExecutive } from "./sections/generic_executive.js?v=20261215-planilla-resources";
 import { createProjectPrevious } from "./sections/project_previous.js";
 import { bindProjectCommands } from "./sections/project_commands.js";
 import { createProjectShell } from "./sections/project_shell.js";
@@ -20,7 +20,7 @@ import { mountGenericCharts } from "./sections/generic_charts.js";
 import {
   resourcePanel,
   milestonePanel,
-} from "./sections/generic_panels_view.js";
+} from "./sections/generic_panels_view.js?v=20261215-planilla-resources";
 import { createIxsSupport } from "./sections/ixs_support.js";
 import {
   createProjectState,
@@ -37,7 +37,7 @@ import { createIxsTools } from "./sections/project_ixs_tools.js";
 import { actionsModel } from "./sections/actions_model.js";
 import { createActionsController } from "./sections/actions.js";
 import { createAerPlanning } from "./sections/aer_planning.js?v=20261127-aer-refresh";
-import { createAerEffort } from "./sections/aer_effort.js?v=20261127-aer-refresh";
+import { createAerEffort } from "./sections/aer_effort.js?v=20261215-planilla-resources";
 import { createAerRisks } from "./sections/aer_risks.js?v=20261127-aer-refresh";
 import { createAerResources } from "./sections/aer_resources.js?v=20261127-aer-refresh";
 import { createAerAiSources } from "./sections/aer_ai_sources.js";
@@ -60,7 +60,7 @@ import { createAzureGroupsController } from "./sections/ixs_azure_groups.js";
 import { renderSummary } from "./sections/ixs_azure_summary.js";
 import { createAzureTab } from "./sections/ixs_azure_tab.js";
 import { renderAerExecutive } from "./sections/aer_executive.js?v=20261201-finance-review";
-import { createEffortController } from "./sections/ixs_effort.js?v=20261127-consistency";
+import { createEffortController } from "./sections/ixs_effort.js?v=20261215-planilla";
 import { createResourcesController } from "./sections/ixs_resources.js";
 import { createCommuniqueController } from "./sections/communique.js";
 import { prependDataNotice } from "./sections/data_notice.js";
@@ -75,7 +75,7 @@ import {
   mountIxsExecutive,
   updateTimeline,
   resourceTable,
-} from "./sections/ixs_executive.js?v=20261201-finance-review";
+} from "./sections/ixs_executive.js?v=20261216-personnel-sources";
 import { el } from "#app/lib/dom.js";
 import { watchLoadingMessages } from "#app/ui/portal-loading.js";
 import { mountProjectPresentation } from "./presentation.js?v=20261130-cost-breakdown";

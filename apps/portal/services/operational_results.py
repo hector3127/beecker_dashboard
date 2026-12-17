@@ -134,6 +134,47 @@ def identity(
         for k, v in values.items()
     }
     manual_config: dict[str, Any] = {}
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID and kind in {
+        "project_base",
+        "project_aer",
+        "project_cost",
+        "account",
+        "portfolio",
+        "executive",
+        "executive_summary",
+        "ops_page",
+    }:
+        manual_config["workforce_cost_reader"] = 1
+    if kind in {
+        "capacity",
+        "capacity_summary",
+        "facturability",
+        "ops_page",
+        "executive",
+        "executive_summary",
+        "manager_base",
+        "manager_extra",
+    }:
+        from apps.portal.services.workforce_capacity import enabled, signature
+
+        month = str(parameters.get("month") or values["as_of"])[:7]
+        if enabled(month):
+            manual_config["capacity_workforce"] = signature()
+            if kind in {"ops_page", "executive", "executive_summary"}:
+                manual_config["roc_workforce_schema"] = 1
+            if kind == "facturability":
+                manual_config["facturability_workforce_schema"] = 1
+    if kind in {"project_base", "project_aer"}:
+        from apps.profitability.models import SourceSnapshot
+        from apps.profitability.workforce import source_name
+
+        manual_config["project_hours_schema"] = 4
+        manual_config["workforce_reference"] = [
+            {**row, "synced_at": row["synced_at"].isoformat()}
+            for row in SourceSnapshot.objects.filter(
+                pk=source_name(settings.PLANILLA_MASTER_SPREADSHEET_ID)
+            ).values("revision", "fingerprint", "synced_at", "error")
+        ]
     from apps.portal.services.capture_schema import dependencies
     from apps.portal.services.capture_storage import fingerprint
 
@@ -142,6 +183,10 @@ def identity(
         manual_config["database_captures"] = captures
     if kind == "project_cost":
         manual_config["cost_breakdown_schema"] = 2
+        if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+            from apps.portal.services.workforce_capacity import signature
+
+            manual_config["financial_workforce"] = signature()
     if kind in {"account", "account_opps", "portfolio"}:
         from apps.datastore.models import ClientAlias
 

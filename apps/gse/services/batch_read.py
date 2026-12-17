@@ -69,6 +69,8 @@ class BatchRoster:
     by_name: dict[str, Person] = field(default_factory=dict)
     by_id: dict[str, Person] = field(default_factory=dict)
     ambiguous: set[str] = field(default_factory=set)
+    hr: Any = None
+    hr_signature: Any = None
 
 
 @dataclass(slots=True)
@@ -143,7 +145,7 @@ def load_batch(
         )
 
     headers = read_batch_headers(values)
-    roster = read_batch_roster(context)
+    roster = read_batch_roster(context, year)
     catalog = load_catalog(context.reader)
     count = min(BATCH_SIZE, max(0, total - cursor))
     rows = read_block(values, last_row - cursor, count)
@@ -162,6 +164,11 @@ def load_batch(
         is not None
     ]
 
+    if roster.hr_signature:
+        from apps.portal.services.workforce_capacity import signature
+
+        if signature() != roster.hr_signature:
+            raise GseError("Planilla Máster cambió durante la consulta.")
     return {
         "ok": True,
         "version": BATCH_VERSION,
@@ -176,6 +183,7 @@ def load_batch(
         "unmatched": counts.unmatched,
         "catalogoAviso": catalog.error,
         "milliseconds": round((clock() - started) * MILLISECONDS),
+        **({"workforce": roster.hr_signature} if roster.hr_signature else {}),
     }
 
 
@@ -210,18 +218,32 @@ def read_batch_headers(values: SheetValues) -> list[str]:
     return headers
 
 
-def read_batch_roster(context: GseContext) -> BatchRoster:
+def read_batch_roster(
+    context: GseContext, year: int | None = None
+) -> BatchRoster:
     """
     Personas por nombre e ID (el nombre repetido en dos areas es ambiguo).
 
     Raises:
         GseError: Cuando falta Bandas/rol o hay IDs duplicados.
     """
+    from apps.portal.services.workforce_capacity import enabled, signature
+    from apps.profitability.workforce_directory import WorkforceDirectory
+
+    directory = WorkforceDirectory() if enabled(f"{year or 2026}-12") else None
+    if directory and not directory.source:
+        raise GseError("Falta importar Planilla Máster.")
+    if year and enabled(f"{year}-01"):
+        return BatchRoster([], hr=directory, hr_signature=signature())
     sheet = read_roster_sheet(
         context.reader,
         "Bandas/rol requiere Nombre y ROL.",
     )
-    roster = BatchRoster(sheet.headers)
+    roster = BatchRoster(
+        sheet.headers,
+        hr=directory,
+        hr_signature=signature() if directory else None,
+    )
     name_column = sheet.headers.index("nombre")
     id_column = (
         sheet.headers.index("id clockify")
@@ -314,11 +336,18 @@ def read_batch_row(
     if not hours:
         return None
 
-    person = find_batch_person(
-        trimmed(read("user")),
-        trimmed(read("id clockify")),
-        roster,
-    )
+    from apps.portal.services.workforce_capacity import enabled
+
+    if enabled(day[:7]):
+        person = workforce_person(
+            roster, trimmed(read("user")), trimmed(read("id clockify")), day
+        )
+    else:
+        person = find_batch_person(
+            trimmed(read("user")),
+            trimmed(read("id clockify")),
+            roster,
+        )
 
     if person is None:
         counts.unmatched += 1
@@ -363,6 +392,33 @@ def find_batch_person(
     return roster.by_name.get(name_key)
 
 
+def workforce_person(roster, name, uid, day):
+    """Never guess an HR identity from an abbreviated Clockify name."""
+    from datetime import date
+
+    from apps.portal.services.workforce_capacity import DEPARTMENTS, assignment
+    from apps.profitability.workforce import key
+
+    directory = roster.hr
+    person = directory.person(uid) if directory else None
+    area, band, departed = "Por confirmar", "", False
+    when = date.fromisoformat(day)
+    if person:
+        periods = [
+            p
+            for p in person.periods.all()
+            if p.present
+            and p.start <= when
+            and (p.end is None or when <= p.end)
+        ]
+        if len(periods) == 1:
+            period = periods[0]
+            department, _ = assignment(period, list(person.changes.all()), when)
+            area = DEPARTMENTS.get(key(department), department) or area
+            band, departed = period.band, not period.current
+    return Person(name, area, departed, uid, band)
+
+
 def build_batch_record(
     row_info: tuple[Person, str, float],
     record_info: tuple[str, tuple[str, str, Sequence[str]]],
@@ -386,6 +442,9 @@ def build_batch_record(
     month_text = day[:7]
     band = find_band_column(roster.headers, int(day[5:7]), day[:4])
     band_value = cell_at(person.row, band)
+    from apps.portal.services.workforce_capacity import enabled
+
+    uses_hr = enabled(month_text)
     categories = build_categories((project_name, task_name, tags), catalog)
     entry = match.entry if match else None
 
@@ -394,8 +453,14 @@ def build_batch_record(
         "mes": month_text,
         "recurso": person.name,
         "area": person.area,
-        "banda": text_or_na(band_value) if band >= 0 else NOT_AVAILABLE,
-        "baja": band >= 0 and norm(band_value) == "baja",
+        "banda": person.band or NOT_AVAILABLE
+        if uses_hr
+        else text_or_na(band_value)
+        if band >= 0
+        else NOT_AVAILABLE,
+        "baja": person.baja
+        if uses_hr
+        else band >= 0 and norm(band_value) == "baja",
         "proyecto": project or "Sin proyecto",
         "servicio": (entry.service if entry else "") or NOT_AVAILABLE,
         "horas": hours,
@@ -426,12 +491,35 @@ def build_bands(
 ) -> list[JsonObject]:
     """Banda de cada mes por persona (las ambiguas se omiten)."""
     bands: list[JsonObject] = []
+    from calendar import monthrange
 
-    for key, person in roster.by_name.items():
+    from apps.portal.services.workforce_capacity import enabled
+
+    people = dict(roster.by_name)
+    if roster.hr:
+        for uid, matches in roster.hr.resolver.people.items():
+            if len(matches) == 1:
+                p = matches[0]
+                people.setdefault(
+                    norm(p.name), Person(p.name, "", False, uid, "")
+                )
+
+    for key, person in people.items():
         if key in roster.ambiguous:
             continue
 
-        if selected_area and norm(person.area) != norm(selected_area):
+        reference = (
+            workforce_person(
+                roster, person.name, person.clockify_id, f"{year}-12-31"
+            )
+            if roster.hr
+            else person
+        )
+        if (
+            selected_area
+            and norm(person.area) != norm(selected_area)
+            and norm(reference.area) != norm(selected_area)
+        ):
             continue
 
         columns = [
@@ -442,10 +530,18 @@ def build_bands(
             {
                 "recurso": person.name,
                 "bandas": [
-                    text_or_na(cell_at(person.row, column))
+                    workforce_person(
+                        roster,
+                        person.name,
+                        person.clockify_id,
+                        f"{year}-{month:02d}-{monthrange(year, month)[1]:02d}",
+                    ).band
+                    or NOT_AVAILABLE
+                    if enabled(f"{year}-{month:02d}")
+                    else text_or_na(cell_at(person.row, column))
                     if column >= 0
                     else NOT_AVAILABLE
-                    for column in columns
+                    for month, column in enumerate(columns, 1)
                 ],
             },
         )

@@ -1123,6 +1123,17 @@ def inversion_data(month: str) -> dict[str, Any]:
     from core.sheets.factory import build_sheet_repository
 
     investment = _operativa_investment(None, load_eva1(enrich=False))
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        from apps.portal.services.workforce_investment import classify
+
+        investment, notice = classify(investment)
+        return {
+            **accumulated_investment_context(investment, timezone.localdate()),
+            "investment_role_notice": notice,
+            "investment_specialty_source": (
+                "Planilla Máster (referencia actual)"
+            ),
+        }
     roles = {}
     role_notice = ""
     try:

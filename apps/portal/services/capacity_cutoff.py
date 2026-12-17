@@ -111,9 +111,10 @@ def read_hours_at_cutoff(
     from apps.gse.services.cells import norm
     from apps.portal.services.capacity_roster import operations_roster
 
+    people = operations_roster(month)
     starts = {
         norm(p["name"]): p["capacity_start"]
-        for p in operations_roster(month)
+        for p in people
         if p.get("capacity_start")
     }
     rows = through_cutoff(
@@ -123,7 +124,16 @@ def read_hours_at_cutoff(
         rows = rows.filter(user_id__in=user_ids)
     cutoff = cutoff_for(month)
     result = []
+    from apps.portal.services.capacity_roster import roster_match
+    from apps.portal.services.workforce_capacity import contains_day
+
     for entry in rows.iterator():
+        if getattr(people, "metadata", None):
+            person = roster_match(people, entry.user_id, entry.user_name)
+            if person is not None and not contains_day(
+                person, entry.entry_date
+            ):
+                continue
         joined = starts.get(norm(entry.user_name))
         if joined and entry.entry_date.isoformat() < joined:
             continue

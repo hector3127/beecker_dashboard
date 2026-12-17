@@ -10,6 +10,7 @@ import { el } from "#app/lib/dom.js";
 import { clearState, showError, showLoading } from "#app/ui/states.js";
 import { renderChart } from "./sections/chart.js?v=20261029-compliance";
 import { renderHistory } from "./sections/history.js";
+import { sectionHeading } from "./sections/help.js";
 import {
   renderCards,
   renderFilter,
@@ -42,13 +43,7 @@ function chartCard(data) {
   const card = el(
     "div",
     { class: "card" },
-    el("h2", {
-      text: `Tendencia de cumplimiento en costo · ${filters.chart_year}`,
-    }),
-    el("div", {
-      class: "hs",
-      text: "Cumplimiento en costo (C) por DM y mes: proyectos con avance ≤ 100% sobre TP. Más alto es mejor. Usa el año del filtro superior y la selección global de DMs.",
-    }),
+    sectionHeading(`Tendencia de cumplimiento en costo · ${filters.chart_year}`, "Compara el porcentaje mensual de proyectos dentro del presupuesto de horas por DM. Más alto significa mayor cumplimiento. Pulsa un DM de la leyenda para aislarlo y vuelve a pulsarlo para comparar todos. Los meses sin datos quedan separados; el cambio de escala sólo modifica la visualización."),
   );
   if (!history.chart) {
     card.append(
@@ -93,7 +88,7 @@ function render(data) {
   const monthlyHistory = renderHistory({
     id: "kpi-month-history",
     title: `Histórico por mes · ${data.filters.history_year}`,
-    hint: "Cada mes usa su última captura KPI guardada; T = % con desviación ≤ 0; C = % con avance ≤ 100%. Se muestran los meses del rango seleccionado; meses sin datos permanecen pendientes. El mes abierto (*) es provisional. Los meses sin captura permanecen pendientes; la automatización diaria se activará en Genesis.",
+    hint: "Cada columna muestra el corte guardado de ese mes para los DMs y el rango seleccionados. T es cumplimiento de tiempo; C es cumplimiento del presupuesto de horas. Un guion indica falta de información, no cero. El mes marcado con * es provisional.",
     matrix: matrix || { headers: [], rows: [], totals: [] },
     managerUrl,
     byMonth: true,
@@ -111,19 +106,13 @@ function render(data) {
       renderHistory({
         id: "kpi-quarter-history",
         title: `Histórico por trimestre · ${data.filters.history_year}`,
-        hint: "Promedio de los meses de cada trimestre, como AVERAGE en Excel; no es el corte del último mes. TP es la carga promedio mensual (se presenta redondeada); T y C son promedios de los porcentajes mensuales T y C. * Trimestre parcial.",
+        hint: "TP es el promedio mensual de proyectos del trimestre, presentado sin decimales. T y C son el promedio de los porcentajes mensuales disponibles; los meses sin datos no se convierten en cero. No representa sólo el último mes. * indica un trimestre parcial.",
         matrix: history.quarters,
         managerUrl,
         byMonth: false,
       }),
     );
   }
-  content.append(
-    el("p", {
-      class: "note",
-      text: `Fuente: tablas propias de KPIs de DMs. Última captura guardada: ${data.storage.latest_cut || "sin captura"}. La página no recalcula datos desde EVA, Azure ni Clockify. ${data.metrics.monthly_closes_enabled ? "Actualización diaria KPI habilitada." : "Actualización manual; programación diaria desactivada hasta Genesis."}`,
-    }),
-  );
 }
 
 async function load() {

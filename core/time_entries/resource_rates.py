@@ -1,4 +1,4 @@
-"""Tarifa de costo por recurso a partir de las hojas de bandas."""
+"""Tarifas originales con bandas de RH y compatibilidad histórica."""
 
 from collections.abc import Sequence
 
@@ -11,6 +11,8 @@ from core.utils.text import normalize_name, to_text
 """BKD.005.005 - Tarifas por recurso
 Equivale a leerBandaYCostingRatePorRecurso(): cruza "Banda salarial"
 (nombre -> banda) con "Master rates" (banda -> costing rate).
+Con Planilla configurada, los registros desde el mes de transición usan su
+banda fechada; la hoja anterior sólo valora registros previos al corte.
 """
 
 NAME_COLUMN_INDEX = 0
@@ -30,17 +32,21 @@ def load_costing_rate_by_resource(reader: SheetReader) -> dict[str, float]:
         Nombre normalizado -> costing rate. Las hojas que no existen se
         tratan como vacias, igual que el original.
     """
-    band_by_name = read_band_by_name(
-        read_optional_values(reader, sheet_names.SHEET_SALARY_BANDS),
-    )
     rate_by_band = read_rate_by_band(
         read_optional_values(reader, sheet_names.SHEET_MASTER_RATES),
     )
-
-    return {
+    band_by_name = read_band_by_name(
+        read_optional_values(reader, sheet_names.SHEET_SALARY_BANDS),
+    )
+    legacy = {
         normalized_name: rate_by_band.get(normalize_band(band), 0.0)
         for normalized_name, band in band_by_name.items()
     }
+    from django.conf import settings
+
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        return DatedResourceRates(legacy, rate_by_band)
+    return legacy
 
 
 def load_band_info_by_resource(
@@ -57,17 +63,73 @@ def load_band_info_by_resource(
     Returns:
         Nombre normalizado -> (banda tal como esta en la hoja, rate).
     """
-    band_by_name = read_band_by_name(
-        read_optional_values(reader, sheet_names.SHEET_SALARY_BANDS),
-    )
     rate_by_band = read_rate_by_band(
         read_optional_values(reader, sheet_names.SHEET_MASTER_RATES),
     )
 
+    from django.conf import settings
+    from django.utils import timezone
+
+    if settings.PLANILLA_MASTER_SPREADSHEET_ID:
+        from apps.portal.services.workforce_financial_bands import (
+            WorkforceFinancialBands,
+        )
+
+        workforce = WorkforceFinancialBands(rate_by_band)
+        today = timezone.localdate()
+        if workforce.applies(today):
+            return {
+                name: (band, rate or 0.0)
+                for name in workforce.names
+                for band, _, rate in [workforce.resolve(name, today)]
+            }
+    band_by_name = read_band_by_name(
+        read_optional_values(reader, sheet_names.SHEET_SALARY_BANDS),
+    )
     return {
         normalized_name: (band, rate_by_band.get(normalize_band(band), 0.0))
         for normalized_name, band in band_by_name.items()
     }
+
+
+class DatedResourceRates(dict):
+    """Compatibility mapping plus dated HR rates for Clockify records."""
+
+    def __init__(self, legacy, rates):
+        import hashlib
+        import json
+
+        from django.utils import timezone
+
+        from apps.portal.services.workforce_financial_bands import (
+            WorkforceFinancialBands,
+        )
+
+        self.workforce = WorkforceFinancialBands(rates)
+        self.legacy = legacy
+        today = timezone.localdate()
+        current = (
+            {
+                name: self.workforce.resolve(name, today)[2] or 0.0
+                for name in self.workforce.names
+            }
+            if self.workforce.applies(today)
+            else legacy
+        )
+        super().__init__(current)
+        self.cache_token = hashlib.sha256(
+            json.dumps(
+                {"hr": self.workforce.signature, "rates": rates}, sort_keys=True
+            ).encode()
+        ).hexdigest()
+
+    def for_entry(self, name, day, user_id="", entry_id=""):
+        """Use original tariffs and retain legacy valuation before cutover."""
+        if day and self.workforce.applies(day):
+            return (
+                self.workforce.resolve(name, day, entry_id, user_id)[2] or 0.0
+            )
+        return self.legacy.get(normalize_name(name), 0.0)
 
 
 def read_optional_values(
@@ -120,7 +182,7 @@ def read_rate_by_band(
     values: Sequence[Sequence[CellValue]],
 ) -> dict[str, float]:
     """
-    Lee la hoja Master rates: columna A banda, columna D costing rate.
+    Lee Master rates: banda en A; tarifa en "Costing Rate" o en D.
 
     Args:
         values: Celdas de la hoja, con encabezados en la fila 1.
@@ -129,13 +191,24 @@ def read_rate_by_band(
         Banda normalizada -> costing rate.
     """
     rate_by_band: dict[str, float] = {}
+    headers = (
+        [to_text(cell).strip().casefold() for cell in values[0]]
+        if values
+        else []
+    )
+    # Old layout repeats "Costing Rate" (B empty, D filled): use the last one.
+    rate_column = (
+        len(headers) - 1 - headers[::-1].index("costing rate")
+        if "costing rate" in headers
+        else COSTING_RATE_COLUMN_INDEX
+    )
 
     for row in values[1:]:
         band = read_cell(row, RATE_BAND_COLUMN_INDEX)
 
         if band:
             rate_by_band[normalize_band(band)] = to_number(
-                read_cell(row, COSTING_RATE_COLUMN_INDEX),
+                read_cell(row, rate_column),
             )
 
     return rate_by_band

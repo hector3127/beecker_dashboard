@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.data_cache import bump_revision
 from core.exceptions import DashboardError
 from core.sheets.read_cache import SheetReadCache, SheetValues
+from core.sheets.source_domains import profitability_source
 
 """BKD.004.009 - Hojas guardadas en la base
 Las hojas de entrada del portal se guardan completas en la base cuando
@@ -24,7 +25,6 @@ la vuelve a guardar. Si la base no responde se usa la cache normal.
 # en el Spreadsheet se omiten). Las grandes de Clockify no entran: las
 # horas viven en clockify_time_entry.
 STORED_SHEETS: Final[tuple[str, ...]] = (
-    "Clientes",
     "Proyectos",
     "Historico_Proyectos",
     "MPB",
@@ -120,6 +120,11 @@ def save_snapshot(name: str, rows: object) -> None:
         name: Nombre de la hoja (o SHEET_IDS_NAME).
         rows: Matriz de valores, o el diccionario de IDs de hojas.
     """
+    if profitability_source(name):
+        from apps.profitability.sources import save_source
+
+        save_source(name, rows)
+        return
     validate_snapshot(name, rows)
     now = timezone.now()
     _snapshots().update_or_create(
@@ -137,6 +142,11 @@ def save_snapshot(name: str, rows: object) -> None:
 @transaction.atomic
 def delete_snapshot(name: str) -> None:
     """Borra una hoja guardada."""
+    if profitability_source(name):
+        from apps.profitability.sources import unavailable
+
+        unavailable(name)
+        return
     count, _ = _snapshots().filter(name=name).delete()
     if count:
         bump_revision()
@@ -153,6 +163,11 @@ def read_snapshot(name: str) -> object | None:
     Returns:
         Los valores, o None si la hoja no esta guardada.
     """
+    if profitability_source(name):
+        from apps.profitability.models import SourceSnapshot
+
+        source = SourceSnapshot.objects.filter(pk=name).first()
+        return source.rows if source and not source.error else None
     if (
         name.startswith(("IXS_IA_", "AER_IA_"))
         or name == "AER_Acciones_BeeckerCliente"
