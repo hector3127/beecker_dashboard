@@ -256,3 +256,12 @@ def test_opportunity_comparison_returns_to_account_after_date_filters(
     )
     assert response.context["back_url"] == parent
     assert response.context["back_label"] == account
+
+
+@pytest.mark.parametrize(
+    "old",
+    ["operativa/cuentas/", "operativa/cuentas/estado/", "rentabilidad/"],
+)
+def test_removed_portfolio_links_open_all_accounts(client, old):
+    response = client.get(f"/{old}?nombre=Acme")
+    assert (response.status_code, response.url) == (302, "/ejecutiva/cuentas/")

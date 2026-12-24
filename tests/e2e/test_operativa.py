@@ -134,9 +134,7 @@ def test_structure_has_the_sections_in_order_and_one_main(portal, datos):
     assert portal.locator(".ops-primary-metrics .ops-metric").count() == 6
     assert portal.locator(".ops-investment-summary .ops-metric").count() == 2
     expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
-    expect(
-        portal.get_by_role("link", name="Rentabilidad de cuentas")
-    ).to_be_visible()
+    expect(portal.get_by_role("link", name="Todas las cuentas")).to_be_visible()
 
 
 def test_first_paint_shows_the_saved_cut_then_refreshes_by_blocks(
@@ -276,12 +274,14 @@ def test_a_filter_with_no_projects_says_so(portal, datos):
     )
 
 
-def test_account_entry_opens_the_profitability_portfolio(portal, datos):
+def test_account_entry_opens_all_accounts_and_returns(portal, datos):
     portal.goto(portal.base + PAGE)
     ready(portal)
 
-    portal.get_by_role("link", name="Rentabilidad de cuentas").click()
-    portal.wait_for_url(re.compile(r"/operativa/cuentas/$"))
+    portal.get_by_role("link", name="Todas las cuentas").click()
+    portal.wait_for_url(re.compile(r"/ejecutiva/cuentas/"))
+    portal.get_by_role("link", name="Regresar a Operativa").click()
+    portal.wait_for_url(re.compile(r"/operativa/$"))
 
 
 def test_automatic_refresh_loads_blocks_without_manual_controls(portal, datos):
@@ -617,9 +617,7 @@ def test_reference_design_and_header_filters(portal, datos, billing, width):
     portal.goto(portal.base + PAGE)
     ready(portal)
     expect(portal.locator("label:has(#ops-service) + details")).to_be_visible()
-    expect(
-        portal.get_by_role("link", name="Rentabilidad de cuentas")
-    ).to_be_visible()
+    expect(portal.get_by_role("link", name="Todas las cuentas")).to_be_visible()
     controls = portal.locator(
         ".ops-filters details, .ops-profitability-link"
     ).evaluate_all("items => items.map(e => e.getBoundingClientRect().top)")

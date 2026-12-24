@@ -709,6 +709,9 @@ presupuesto operativo y horas de ejecución.
 
 ## 14. Control preparado de presupuesto y consumo (08/12/2026)
 
+> Retirado el 23/12/2026 junto con Portafolio de cuentas: el comando y las lecturas
+> `profitability/*` ya no existen. La tabla `ControlSnapshot` se conserva.
+
 ```powershell
 .\.venv\Scripts\python.exe manage.py prepare_profitability_control
 ```

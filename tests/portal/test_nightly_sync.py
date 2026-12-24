@@ -258,10 +258,7 @@ def test_nightly_command_loads_both_sources_before_one_preparation(
 
     def command(name, **kwargs):
         calls.append(name)
-        if name not in {
-            "sync_profitability_commercial",
-            "prepare_profitability_control",
-        }:
+        if name != "sync_profitability_commercial":
             assert kwargs["sin_preparar"]
         if failed and name == "sync_datastore":
             raise failed("Source failure")
@@ -282,7 +279,6 @@ def test_nightly_command_loads_both_sources_before_one_preparation(
         "sync_profitability_commercial",
         "sync_roc_clockify",
         "prepare",
-        "prepare_profitability_control",
     ]
 
 

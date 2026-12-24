@@ -56,15 +56,6 @@ class Command(BaseCommand):
                         lambda area, message: self.report(f"{area}: {message}")
                     )
                 )
-            try:
-                with timed_stage(self.report, "Control de Rentabilidad"):
-                    call_command(
-                        "prepare_profitability_control",
-                        stdout=self.stdout,
-                        stderr=self.stderr,
-                    )
-            except (CommandError, DashboardError, ValueError) as error:
-                failures.append(f"Control de Rentabilidad: {error}")
             self.report(
                 "Actualización: tiempo total "
                 f"{perf_counter() - started:.1f} s; "

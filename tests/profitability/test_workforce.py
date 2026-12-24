@@ -328,5 +328,4 @@ def test_nightly_sync_includes_configured_hr_and_continues_after_failure(
         "sync_roc_clockify",
         "sync_workforce",
         "prepare",
-        "prepare_profitability_control",
     ]

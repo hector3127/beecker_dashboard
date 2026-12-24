@@ -4,7 +4,6 @@ from copy import deepcopy
 
 import pytest
 
-from apps.access.scope import AccessScope
 from apps.datastore.models import Client, ClientAlias, SheetSnapshot
 from apps.datastore.services.sheet_sync import sync_sheets
 from apps.portal.services import operational_results
@@ -25,7 +24,6 @@ from core.sheets.repository import GoogleSheetRepository
 from tests.core.test_repository import build_service
 
 pytestmark = pytest.mark.django_db
-URL = "/api/v1/profitability/operational-estimates/"
 HEADERS = [
     "Project ID",
     "Client",
@@ -214,26 +212,3 @@ def test_account_and_project_ids_require_exact_matches_or_existing_aliases():
     for alias in ("aramark", "aramark mexico"):
         ClientAlias.objects.create(key=alias, client=account, manual=True)
     assert get_project("Aramark Mexico")["values"]["budget_hours"] == 1006
-
-
-def test_api_enforces_capability_and_scope_and_does_not_expose_other_rows(
-    client, enforced
-):
-    import_estimates([HEADERS, source_row(), source_row("B", Client="Beta")])
-    enforced(
-        "allowed",
-        caps={"view_costs"},
-        scope=AccessScope.limited(accounts=["Aramark"]),
-    )
-    data = client.get(URL, {"nombre": "Aramark"}).json()["data"]
-    assert [p["id"] for p in data["projects"]] == ["AMK.015"]
-    assert client.get(URL, {"nombre": "Beta"}).status_code == 403
-    assert (
-        client.get(URL, {"nombre": "Aramark", "id": "B"}).json()["data"][
-            "projects"
-        ]
-        == []
-    )
-    assert client.get(URL).status_code == 400
-    enforced("blocked")
-    assert client.get(URL, {"nombre": "Aramark"}).status_code == 403

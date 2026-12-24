@@ -2511,8 +2511,20 @@ def todas_cuentas(request: HttpRequest) -> HttpResponse:
             "year": 2026,
             "error": "No se pudo consultar Google Sheets. Intenta nuevamente.",
         }
-    context["executive_query"] = executive_query_string()
+    from django.urls import reverse
+
+    query = executive_query_string()
+    context["executive_query"] = query
     from apps.portal.services.financial_groups import available, grouped_rows
+    from apps.portal.services.return_navigation import return_context
+
+    context.update(
+        return_context(
+            request,
+            reverse("portal:ejecutiva") + (f"?{query}" if query else ""),
+            "Resumen ejecutivo",
+        )
+    )
 
     context["financial_groups"] = available(resolve(request).scope)
     context["accounts"] = grouped_rows(

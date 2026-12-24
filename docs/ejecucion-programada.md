@@ -46,11 +46,8 @@ independientes y termina con error ante fallos de ejecución. Los datos parciale
 visibles como pendientes, nunca se sustituyen por ceros.
 
 Rentabilidad captura su referencia comercial desde DataRevenue local después de las
-fuentes generales e importa Planilla Máster cuando está configurada. Al terminar la
-preparación general ejecuta `prepare_profitability_control`: cruce de Project IDs y
-presupuesto vigente frente a consumo, guardado en `ControlSnapshot` del módulo nuevo.
-Su fallo se informa por separado. Este control no publica ni reemplaza resultados
-de las pantallas anteriores; las tareas Windows y los cierres conservan su estado.
+fuentes generales e importa Planilla Máster cuando está configurada. El control de
+presupuesto contra consumo se retiró con Portafolio de cuentas (23/12/2026).
 
 La fecha de lectura usa el último día cubierto por la sincronización de Clockify y su
 fecha observada. No exige diciembre mientras sólo está cargado noviembre ni invalida

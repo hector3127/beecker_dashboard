@@ -6,7 +6,6 @@ from datetime import date
 import pytest
 from django.utils import timezone
 
-from apps.access.scope import AccessScope
 from apps.datastore.models import ClockifyTimeEntry, Person, SheetSnapshot
 from apps.profitability.models import AnnualRateSchedule, SourceSnapshot
 from apps.profitability.workforce import HEADERS, save_workforce, source_name
@@ -16,7 +15,6 @@ from core.data_cache import read_revision
 from core.exceptions import DashboardError
 
 pytestmark = pytest.mark.django_db
-URL = "/api/v1/profitability/project-workforce/"
 
 
 @pytest.fixture
@@ -295,106 +293,3 @@ def test_explicit_cutoff_clips_hours_and_excludes_later_days(hr, settings):
     later = entry("2026-01-11", identity="entry-2")
     result = estimate(selection(first, later))
     assert result["hours"] == 1 and result["cost"] == 10.5
-
-
-@pytest.fixture
-def cost_api(hr, monkeypatch):
-    from apps.portal.services import financial_sources, revenue_costs
-
-    saved = selection(entry())
-    monkeypatch.setattr(financial_sources, "financial_reader", lambda: object())
-    monkeypatch.setattr(
-        revenue_costs,
-        "project_ids",
-        lambda reader, account: ["AMK.004_CR"] if account == "Acme" else [],
-    )
-    monkeypatch.setattr(
-        revenue_costs, "account_project_cost", lambda pid, account: saved
-    )
-    return {
-        "nombre": "Acme",
-        "id": "AMK.004_CR",
-        "periodo": "anio",
-        "anio": 2026,
-    }
-
-
-def test_estimate_api_restricts_account_and_project(client, cost_api, enforced):
-    enforced(
-        "allowed",
-        caps={"view_costs"},
-        scope=AccessScope.limited(accounts=["Acme"]),
-    )
-    response = client.get(URL, cost_api)
-    assert (
-        response.status_code == 200 and response.json()["data"]["cost"] == 10.5
-    )
-    assert client.get(URL, {**cost_api, "nombre": "Other"}).status_code == 403
-    assert client.get(URL, {**cost_api, "id": "Other"}).status_code == 404
-    assert client.get(URL, {**cost_api, "anio": 2025}).status_code == 400
-
-
-def test_estimate_api_requires_cost_permission(client, cost_api, enforced):
-    enforced("restricted")
-    assert client.get(URL, cost_api).status_code == 403
-
-
-def test_estimate_supports_exact_owned_source_without_financial_row(
-    client, cost_api, monkeypatch
-):
-    from apps.portal.services import revenue_costs
-    from apps.profitability.operational_estimates import import_estimates
-    from apps.profitability.sources import unavailable
-    from tests.profitability.test_operational_estimates import (
-        HEADERS,
-        source_row,
-    )
-
-    monkeypatch.setattr(revenue_costs, "project_ids", lambda *args: [])
-    import_estimates([HEADERS, source_row("AMK.004_CR", Client="Acme")])
-    assert client.get(URL, cost_api).status_code == 200
-    assert client.get(URL, {**cost_api, "id": "AMK.004"}).status_code == 404
-    unavailable("Estimacion_operativa", "Origen pendiente")
-    assert client.get(URL, cost_api).status_code == 404
-
-
-def test_estimate_api_rejects_mixed_hr_revisions(client, cost_api, monkeypatch):
-    from apps.profitability import workforce_costs
-
-    calculate = workforce_costs.estimate_project
-
-    def changed(*args):
-        result = calculate(*args)
-        SourceSnapshot.objects.filter(pk=source_name("hr")).update(revision=2)
-        return result
-
-    monkeypatch.setattr(workforce_costs, "estimate_project", changed)
-    result = client.get(URL, cost_api).json()["data"]
-    assert not result["available"] and result["cost"] is None
-    assert result["people"] == result["entries"] == []
-
-
-def test_estimate_rejects_changed_own_project_membership(
-    client, cost_api, monkeypatch
-):
-    from apps.portal.services import revenue_costs
-    from apps.profitability import workforce_costs
-    from apps.profitability.operational_estimates import NAME, import_estimates
-    from tests.profitability.test_operational_estimates import (
-        HEADERS,
-        source_row,
-    )
-
-    monkeypatch.setattr(revenue_costs, "project_ids", lambda *args: [])
-    import_estimates([HEADERS, source_row("AMK.004_CR", Client="Acme")])
-    calculate = workforce_costs.estimate_project
-
-    def changed(*args):
-        result = calculate(*args)
-        SourceSnapshot.objects.filter(pk=NAME).update(revision=2)
-        return result
-
-    monkeypatch.setattr(workforce_costs, "estimate_project", changed)
-    data = client.get(URL, cost_api).json()["data"]
-    assert not data["available"] and data["cost"] is None
-    assert data["people"] == data["entries"] == []

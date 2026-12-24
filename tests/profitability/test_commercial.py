@@ -7,7 +7,6 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.utils import timezone
 
-from apps.access.scope import AccessScope
 from apps.datastore.models import Client, SheetSnapshot
 from apps.portal.services import operational_results
 from apps.profitability import commercial
@@ -20,7 +19,6 @@ from core.data_cache import read_revision
 from core.exceptions import DashboardError
 
 pytestmark = pytest.mark.django_db
-URL = "/api/v1/profitability/commercial/"
 HEADERS = list(commercial.FIELDS)
 
 
@@ -209,23 +207,6 @@ def test_mixed_revisions_clear_the_entire_comparison(monkeypatch):
     assert result["opportunities"] == []
 
 
-def test_api_requires_cost_permission_and_account_scope(client, enforced):
-    source(row(), row("OTHER", **{"Cliente": "Beta"}))
-    commercial.capture()
-    enforced(
-        "allowed",
-        caps={"view_costs"},
-        scope=AccessScope.limited(accounts=["Acme"]),
-    )
-    result = client.get(URL, {"nombre": "Acme", "id": "P.001"})
-    assert result.status_code == 200
-    assert result.json()["data"]["comparison"]["margin"] == 65
-    assert client.get(URL, {"nombre": "Beta"}).status_code == 403
-    assert client.get(URL).status_code == 400
-    enforced("denied")
-    assert client.get(URL, {"nombre": "Acme"}).status_code == 403
-
-
 def test_failed_commercial_capture_does_not_skip_remaining_nightly_jobs(
     monkeypatch, settings
 ):
@@ -250,5 +231,4 @@ def test_failed_commercial_capture_does_not_skip_remaining_nightly_jobs(
         "sync_profitability_commercial",
         "sync_roc_clockify",
         "prepare",
-        "prepare_profitability_control",
     ]
