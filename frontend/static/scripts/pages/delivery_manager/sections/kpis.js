@@ -38,7 +38,7 @@ const hoursText = (value) => `${formatNumber(value, 2)} h`;
 export function renderHead(name, initials, subtitle) {
   return [
     el('div', { class: 'av', text: initials }),
-    el('div', {}, el('h1', { text: name }), el('p', { class: 'sub', text: subtitle })),
+    el('div', {}, el('h1', { text: name })),
   ];
 }
 
@@ -57,9 +57,9 @@ export function subtitle(summary) {
 function card(name, label, value, extra) {
   return el(
     'div',
-    { class: 'kc' },
+    { class: 'kc', title: extra },
     icon(name),
-    el('div', {}, el('div', { class: 'kl', text: label }), el('div', { class: 'kv', text: value }), el('div', { class: 'ke', text: extra })),
+    el('div', {}, el('div', { class: 'kl', text: label }), el('div', { class: 'kv', text: value })),
   );
 }
 

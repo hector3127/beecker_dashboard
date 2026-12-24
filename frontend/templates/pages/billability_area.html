@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="{% static 'app/styles/pages/billability_area.css' %}">{% endblock %}
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span>{% if loaded_at %}Datos al {{ loaded_at|date:"d/m/Y, H:i" }}{% else %}Sin fecha de actualización{% endif %}</span>{% endblock %}
 {% block content %}
-<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a><span class="portal-page-context">Operations</span></div>
-{% include 'partials/hero.html' with title="Facturabilidad por área" tone="operations" icon="chart" eyebrow="Operations" %}
+<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a></div>
+{% include 'partials/hero.html' with title="Facturabilidad por área" tone="operations" icon="chart" eyebrow="" %}
 <div class="tabs"><a href="{% url 'portal:facturabilidad' %}{{ picker.query }}">Facturabilidad</a><a href="{% url 'portal:facturabilidad_especialidad' %}{{ picker.query }}">Facturabilidad por área</a><a href="{% url 'portal:facturabilidad_recurso' %}{{ picker.query }}">Facturabilidad por recurso</a></div>
 <div id="gse-host" data-year="{{ area_year }}"></div>
 <noscript>Activa JavaScript para consultar la facturabilidad por área.</noscript>

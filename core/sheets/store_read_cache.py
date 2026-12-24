@@ -10,6 +10,10 @@ from django.utils import timezone
 
 from core.data_cache import bump_revision
 from core.exceptions import DashboardError
+from core.sheets.project_classification_archive import (
+    ARCHIVE_NAME,
+    retired_catalog,
+)
 from core.sheets.read_cache import SheetReadCache, SheetValues
 from core.sheets.source_domains import profitability_source
 
@@ -38,7 +42,6 @@ STORED_SHEETS: Final[tuple[str, ...]] = (
     "CrossMargen",
     "Banda salarial",
     "Backlog_Proyectos",
-    "CatalagoProyectos",
     "Clockify_Vinculos",
     "WorkItems_Avance",
     "AER_Planeacion",
@@ -232,6 +235,9 @@ class StoredSheetReadCache(SheetReadCache):
 
     def get_values(self, sheet_name: str) -> SheetValues | None:
         """Hoja guardada en la base; si no esta, la cache normal."""
+        if retired_catalog(sheet_name) or sheet_name == ARCHIVE_NAME:
+            rows = read_snapshot(ARCHIVE_NAME)
+            return [list(row) for row in rows] if isinstance(rows, list) else []
         if sheet_name in self._stored:
             try:
                 rows = read_snapshot(sheet_name)
@@ -244,6 +250,8 @@ class StoredSheetReadCache(SheetReadCache):
 
     def set_values(self, sheet_name: str, values: SheetValues) -> None:
         """Guarda la hoja en la base si es de las guardadas."""
+        if retired_catalog(sheet_name) or sheet_name == ARCHIVE_NAME:
+            return
         if sheet_name in self._stored:
             try:
                 save_snapshot(sheet_name, values)
@@ -268,7 +276,14 @@ class StoredSheetReadCache(SheetReadCache):
         except DatabaseError:
             stored = None
         if isinstance(stored, dict):
-            return {name: int(sheet_id) for name, sheet_id in stored.items()}
+            result = {
+                name: int(sheet_id)
+                for name, sheet_id in stored.items()
+                if not retired_catalog(name)
+            }
+            if isinstance(read_snapshot(ARCHIVE_NAME), list):
+                result["CatalogoProyectos"] = -1  # Local compatibility alias.
+            return result
         return super().get_sheet_ids()
 
     def set_sheet_ids(self, sheet_ids: dict[str, int]) -> None:

@@ -1,5 +1,544 @@
 # Plan de integración de Dashboard Management en Genesis
 
+### Resumen ejecutivo — portada vigente del local
+
+- La ruta de Genesis conserva su identificador de enlace por compatibilidad,
+  pero muestra «Resumen ejecutivo», sin subtítulo en el encabezado. La portada
+  vigente usa ResumenEjecutivo; el export anterior conserva compatibilidad para
+  consumidores anteriores. No se borran ni reescriben pruebas existentes.
+- Finanzas usa revenue.revenue o revenue.total, incluidos Confirmed, para Revenue
+  y margen; nunca sustituye esa base por invoiced. Cobranza conserva el porcentaje
+  del servicio. USD, importes en miles, parcialidad y pendientes como el local.
+- Operaciones muestra facturabilidad global, capacidad total/consumida, consumo
+  porcentual e inversiones operativa/comercial. La nueva opción explícita
+  capacidad=instalada usa la plantilla y horas de Capacidad instalada por rango.
+  Conserva días hábiles, festivos, vigencias, ajustes mensuales históricos y sus
+  estimaciones en rangos parciales. Las horas se filtran por día, no se prorratean.
+  Inversiones deduplicadas por registro y clasificadas por etiquetas existentes.
+- El lector de Operaciones anterior y los cierres de Facturabilidad quedan
+  intactos. Nuevo lector exclusivamente de lectura; sin migraciones ni escrituras
+  en fuentes, bases habituales o históricos. Se amplía el contrato OpenAPI.
+- Comercial usa los nombres locales: ventas ganadas (booking), ingresos
+  confirmados futuros e importe de oportunidades abiertas, con fuentes vigentes.
+- Se conservan periodo, glosario, detalles financiero/operativo/comercial,
+  pendientes, gráfica mensual, ranking y acuerdos. Operaciones transmite el mes
+  del local; regresos al resumen con el nombre actual. La portada nueva no muestra
+  captura, CSV, actualización manual ni el glosario desplegable añadido antes.
+  Ranking reutiliza orden/cálculos y usa Revenue y formato USD; no altera la
+  lógica de clasificación. Definiciones del nuevo contexto acordes a las fuentes.
+- Ocho pruebas nuevas de frontend y seis de backend. Frontend Management + API:
+  663/663, 117 archivos, una corrida final en serie. Backend de resumen local,
+  Ejecutivo y paridad operativa: 35/35. Sin modificar fixtures congelados.
+- Lint, formato y tipos propios, diff --check y OpenAPI --check aprobados.
+  Build aprobado. Tras el ajuste final de textos del glosario, 9/9 pruebas
+  enfocadas adicionales; no se agregan al conteo de la suite completa anterior. Gate global detenido por formato de 252 archivos
+  ajenos; make no disponible. No se declara gate global aprobado.
+- Navegador integrado comprobado: Genesis redirige a /login. Queda pendiente
+  la validación visual con sesión y datos reales; no se declara igualdad visual
+  ni se infiere un porcentaje de paridad a partir de estas pruebas.
+- Evidencia: outputs/genesis-parity-20261218/resumen-local-resultados.md.
+  Sin commit, push ni despliegue. El módulo Rentabilidad continúa al final.
+
+
+### Comercial — filtros y exportaciones
+
+- El año del pipeline se restaura desde la URL y se conserva al recargar.
+  Cambiarlo mantiene los otros filtros del enlace y sus parámetros ajenos;
+  evita la opción duplicada del año predeterminado. No se incorporan controles
+  globales ocultos ni se cambian las reglas comerciales de filtrado.
+- Se conservan las vistas Año/Mes y el desglose por servicio/cuenta del local.
+  Detalle añade los datos A–U ya disponibles en el DTO, búsqueda por palabras
+  sin acentos y limpieza local. No modifica los totales del corte.
+- CSV nuevos por solicitud: resumen con cifras originales y avisos, grupos
+  completos incluso los de Ver más, tablas mensuales/anuales incluyendo cuentas
+  contraídas, oportunidades filtradas con A–U y carga del mes o año seleccionado.
+  Conservan nulos/ceros, precisión, moneda original y probabilidades ficticias;
+  comparten la protección CSV existente. No realizan nuevas lecturas de datos.
+- Las descargas del corte anterior desaparecen al cambiar año y no se muestran
+  si la fuente falla. No se modifican backend, fórmulas, conversiones ni cierres.
+- Diez pruebas nuevas. Frontend Management + API: 655/655, 116 archivos, una
+  corrida final con un worker. Una corrida previa con dos workers falló en la
+  importación de apiClient/credenciales y en la inicialización asíncrona del
+  resolver de una prueba de Ejecutivo. No se modifican tiempos, aserciones,
+  cliente, runner, pruebas existentes ni fixtures congelados para resolverlo.
+- Backend comercial/resumen/API/conversión/paridad con local: 28/28.
+  Lint/formato propios, diff --check, OpenAPI --check y build aprobados
+  (aviso de tamaño de chunks existente). Gate global detenido por formato de 253 archivos
+  ajenos; make no está disponible. No se declara gate global aprobado.
+- Evidencia: outputs/genesis-parity-20261218/comercial-filtros-resultados.md.
+  Sin revisión visual en vivo, cambios de fuentes/bases habituales/históricos,
+  commit, push o despliegue. Rentabilidad continúa al final.
+
+
+### Ejecutivo — filtros y exportaciones
+
+- Búsqueda, criterio y sentido de orden del ranking existente se guardan en la
+  URL como en el local. Se restauran al recargar y se conservan al cambiar periodo;
+  buscar/ordenar no vuelve a consultar las fuentes ni cambia la fórmula del ranking.
+- Periodo conserva el selector de rango vigente: cancelar/Escape restaura el
+  corte aplicado; fechas históricas y año bisiesto verificados sin alterar reglas.
+- CSV nuevos por solicitud: resumen con los valores mostrados, detalle mensual
+  con importes originales y ranking con los grupos/filas visibles y su orden.
+  Usan las respuestas ya recibidas, incluyen contexto y conservan ceros, vacíos,
+  parcialidad y validaciones. Resumen espera la lectura de Operaciones; no exporta
+  el corte anterior al cambiar periodo. Reutilizan la protección CSV compartida.
+- Diez pruebas nuevas; ninguna prueba existente ni fixture congelado modificados.
+  Frontend Management + API: 645/645, 115 archivos, una corrida final con dos workers.
+  Backend de Ejecutivo/lecturas/unidades/paridad: 28/28. Lint y formato propios y
+  OpenAPI --check y build aprobados (aviso de tamaño de chunks existente).
+- Gate global detenido por formato en 253 archivos ajenos; make no disponible.
+  No se declara gate global ni comparación visual en vivo aprobados.
+- Evidencia: outputs/genesis-parity-20261218/ejecutivo-filtros-resultados.md.
+  Sin cambios de backend, cálculos, fuentes, bases habituales, cierres, API,
+  commit, push o despliegue. Módulo Rentabilidad continúa al final.
+
+
+### Cartera — filtros y exportaciones
+
+- Servicio/cuenta y aplicación automática conservados. Limpieza conjunta visible
+  solo con filtros activos; conserva parámetros de URL ajenos a Cartera.
+- Seleccionar/quitar proyectos visibles conserva selecciones ocultas y no duplica
+  IDs. Selección vacía mantiene el significado vigente de mostrar todos.
+- CSV de cartera seleccionada y distribución usa las filas ya recibidas. Salud
+  y renovaciones añaden búsqueda local y CSV sin recalcular el resumen global.
+  Se conservan avisos de detalle pendiente, ceros, faltantes y datos parciales.
+- Detalle de DM y su CSV ya conservan la paridad; se verifican sin cambios.
+  Sin modificaciones de backend, fórmulas, API, históricos o pruebas existentes.
+- Frontend Management + API: 635/635, 114 archivos, una corrida completa con dos
+  workers y mismos límites/aserciones. Dos corridas previas con paralelismo por
+  defecto presentaron timeout al importar apiClient y fallo posterior de
+  credenciales; cliente aislado 34/34. No se cambia el cliente ni el runner.
+- Backend de cartera/lecturas/paridad de portadas: 30/30. ESLint/Prettier propios,
+  diff --check, build y OpenAPI --check aprobados. Gate global detenido por
+  formato en 254 archivos; make no disponible. Sin revisión visual en vivo.
+- Evidencia: outputs/genesis-parity-20261218/cartera-filtros-resultados.md.
+  Sin cambios de bases habituales, fuentes, cierres, commit, push o despliegue.
+  Rentabilidad continúa al final.
+
+
+### EVA — filtros y exportaciones al nivel del local
+
+- EVA1 y EVA3/histórico: columnas con selección, texto/números/fechas/intervalos,
+  orden y limpieza. Color reutiliza las alertas existentes. CSV de todas las filas
+  filtradas, sin limitarse a la página, conservando pendientes y ceros.
+- EVA4: columnas en clientes/renovaciones/procesos y búsqueda sin acentos por
+  palabras. El CSV de clientes filtrados no mezcla el total del equipo completo.
+  Tarjetas y totales originales conservados, sin recalcular por filtros locales.
+- EVA2/KPI: CSV del corte por DM e históricos mensual/trimestral, sobre valores
+  persistidos y filtros globales existentes; no reconstruye capturas ni promedios.
+- Controles compartidos con intervalos y comparación numérica que conserva el
+  signo. Estilos nuevos limitados a EVA para conservar Capacidad y ROC.
+- Frontend Management + cliente API: 628/628, 113 archivos, una corrida completa.
+  Backend de paridad EVA/historia/API y KPI/cálculo/API: 68/68. Diez pruebas nuevas;
+  no se modifican pruebas existentes ni fixtures congelados en este paso.
+- ESLint/Prettier propios, diff --check, build final y OpenAPI --check aprobados.
+  Gate global detenido por formato de 254 archivos; make no disponible. No se
+  declara gate global ni revisión visual en vivo aprobados.
+- Evidencia: outputs/genesis-parity-20261218/eva-filtros-resultados.md.
+  Sin cambios de motores de cálculo, fuentes, bases habituales, cierres, API,
+  commit, push o despliegue. Rentabilidad continúa al final.
+
+
+### Facturabilidad — filtros y exportaciones al nivel del local
+
+- Recurso añade filtros de columna, valores/condiciones numéricas/orden y CSV
+  de toda la selección. Conserva los promedios del servidor al filtrar.
+- Vista de horas bajo demanda: una solicitud de hasta doce meses. Mismo lector
+  Billable del local, sin Comida y con corte explícito; distingue fuente ausente
+  de cero confirmado. No modifica porcentajes, cierres ni reglas históricas.
+- CSV de resumen, especialidad por periodo/trimestre y desglose filtrado por
+  personas/proyectos. Cifras originales, vacíos y protección de fórmulas.
+  Por área conserva los CSV del portado existente, sin tocar su modelo.
+- ROC exclusivo en áreas; permisos conservados. Menú compartido con condiciones
+  numéricas opcionales y valores montados solo al abrirlo, sin duplicar tablas.
+- Frontend Management + cliente API: 618/618, 112 archivos, una corrida.
+  Backend de horas/Facturabilidad/detalle/cierres/trimestres/vivo/desglose: 28/28.
+  Sin modificar pruebas existentes ni fixtures congelados. Lint/formato/tipos
+  propios, build y comprobación oficial OpenAPI aprobados.
+- Gate global detenido en formato de 254 archivos; make no disponible. No se
+  declara gate global ni revisión visual en vivo aprobados.
+- Evidencia: outputs/genesis-parity-20261218/facturabilidad-filtros-resultados.md.
+  Sin cambios de bases habituales, fuentes, tarifas, históricos, commit, push
+  o despliegue. Rentabilidad continúa al final.
+
+
+### ROC — filtros y exportaciones al nivel del local
+
+- Matriz diaria con metadatos y filtros de columna por valores, condiciones y
+  orden. Búsqueda/rol/banda/columnas/vista se conservan al cambiar mes o actividad
+  y al actualizar. Jornada confirmada visible y sin edición.
+- Exportar CSV descarga toda la matriz filtrada, no solo la página. Registros CSV
+  reutiliza el lector vigente con selección exacta recurso/proyecto/tipo/actividad
+  validada en servidor. Vacíos y selecciones ajenas no amplían la descarga.
+- Se conservan permisos administrativos, sesión/CSRF, calendario, clasificaciones,
+  indicadores globales y fórmulas. GET existentes conservan comportamiento; no se
+  modifican pruebas existentes, fixtures congelados, bases habituales ni cierres.
+- Frontend Management y cliente API: 610/610 (111 archivos), una corrida.
+  Backend ROC/clasificación/exportación: 33/33. Lint/formato/tipos propios,
+  build y comprobación oficial OpenAPI aprobados.
+- pnpm gate sigue detenido por formato de 254 archivos; make no disponible.
+  No se declara gate global ni revisión visual en vivo aprobados.
+- Evidencia: outputs/genesis-parity-20261218/roc-filtros-resultados.md.
+  Sin commit, push ni despliegue. Rentabilidad continúa al final.
+
+
+### 19/12/2026 — Capacidad: filtros y exportaciones en Genesis
+
+- Selección de recurso por ID, categorías, rol/banda y búsqueda. Columnas con
+  selección de valores, condiciones de texto/fecha y orden; filtros conservados
+  entre vistas e inicialización desde enlaces persona/categoría.
+- Matriz CSV de toda la selección, sin límite de página. Registros CSV por
+  selección validada en servidor contra la matriz autorizada, con sesión y CSRF.
+  Selección vacía/ajena devuelve solo encabezados; respeta plantilla, vigencias
+  y corte actual sin modificar duraciones originales ni indicadores globales.
+- Frontend Management + cliente API: 605/605. Descarga POST/CSRF y rutas: 4/4
+  adicionales en corrida separada. Backend de Capacidad y contratos: 25/25.
+  Lint/formato/tipos propios, build y comprobación OpenAPI aprobados.
+- pnpm gate bloqueado en formato de 254 archivos; make no disponible.
+  No se declara gate global ni revisión visual en vivo aprobados.
+- Sin cambios de fórmulas, cierres, bases habituales o fixtures congelados.
+  Sin commit, push ni despliegue. Rentabilidad continúa al final.
+  Evidencia: outputs/genesis-parity-20261218/capacidad-filtros-resultados.md.
+
+
+### 19/12/2026 — Puestos y bandas de Planilla Máster en Esfuerzo
+
+- IXS muestra Rol y referencia con puesto/banda/fecha/procedencia ya recibidos,
+  sin sustituir rol del proyecto ni banda financiera. AER/T&M reutiliza el componente
+  en Esfuerzo y el listado por recurso cuando hay referencia disponible.
+- El lector admite IDs de Clockify de las filas agrupadas y la fecha de su último
+  registro seleccionado. No completa identidad desconocida por nombre; conserva
+  referencias actuales/históricas y pendientes de evidencia o cambios de fuente.
+- No se alteran fórmulas ni pruebas existentes de cálculo. Las pruebas nuevas
+  exigen igualdad del resultado completo al retirar únicamente la referencia RH.
+  Frontend Management: 563/563. Backend de referencias/Esfuerzo/contratos: 112/112.
+  Sin fallos, omisiones ni pendientes; lint/formato/tipos y build aprobados.
+- OpenAPI aprobado. pnpm gate sigue detenido por formato de 255 archivos ajenos;
+  make no disponible. No se declara gate global ni revisión visual en vivo aprobados.
+- Evidencia: outputs/genesis-parity-20261218/esfuerzo-planilla-resultados.md.
+  Sin cambios de tarifas, fuentes, bases habituales, cierres, permisos, commit,
+  push o despliegue. Rentabilidad permanece al final.
+
+### 19/12/2026 — Cierre de validación de las tarjetas de Operativa/EVA
+
+- El usuario autoriza actualizar las nueve expectativas de interfaz en cuatro
+  archivos, conservando pruebas de cálculos. Se comprueban work items de Azure,
+  renovaciones, FTE por servicio y vacíos de las tarjetas vigentes. No se modifican
+  fixtures congelados, motores de cálculo ni código adicional del producto.
+- Corrida completa de frontend Management: 552/552 aprobadas, sin pendientes.
+  Contratos/cálculos backend: 67/67 aprobadas, sin omisiones. Lint y formato de
+  las cuatro pruebas, y diff --check, aprobados. El gate global de formato de
+  Genesis continúa siendo un bloqueo ajeno al cambio; no se declara aprobado.
+- Evidencia final: outputs/genesis-parity-20261218/operativa-cards-frontend-final.json
+  y operativa-cards-backend-final.xml. Rentabilidad sigue al final.
+  Sin cambios de fuentes, bases habituales, cierres, commit, push o despliegue.
+
+### 19/12/2026 — Tarjetas e indicadores de Operativa y EVA
+
+- Genesis muestra en el resumen Budget/Burn/ETC, FTE y renovaciones según servicio,
+  junto al avance del portafolio y sus renovaciones. Conserva filtros, salud,
+  distribución e inversión. El lector solo añade FTE/días de renovación ya cargados.
+- EVA 1 presenta work items abiertos del cálculo existente; EVA 3 separa FTE AER/T&M
+  y renovaciones; EVA 4 incorpora sobre límite/sin balance con la misma regla local.
+  No cambian motores de cálculo ni cierres. Rentabilidad sigue al final.
+- Contratos backend y resultados congelados aprobados. Ocho pruebas nuevas pasan.
+  Frontend Management: 543/552 pasan; nueve esperan tarjetas anteriores en cuatro
+  archivos, que se conservan intactos. Falta autorización según AGENTS.md de Genesis
+  para actualizar esas expectativas de interfaz. No se declara gate aprobado.
+- Compilación aprobada; lint de archivos propios y tipos del lector aprobados.
+  Gate frontend detenido por formato en 255 archivos ajenos; make no disponible.
+  Sin nueva certificación visual tras retirarse la herramienta del navegador en
+  la actualización de la app. Sin escrituras de fuentes, cierres, push o despliegue.
+- Evidencia: outputs/genesis-parity-20261218/operativa-cards-resultados.md.
+
+### 19/12/2026 — Revisión reanudada en navegador integrado
+
+- Se recorren 14 pares de vistas principales de las aplicaciones locales habituales
+  (5173/8001). Se confirman diferencias de composición en Operativa, tarjetas EVA,
+  expediente Ejecutivo/Esfuerzo y rutas financieras; Capacidad coincide en personas,
+  base y horas, pero conserva controles distintos y 19/7 personas sobre jornada.
+- Los datos habituales no son iguales: Genesis KPI llega a octubre, local a noviembre;
+  el detalle local de Facturabilidad de noviembre/diciembre está pendiente aunque su
+  Operativa sí muestra cifras. Comercial coincide en conteos/pipeline, pero difiere en
+  importes y Genesis avisa ausencia de tipo de cambio. No se atribuyen todas estas
+  diferencias al código ni se alteran cálculos para hacerlas coincidir.
+- Se reusan copias aisladas existentes. Ambos backends anuncian arranque; navegador
+  agota navegación, aunque la copia local registra después HTTP 200 de EVA 1/logos.
+  No se verifica renderizado final de la pareja aislada. Se detienen los procesos de
+  comparación creados, conservando servidores habituales y bases del usuario.
+- No hay porcentaje global certificado: faltan mismos datos/cortes y recorridos de
+  cuenta, Horas por mes, ROC actualizado, inversión, descargas, permisos y resto del
+  expediente. No confundir mejoras de latencia o pruebas aprobadas con paridad.
+- Evidencia: outputs/genesis-parity-20261218/revision-navegador-20261219.md.
+  Sin cambios de producto, fuentes, cierres, commit, push o despliegue. Rentabilidad
+  de cuentas continúa al final.
+
+### 18/12/2026 — Ejecutivo: menor trabajo repetido y recorrido posterior
+
+- Se perfila Ejecutivo después del lote anterior. Se repiten la clasificación
+  de CR por cada proyecto, el recorrido DataRevenue por cada cuenta ROC y un
+  desglose de oportunidades que Ejecutivo no muestra.
+- build_financial_snapshot conserva oportunidades por defecto; Ejecutivo pide
+  explícitamente omitir solo ese desglose. Los vínculos ROC se preparan una vez
+  por consulta, con idénticos alias, mensualidades y pendientes. El uso individual
+  de account_scope conserva su camino anterior. Los CR se agrupan una vez por
+  origen, manteniendo ventas propias e IDs completos.
+- El resumen comercial permite pedir únicamente los totales existentes; los
+  filtros y cifras son los mismos y Comercial normal conserva todos sus gráficos.
+  Inversión solicita los campos que usa y rechaza temprano filas sin etiquetas
+  de inversión; conserva duales, nomenclaturas, cobertura y deduplicación.
+- Tres rondas HTTP individuales, misma copia aislada y corte 18/12: Ejecutivo
+  mediana 10.511 → 8.039 s (23.5%). Continúa siendo el tramo más lento. Inversión
+  2.144 s y Operaciones 3.406 s no muestran una mejora grande. Capacidad 0.286,
+  ROC 0.646, recurso mensual 0.134, facturabilidad general 0.555, KPI DM 0.013 y
+  Comercial 0.636. Las nueve rutas conservan data por hash y responden HTTP 200.
+  No incluye renderizado ni acredita latencia de producción.
+- Se ensaya reutilizar normalizaciones de texto en memoria; sin beneficio
+  consistente, se retira completo el cambio en ejecutivo_proveedor.py. No se
+  introducen cachés persistentes ni archivos de respuesta.
+- Una sola corrida final: 219 pruebas dirigidas aprobadas, sin omisiones,
+  incluyendo contratos financieros, Comercial y Operaciones. Ruff, formato,
+  ty, diff --check y script oficial OpenAPI aprobados. make gate/verify sigue
+  no disponible; no se declara gate completo aprobado.
+- Evidencia: outputs/genesis-parity-20261218/ejecutivo-lecturas-rendimiento.md.
+  Sin nuevas migraciones, escrituras de fuentes/cierres, push o despliegue.
+  Rentabilidad de cuentas queda al final; resta reducir el costo de reconstruir
+  todo el ejercicio financiero durante la consulta de Ejecutivo.
+
+### 18/12/2026 — EVA 4, Capacidad/ROC y Ejecutivo: lecturas e índices
+
+- EVA 4 comparte el catálogo anual de tareas y proyectos. Reunir las consultas
+  por sí solo no mejora la latencia; el plan SQLite estaba recorriendo el índice
+  por proyecto para buscar fechas. Se prueban índices en la copia aislada y se
+  incorpora 0020_lectura_eva4_indices: cobertura por fecha/proyecto/nombre/tarea
+  en Clockify e importación/mes en ROC. Crecimiento medido aproximado de 40 MB;
+  no son copias de versiones ni cachés de respuestas.
+- Migración aplicada al Genesis local habitual mediante manage.py migrate,
+  limitada a esa app y verificando antes la ruta SQLite. Conteos/segundos de
+  horas y hashes de cierres/KPI permanecen idénticos. Prueba de aplicación,
+  reversión y reaplicación conserva registros y columnas de índices.
+- Misma copia aislada, corte 18/12, tres rondas HTTP de cuatro rutas simultáneas:
+  EVA 4 mediana 6.605 → 2.189 s. Todas HTTP 200 y data idéntico por hash, salvo
+  loaded_at de generación. El conjunto termina antes; en esta carga Cartera y
+  EVA 1 pasan de 2.909/2.753 a 3.728/3.594 s. Esa concurrencia sigue por vigilar;
+  no se afirma resuelta toda la latencia del módulo ni tiempos de producción.
+- Recorrido individual de nueve rutas, tres rondas cada una. Capacidad pasa
+  de 7.097 → 0.307 s y Capacidad ROC 7.322 → 0.642: project_metadata consulta
+  solo IDs, nombre de fuente y fields, sin documentos completos de Azure.
+  Ejecutivo pasa de 25.555 → 10.280 s: el motor cruza BOT/país una sola vez por
+  tarea distinta dentro del proyecto y comparte ExecutiveSheets dentro del
+  CostContext de esa consulta. No cambia ningún importe ni caso ambiguo.
+- Facturabilidad por recurso 0.139 s; general 0.560; KPI DM 0.015; Comercial
+  0.661; Inversión 2.311; Operaciones 3.588. Las 27 respuestas por recorrido
+  son HTTP 200 y sus data coinciden entre antes y después. Ejecutivo sigue
+  siendo el tramo individual más lento. No incluye render del navegador.
+- Una corrida conjunta final de 166 pruebas dirigidas aprobadas, sin omisiones,
+  incluyendo migración y paridad de cálculos. Ruff, formato y ty de archivos
+  propios y script oficial OpenAPI aprobados. make gate/test-migraciones/verify
+  no disponible en PowerShell; no se declara gate completo aprobado.
+- Evidencia: outputs/genesis-parity-20261218/eva4-y-pantallas-rendimiento.md y
+  logs enlazados allí. Un primer ensayo HTTP durante el DDL de prueba se
+  descarta por bloqueo de la copia; los tiempos informados se miden después.
+  Sin push, despliegue ni trabajo en Rentabilidad de cuentas.
+
+### 18/12/2026 — Cartera y EVA: menor latencia simultánea sin cambiar cifras
+
+- Se acotan las columnas de Clockify para asignación de EVA 1 y consumo de
+  EVA 3. Los consumidores de detalle conservan la lectura completa. EVA 4
+  agrega únicamente el mes seleccionado, pero mantiene el reconocimiento
+  anual de tareas/proyectos; el filtro mensual usa un rango de fechas para
+  evitar conversiones por fila en SQLite. No cambian sumas ni redondeos.
+- load_inventory_eva y load_eva3 comparten solo ejecuciones coincidentes que
+  todavía estén en curso en el mismo proceso. No se guardan respuestas para
+  peticiones posteriores ni se crean archivos de caché. Cada consumidor recibe
+  una copia independiente; errores liberan la ejecución y permiten reintentar.
+  Las transacciones no comparten datos no confirmados. El gancho de historia
+  se identifica por flujo, cobertura y día; no se mezclan cortes ni fuentes.
+- Mismo arnés HTTP autenticado, misma copia aislada y corte 18/12, cuatro rutas
+  simultáneas en tres rondas. Una comprobación final consecutiva reproduce los
+  lectores anteriores en memoria y después usa los vigentes, sin tests en paralelo.
+  Medianas antes → después: Cartera 11.995 → 2.926 s; EVA 1 10.673 → 2.773;
+  EVA 3 5.699 → 1.026; EVA 4 16.556 → 6.729. Las 16
+  respuestas por corrida fueron HTTP 200. Hash de data idéntico entre ambas
+  corridas, salvo loaded_at de generación EVA 4. No mide render ni producción.
+  EVA 4 sigue siendo la ruta más lenta; no se afirma latencia instantánea.
+- Una corrida conjunta de 68 pruebas dirigida a concurrencia, lecturas y
+  paridad de Cartera/EVA aprobada. Ruff, formato y ty de archivos propios
+  aprobados; git diff --check sin errores y script oficial generar-openapi.sh
+  --check aprobado. make gate/verify no disponible porque falta make en este
+  PowerShell; no se declara gate completo aprobado. No se debilitan controles.
+- Evidencia: outputs/genesis-parity-20261218/rendimiento-cartera-eva.md y logs
+  enlazados allí. Sin push, despliegue ni cambios de cierres. Rentabilidad sigue
+  al final por instrucción de Héctor.
+
+### 18/12/2026 — Capacidad al corte y medición HTTP concurrente
+
+- Héctor autoriza igualar el corte de Capacidad al local. Se replica
+  operations_live.report_day/person_capacity: horas hábiles transcurridas dentro
+  de la vigencia, festivos, jornada y tope mensual, desde noviembre de 2026.
+  capacity_report conserva el comportamiento mensual por defecto; la API pide
+  at_cut=True. Se soporta OPERATIONS_CAPACITY_CUTOFF con zona y el mismo recorte
+  de entradas que cruzan el instante explícito. El calendario ROC no cambia.
+- En navegador Genesis habitual: corte 18/12, 40 personas × 14 días × 8 h,
+  base 4,480 h, registradas 4,131.17, facturables 3,141.5, saldo 348.83,
+  utilización 92.21%. El corte se muestra en el filtro. No se modifican los
+  datos fuente ni se reescriben cierres/KPIs históricos.
+- Se completa una medición HTTP real en servidor WSGI temporal autenticado,
+  sobre copia aislada, con Cartera y EVA 1/3/4. Una petición individual y tres
+  rondas de cuatro peticiones concurrentes. Todas las respuestas HTTP 200;
+  cifras data iguales por hash, excluyendo loaded_at variable de EVA 4.
+  Medianas concurrentes: Cartera 11.597 s; EVA 1 10.881; EVA 3 5.944;
+  EVA 4 16.479. No incluye render ni todo Operativa. La lentitud bajo carga
+  sigue pendiente de resolver; no se presenta como un resultado de producción.
+- Se ensaya reutilizar conversiones del índice EVA 4; sin mejora medible en
+  la segunda corrida, se retira únicamente esa función experimental. Permanece
+  el cálculo original. Evidencia en outputs/genesis-parity-20261218/carga-http.md.
+- Pruebas backend dirigidas conjuntas: 60 aprobadas, incluyendo capacidad al
+  corte, vigencias/jornada, modo mensual original, Planilla, portadas y contratos
+  EVA/historia. Ruff y ty de archivos modificados pasan; nueve pruebas frontend
+  dirigidas de capacidad pasan. make gate no disponible en este PowerShell.
+- Rentabilidad de cuentas sigue al final. Sin push ni despliegue.
+
+### 18/12/2026 — Recurso mensual, Capacidad y ROC en Genesis
+
+- Se recorre el Genesis habitual en el navegador integrado. Al abrir recursos
+  se observan primero el encabezado y después los datos; una comprobación los
+  encuentra a los 6.6 s del clic, incluyendo sobrecarga de las herramientas.
+  No es una medición de TTFB. Posteriormente aparecen HTTP 502 también en
+  auth/me; se comprueba backend activo y frontend 5173 apagado (ECONNREFUSED).
+  Se vuelve a levantar únicamente el frontend local, oculto, en 5173. No se
+  atribuyen esos fallos al cálculo ni se declara resuelta toda la lentitud.
+- Recurso mensual: servicio añade serie=mes a la petición de recurso con
+  periodo=mes. El backend procesa solo period.months en ese caso; el camino
+  anterior conserva enero–mes elegido. La respuesta identifica la serie
+  mensual. Las demás vistas y los contratos previos permanecen. Pruebas
+  confirman una sola lectura GSE, igual selected y porcentajes del mes iguales
+  a la columna correspondiente del acumulado. OpenAPI regenerado: siete líneas.
+- La tabla mensual usa esos datos sin recalcular ni confundir cero y ausencia.
+  Se corrige el filtro de plantilla: conserva el periodo recibido en meta.
+  En navegador diciembre muestra Recurso, Rol, Dic y Promedio.
+- Capacidad muestra summary.roster_source en lugar de una etiqueta fija; se
+  retira Bandas/rol del subtítulo estático. La base habitual tenía cero personas
+  Master y ningún ID configurado. Se usa save_workforce con las cuatro hojas
+  de la copia nativa, observadas el 18/12 a las 17:19 UTC. Se importan 212 personas,
+  158 vínculos únicos y 54 sin vínculo; sin ambigüedades. Se conserva el timestamp
+  original, se configura el ID y diciembre 2026 como primer mes en .env (no Git).
+  Un hash de tablas de cierres/KPI antes y después confirma que no cambiaron.
+- Comprobación real: Capacidad reconoce Planilla Máster · Operaciones, 40
+  personas, 4,131.17 h registradas y 3,141.5 facturables. Aún muestra 7,040 h
+  de mes completo: la diferencia con las 4,480 h al corte del local queda
+  explícita y no se cambia esa regla de negocio en este lote.
+- ROC añade tarjetas con importes existentes y una matriz diaria paginada de
+  30 filas, con filtros compartidos, retorno a detalle y ceros conservados.
+  Se comprueba página 1 → 2 en navegador y los 31 días de diciembre. Tras
+  activar Master: 15 recursos, 2,760 h capacidad, 1,632.55 registradas y
+  1,462.49 facturables. Se conserva 23 días × 8 h.
+- Validación: 106 archivos / 560 pruebas frontend de Management y servicio
+  aprobadas; después, 13 pruebas dirigidas de vistas/rutas aprobadas. Corrida
+  backend dirigida de ocho pruebas de recursos, Facturabilidad y Planilla
+  aprobada. Build de validación con variable PowerShell compila. Lint frontend
+  y Ruff/ty de backend modificados aprobados. pnpm gate falla en formato de
+  258 archivos; no se reformatean. make no está disponible en Windows. No se
+  declara gate completo ni paridad total de producto.
+- Sin push, despliegue, cambios de tarifas o cierres. Rentabilidad de cuentas
+  continúa al final. Pendientes: alcance de capacidad al corte vs mes completo,
+  pruebas de exportación real y medición HTTP completa de Cartera/EVA bajo carga.
+
+### 18/12/2026 — Lecturas de Cartera y EVA
+
+- Se perfila el backend con la copia aislada de solo lectura, corte 18/12/2026,
+  sin proveedores. La primera corrida fría con cProfile de EVA 1 tarda 7.03 s;
+  no se compara directamente con corridas calientes para atribuir una mejora.
+- EVA materializa una sola vez los IDs de fuentes elegibles, en vez de repetir
+  la subconsulta JSON en las lecturas posteriores. La lectura histórica de una
+  fuente con payload diferido consulta Summary, sin cargar el resto del documento.
+- MonthRows.load admite billable_only=False por defecto. Únicamente el inventario
+  EVA 1 pide True: su asignador ya descartaba entradas no facturables. EVA 3 y
+  los demás consumidores mantienen la lectura completa. No cambia ninguna regla
+  de asignación, importe, tarifa, estado ni cierre.
+- Tres corridas alternadas sobre la misma copia: EVA 1 mediana 2.053 → 1.921 s;
+  Cartera 2.284 → 2.260 s. Hash de los cuerpos completos idéntico antes/después.
+  Estos tiempos excluyen HTTP, render y reconstrucción histórica; no explican
+  por sí solos toda la demora observada al navegar. benchmark-final.log conserva
+  las corridas. La medición separada de historia no acredita mejora consistente.
+- Una corrida dirigida completa: 46 pruebas aprobadas (lectura facturable/general,
+  cobertura, lotes, contratos EVA 1/EVA 3, historia, cartera y API). Ruff y ty de
+  los tres lectores aprobados. make gate no puede ejecutarse: make no está
+  instalado/disponible en PowerShell. No se declara gate completo aprobado.
+- Se confirma que el servidor habitual usa SQLite local. Solo se lee su base
+  con mode=ro para contrastar el perfil; no se modifica ninguna base real.
+- Siguiente: medir el recorrido HTTP en el servidor habitual y continuar
+  Facturabilidad por recurso (vista mensual/anual), Capacidad/ROC y restantes
+  diferencias de presentación. Rentabilidad de cuentas continúa al final.
+- Sin push, despliegue, cambios a los cierres ni regeneración de contratos.
+
+### 18/12/2026 — Prioridad de navegación y carga en Genesis
+
+- Héctor deja las pantallas de Rentabilidad de cuentas para el final y pide
+  priorizar las demás vistas y reducir la espera al navegar. Se conserva su
+  acceso; no se retira el contenido existente ni se modifican sus cálculos.
+- En Genesis, Operativa cargaba EVA, Facturabilidad y Capacidad únicamente
+  después de resolver la cartera. Los bloques independientes ahora se montan
+  juntos y conservan los filtros y la revisión del botón de actualización.
+- managementService comparte exclusivamente lecturas idénticas simultáneas;
+  al resolver o fallar elimina la petición. No hay caché de respuestas entre
+  visitas; las escrituras se envían por separado.
+- Pruebas nuevas comprueban la independencia de los bloques, deduplicación,
+  filtros separados, reintentos y escrituras. Se completan las tres respuestas
+  simuladas EVA de ManagementHome, sin modificar sus comprobaciones.
+- Validación: 103 archivos / 553 pruebas de Management y servicio aprobadas;
+  compilación Vite aprobada. En navegador integrado se observaron Capacidad y
+  Facturabilidad resueltas mientras cartera/EVA seguían cargando. No se afirma
+  una mejora porcentual de tiempo ni resolución de toda la lentitud.
+- pnpm gate se detiene en formato de 259 archivos; no se reformatea el repo.
+  pnpm verify aprueba tres pruebas de rutas y falla en la asignación POSIX de
+  VITE_API_BASE_URL bajo Windows. El build equivalente con variable PowerShell
+  sí compila. Los avisos de tamaño de chunks continúan pendientes.
+- Sin cambios de backend, bases de datos, cierres, Rentabilidad, push ni
+  despliegue. Pendiente medir las respuestas lentas de cartera/EVA y continuar
+  la paridad de las otras vistas antes de volver a Rentabilidad.
+
+### 17/12/2026 — Pruebas pendientes de Costos/EVA y frontend
+
+- Héctor solicita resolver los fallos previamente registrados. Se corrige el
+  recorrido de imports en la prueba de proyectos: resuelve URLs de módulos con
+  query de versión antes de leer el archivo local. Audita el grafo completo.
+- IXS, EVA3 y tareas actualizan sólo expectativas de presentación a enteros,
+  conservando exactos valores de cálculo, umbrales, orden, fechas y ausencias.
+  Los JSON congelados y sus números originales permanecen intactos.
+- EVA1 compara completo el contrato anterior y valida aparte eva_insights,
+  campo aditivo de la revisión de Operativa. Incluye cortes históricos y DM.
+- Costos tenía una referencia anterior a las decisiones del 26/11 y 01/12:
+  banda actual aplicada al año completo y revenue sin Confirmed. No se restaura
+  ese comportamiento. Se conserva costos.json y su exportación histórica sin
+  cambios; el contrato vigente comprueba importes derivados de los insumos,
+  bandas por fecha, horas pendientes, suma de personas/bloques, consolidación,
+  revenue, facturación, cobranza, meses, cuentas y márgenes. En el escenario
+  sólo 1.5 h de octubre tienen banda acreditada: 1.5 × 20.5 = 30.75; las bandas
+  futuras no completan horas anteriores. No se regenera ningún fixture.
+- Una prueba de oportunidades dependía del día del equipo para distinguir
+  diciembre futuro. Se fija el corte del escenario en octubre, sin cambiar
+  expectativas ni el comportamiento de producción.
+- Validación: suite frontend completa 532 aprobadas; corrida backend dirigida
+  de nueve archivos, 54 aprobadas; Ruff de archivos propios y diff-check.
+  El barrido adicional de todos los contratos con esas pruebas backend dio
+  448 aprobadas/54 fallidas antes de fijar la fecha de oportunidades. Quedan
+  53 fallos adicionales en contratos de EVA4, Operativa, cartera y fuentes/
+  recursos IXS; no se presentan como suite completa verde ni se modifican
+  sus reglas/referencias para ocultarlos. Logs en outputs/*-20261217.log.
+- Sin cambios en cálculos de producción, base local, cierres históricos,
+  Genesis, commit, push o despliegue.
+
+### 17/12/2026 — Retiro de revisión manual de Finanzas
+
+- Héctor solicita quitar el formulario no solicitado de Revisión de Finanzas.
+  Se retiran estado, nota, guardado e historial de la tabla, su módulo JS y
+  estilos exclusivos. Se conserva la columna Estado / error y sus avisos de
+  cobertura de costos. Sin cambios en cálculos, datos ni cierres históricos.
+- Se versiona la entrada JS y la tabla para renovar la presentación. La prueba
+  de navegador comprueba que el control no exista con o sin permiso y que la
+  pantalla no consulte revisiones. No hay push ni despliegue.
+
 ### 16/12/2026 — Validación del lote para push a codex/hector
 
 - Héctor solicita el push de los cambios acumulados. Se revisan y seleccionan
@@ -4726,3 +5265,543 @@ fue retirada por aclaración posterior de Héctor. Rige el apartado siguiente.**
   esas vistas ni se cuentan como aprobadas. Log: tmp/sync-optimization-browser.log.
 - El 403 de tareas AEC.003 sigue pendiente de permisos. Sin activar ACCESS_ENFORCED,
   tareas Windows, cierres, commit, push, cambios Genesis/UAT ni despliegue.
+
+### Resumen ejecutivo — comparación visual con sesión iniciada
+
+- Comparación en navegador integrado del local y Genesis, anual 2026. Corregido
+  el desborde de tarjetas y los valores ocultos: tres columnas a 1280 px;
+  dos columnas con Comercial a todo el ancho a 807 px, sin desborde interno.
+- Alineados textos de acuerdos, ayudas del ranking, enlaces comerciales, formato
+  de conteo, iconos y adornos de tarjetas. Verificados selector/cancelación,
+  pendientes de costos (26), búsqueda del ranking, formulario/cancelación y
+  regreso desde glosario y detalle financiero. Sin guardar acuerdos de prueba.
+- Las bases habituales tienen MPB y Clockify distintos, aunque DataRevenue,
+  CrossMargen, Master rates y Backlog coinciden por hash. Comercial convierte
+  con cotizaciones guardadas en local frente a vigentes en Genesis. No se
+  sobrescribieron fuentes ni históricos para forzar igualdad de cifras.
+- Comparación controlada: el componente real de Genesis recibió temporalmente
+  la misma respuesta preparada del local. Coinciden 12/12 KPIs y los importes y
+  orden de los diez resultados del ranking. La entrada Vite y copia temporal se
+  retiraron; no se agregó una pantalla ni mecanismo de simulación al producto.
+- Pendiente igualar cortes de las fuentes y política de cotizaciones comerciales.
+  No se declara paridad total de las bases ni identidad de píxeles. Rentabilidad
+  de cuentas permanece al final. Sin commit, push ni despliegue.
+- Evidencia: outputs/genesis-parity-20261218/resumen-comparacion-navegador.md.
+- Validación final de esta revisión: Management y cliente API 674/674 pruebas en
+  117 archivos, una corrida con un worker. Lint global y formato propio aprobados.
+  pnpm gate detenido por formato de 252 archivos ajenos; sin gate global verde.
+- Compilación Vite aprobada; 3/3 pruebas adicionales de rutas documentadas.
+
+### Genesis — primera optimización de lecturas de base
+
+- Solicitud de Héctor: que Genesis lea con la rapidez del dashboard independiente.
+  Primer alcance medido: lector operativo anual del Resumen ejecutivo, 2026.
+- Una sola suma mensual de horas totales/facturables y días hábiles explícitos
+  hasta el corte; sin cambiar las consultas de otros consumidores ni sus reglas.
+  El resolver deja de recalcular el ID canónico por cada elemento del catálogo.
+- Bajo cProfile: 7.699 -> 4.821 s (37.4%); 134 -> 122 consultas; tiempo SQL
+  2.169 -> 0.387 s. Misma huella del resultado completo antes/después.
+  No son tiempos de navegador ni prueba concurrente de todas las pantallas.
+- 97 pruebas dirigidas aprobadas en una corrida final; ruff y ty propios en verde.
+  Sin cálculos, cierres, fuentes, nuevas cachés persistentes ni migraciones.
+- Evidencia: outputs/genesis-parity-20261218/lecturas-base-primera-optimizacion.md.
+  Pendiente medir los recorridos completos y continuar con las demás pantallas.
+  Rentabilidad permanece al final. Sin commit, push ni despliegue.
+
+### Genesis — consultas de Operativa, Cartera y EVA
+
+- Menos trabajo repetido dentro de cada petición: normalización de catálogo,
+  históricos Azure en lote, catálogo de finalizados EVA 3 y mes ROC de EVA 4.
+  Filtros de Planilla agrupados por fechas idénticas sin ampliar IDs/vigencias.
+- Misma huella de las cinco respuestas completas antes/después. Bajo perfilador:
+  Operaciones anual 7.169 -> 6.307 s; Cartera 3.417 -> 3.191 s;
+  EVA 1 3.054 -> 2.771 s; EVA 3 1.821 -> 0.876 s; EVA 4 2.449 -> 2.189 s.
+  Consultas Cartera 146 -> 20 y EVA 1 139 -> 13. No son tiempos de navegador.
+- Corrida final: 209 pruebas, 208 aprobadas, un fallo de la aserción que compara
+  encabezados con todo el CSV en test_roc_exportacion.py:75. Prueba/exportación
+  intactas; no se declara suite verde ni se regenera ningún fixture congelado.
+- Ruff, formato, ty propios y diff --check aprobados. Gate no ejecutable por
+  ausencia de make. Sin migraciones, respaldos, nuevas cachés persistentes,
+  cambios de cálculos, cierres aprobados, commit, push o despliegue.
+- Evidencia: outputs/genesis-parity-20261218/operativa-eva-consultas.md y
+  operativa-eva-concurrencia.json. No se declara igualdad de velocidad con el
+  local; siguen pendientes el recorrido real de la portada y la carga anual.
+  Rentabilidad sigue al final.
+
+### Genesis — Operativa anual bajo carga
+
+- Se evita repetir el mismo resumen anual simultáneo con shared_read existente:
+  por fecha/periodo/opciones, copias independientes y descarte al terminar.
+  Dentro de transacciones se conserva la ejecución independiente. Sin caché nueva.
+- En SQLite, DateWeekDay ejecuta el calendario en SQL en vez de Python por fila;
+  otros motores conservan ExtractWeekDay de Django. Mismos filtros y cierres.
+- Tres consultas anuales juntas: 16.574–16.864 -> 2.308–2.309 s; 447 -> 149
+  consultas SQL totales. Carga mixta anterior de diez peticiones: máximo anual
+  10.545 -> 4.194 s. Una petición sola: 2.884 -> 2.497 s.
+  Son mediciones de API en proceso, sin red ni navegador y sin perfilador.
+- Respuesta anual completa idéntica; las diez peticiones mixtas también mantienen
+  las huellas de Operativa/Cartera/EVA. Sin cambios de cálculos ni cierres aprobados.
+- 113 pruebas dirigidas aprobadas en una corrida final: calendario SQL/original,
+  permisos, coalescencia, copias, frescura posterior, paridad, capacidad y cierres.
+  Ruff/formato/ty propios y diff --check aprobados. Gate no ejecutable sin make.
+- Evidencia: outputs/genesis-parity-20261218/operativa-anual-carga.md y .json.
+  No se declara igualdad total con local ni concurrencia entre procesos.
+  Sin tablas, migraciones, índices, respaldos, commit, push ni despliegue.
+  Rentabilidad sigue al final.
+
+### Genesis — carga completa de detalles EVA en navegador integrado
+
+- Dos recargas por pantalla con sesión y datos habituales: EVA 1 2.878/2.567 s;
+  EVA 3 1.518/1.522 s; EVA 4 diciembre 2026 2.564/2.321 s.
+- Tiempo desde reload hasta tablas visibles y ausencia de cargadores en main,
+  incluyendo latencia de automatización. Sin vaciar cachés; no es prueba en frío
+  ni tiempo exacto del último píxel. Tres tablas listas por pantalla, sin alertas
+  ni aria-busy=true; cero errores de consola registrados al final del recorrido.
+- EVA 3 incluyó su histórico; EVA 4 consumo y renovaciones. No se modificaron
+  código, cálculos, fuentes ni históricos ni se ejecutaron sincronizaciones.
+  Rentabilidad no se abrió. Evidencia: outputs/genesis-parity-20261218/eva-carga-navegador.md.
+
+### Genesis — portadas React y temas claro/oscuro
+
+- Resumen ejecutivo, Operativa y Comercial usan una presentación de portada
+  común, con tres accesos principales y frescura sin sincronización manual.
+  Retirados controles/capturas/exportaciones añadidas, explicaciones técnicas
+  y accesos duplicados. Operativa usa Servicio y conserva el acceso Rentabilidad.
+  Avisos de datos pendientes y filtros recibidos en URL se respetan.
+- Comercial usa etiquetas y formato monetario USD en miles como el local,
+  conservando Actualizar y sus tablas. Importes y conversiones sin modificar.
+  Tema oscuro corrige fondos de tarjetas/selectores y mantiene colores del tema.
+- Navegador integrado: tres portadas comprobadas en claro y oscuro. Sin errores
+  de consola; fondos oscuros/selectores verificados y modo claro restaurado.
+  No se declara identidad de píxeles ni igualdad entre bases/cortes distintos.
+- Corrida final: 676 pruebas, 671 aprobadas y 5 fallos por textos de la interfaz
+  anterior (Operativo, Más vistas y Año del pipeline en portadas). Pruebas existentes intactas;
+  AGENTS de Genesis exige preguntar para reescribirlas. Dos pruebas propias nuevas
+  aprobadas; corrida dirigida de Ejecutivo y Comercial 20/20. Cálculos intactos.
+- Lint/formato propios, diff --check y build aprobados; pnpm gate detenido por
+  formato de 251 archivos ajenos. Sin suite/gate global en verde.
+- Evidencia: outputs/genesis-parity-20261218/portadas-react-temas.md.
+  Sin backend, históricos, commit, push ni despliegue; Rentabilidad al final.
+
+### Genesis — cierre de validación de las cinco pruebas de UI
+
+- Héctor autorizó actualizar las cinco expectativas antiguas. Tres encabezados
+  ahora buscan Operativa; navegación usa el botón principal y comprueba URL,
+  aria-current, destino y ausencia de Más vistas. Comercial busca Año de
+  referencia conservando cliente, año y parámetros ajenos de la URL.
+- Cálculos, precisión/importes, exportaciones y fixtures congelados intactos.
+  Corrida final única: 676/676 pruebas de Management y cliente API en 118 archivos.
+  Rutas documentadas 3/3 adicionales, compilación Vite aprobada.
+- Lint/formato propios y diff --check aprobados. Gate global sigue detenido por
+  formato de 251 archivos ajenos; no se declara gate completo aprobado.
+- Evidencia: outputs/genesis-parity-20261218/portadas-react-temas.md.
+  Sin código funcional, backend, históricos, commit, push o despliegue en esta
+  revisión. Rentabilidad permanece al final.
+
+### Genesis — ajustes de portadas y controles de Márgenes
+
+- Resumen, Operativa y Comercial afinados contra el local y revisados en claro y oscuro.
+  Un solo corte visible; etiquetas y columnas comerciales; fechas de renovaciones
+  sin partir; colores decorativos ajustados a la regla semántica del usuario.
+- Margen vendido vs. real conserva fechas y desglose; agrega columnas configurables
+  persistidas, ordenación con vacíos al final y avisos de vínculos/inversión ya
+  presentes en la API. Formato visual USD k y porcentajes enteros; valores intactos.
+- Navegador: cuenta → oportunidad → ID → personas/tarifas comprobado. La lectura
+  inicial de Márgenes fue lenta y luego respondió; backend no modificado.
+- 680/680 pruebas en 119 archivos; build aprobado; rutas 3/3 aparte. Gate global
+  bloqueado por formato de 251 archivos ajenos. Pruebas existentes intactas.
+- Modelos y lectores comparados: datos equivalentes bajo dashboard_management,
+  con tablas, managers, índices y estructura ROC/sincronización adaptados.
+  No son tablas físicas ni consultas SQL idénticas. Bases/cortes sin conciliar.
+- Evidencia: outputs/genesis-parity-20261218/portadas-margenes-ajustes.md.
+  Sin cambios de datos, cálculos, históricos, migraciones, commit, push o despliegue.
+  Rentabilidad de cuentas sigue al final.
+
+### Genesis — primera optimización de Márgenes
+
+- Reutilización por consulta de alcance de proyecto y banda/vigencia por persona-fecha,
+  verificando identidad/fuente antes de reutilizar. Solicitudes idénticas simultáneas
+  comparten ejecución y reciben copias; sin respuestas persistidas.
+- Respuesta íntegra de 177 oportunidades idéntica. Perfilador: 15.783 → 13.177 s,
+  51 consultas SQL en ambas. Navegador integrado: tabla visible en 5.856 s en una
+  observación; no se afirma medición comparativa de navegador antes/después.
+- 61/62 pruebas dirigidas aprobadas: fallo de metadatos loaded_at de Ejecutivo,
+  con datos financieros iguales. Prueba existente intacta; gate no aprobado.
+  Ruff/formato/ty propios aprobados; make no está instalado.
+- Evidencia: outputs/genesis-parity-20261218/margenes-rendimiento.md.
+  Sin cambios de reglas, datos, históricos, migraciones, commit, push o despliegue.
+
+### Genesis — segunda optimización de Márgenes y prueba de Ejecutivo
+
+- Reutilización por consulta de nombres normalizados y etiquetas ordenadas de
+  Clockify; entradas, identidades, tarifas y redondeos conservados.
+- Héctor autorizó actualizar la prueba pendiente: cuerpo financiero intacto y
+  metadatos exactos today/loaded_at con fecha ISO y zona de México verificados.
+- 64/64 pruebas dirigidas aprobadas. Ruff/formato/ty propios aprobados. Gate
+  no ejecutable por ausencia de make; no se declara validación global completa.
+- Misma respuesta de 177 oportunidades; perfilador 13.177 → 12.776 s (3% en esta
+  etapa, 19% acumulado contra 15.783 s). SQL 51, sin cambios de esquema.
+- Navegador: aplicar rango anual hasta tabla visible 5.928 s, una observación.
+  Una recarga previa tardó más que la espera automática y después terminó.
+  Sigue pendiente mejorar lectura/materialización de horas, sin prometer carga fría.
+- Evidencia: outputs/genesis-parity-20261218/margenes-segunda-optimizacion.md.
+  Sin cambios de datos/cálculos/históricos, commit, push o despliegue.
+
+### Genesis — gráfica mensual, glosario y cargador del local
+
+- Gráfica de Resumen: leyenda diferenciada, etiqueta parcial, ayuda flotante y
+  formato visual USD k como local, sin cambiar series ni fórmulas.
+- Glosario del Resumen: 30 indicadores del local, tres columnas y tres categorías,
+  con búsqueda, orden y filtros URL. Consumidores del diccionario anterior intactos.
+- EstadoDeConsulta muestra barra/círculo de carga como local; conserva estados,
+  reintentos y accesibilidad. Se respeta reducción de movimiento.
+- Navegador integrado: claro/oscuro, ayuda, glosario/filtros y cargadores de
+  Ejecutivo y Operaciones comprobados. Sin errores de consola; claro restaurado.
+- 683/683 pruebas en 120 archivos, build y rutas 3/3 aprobados. Lint/formato
+  propios aprobados. Gate global detenido por formato en 251 archivos ajenos.
+- Evidencia: outputs/genesis-parity-20261218/glosario-grafica-carga.md.
+  Sin cambios de cálculos, datos, históricos, backend, commit, push o despliegue.
+
+### Genesis — presentación de avance y renovaciones de Operativa
+
+- Avance centrado y barra violeta; renovaciones con encabezado fijo, scroll,
+  nombre separado, vencimientos y barra de consumo como en el local.
+- Buscador adicional retirado solo de la portada; consumidores anteriores
+  conservan búsqueda y exportación. Selección y cálculos intactos.
+- Claro/oscuro y ausencia de desborde comprobados en navegador integrado.
+- 683/683 pruebas y build aprobados. Make no instalado para el gate general.
+- Inversiones todavía distintas (613/638 h local frente a 455/795 h Genesis):
+  requiere conciliación de entradas; no se forzaron cifras ni sincronizaciones.
+- Evidencia: outputs/genesis-parity-20261218/operativa-avance.md.
+
+### Genesis — causa de diferencia en inversiones identificada
+
+- Conciliación de los mismos 25 proyectos y 696 registros: diferencia completa
+  de 157.25 h causada por 61 entradas de AER.MCC.004 de octubre de 2026.
+- Local guarda INV_OPERATIVA; Genesis guarda INV_COMERCIAL para esos mismos
+  IDs. Fechas, tareas y duraciones coinciden. Total exacto común: 1,250.50 h.
+- No se cambiaron etiquetas, cálculos ni cierres. Pendiente confirmar etiqueta
+  oficial para alinear datos; no se infirió cuál base tiene la clasificación válida.
+- Evidencia: outputs/genesis-parity-20261218/inversion-conciliacion.md y CSV.
+
+### Genesis — etiquetas de inversión verificadas directamente con Clockify
+
+- Clockify Reports API confirmó INV_COMERCIAL en los 61 registros (157.25 h).
+- Genesis ya coincide en tags, IDs, proyecto, tarea, fecha y duración: cero
+  actualizaciones necesarias. Totales del alcance conciliado: 455.42/795.08 h.
+- La discrepancia está en el local (INV_OPERATIVA); no se modificó porque este
+  encargo fue verificar y alinear Genesis con la fuente oficial.
+- Huellas de cierres y KPI DM idénticas antes/después. Sin cambios de datos,
+  cálculos, código de aplicación, históricos, sincronización, commit o push.
+- Evidencia: outputs/genesis-parity-20261218/inversion-clockify-confirmada.md.
+
+### Genesis — Facturabilidad y Capacidad de la portada
+
+- Facturabilidad consulta mes en curso y respeta el mes del enlace; visual y
+  formato compacto como local. Las barras conservan su selección interactiva.
+- Capacidad muestra base al corte, no facturables y seis categorías con enlaces.
+  Prioridad de nombre Clockify corregida para actividades sin ID de negocio;
+  mismas reglas de clasificación y horas originales.
+- Navegador claro/oscuro: diciembre 70%, saldo 349 h, base 4,480 h, uso 92% y
+  seis categorías coinciden. Enlace Vacaciones y ausencia de desborde verificados.
+- 686/686 pruebas, build y verificaciones propias aprobados. Pruebas previas
+  de cálculos intactas. Sin cambios de datos, cálculos, backend o cierres.
+- Noviembre pendiente de conciliar fuentes: local 40 recursos/6,320 h/90.31%;
+  Genesis 37 recursos/5,920 h/94.54%. No se forzaron cifras ni fechas de corte.
+- Evidencia: outputs/genesis-parity-20261218/facturabilidad-capacidad.md.
+
+### Genesis — noviembre conciliado: 40 recursos y 90.31%
+
+- Causa: selección de octubre aplicada a noviembre y ajustes anteriores de
+  Enrique/Jhoan; faltaba transmitir el alta de Ulises desde 16/11 (80 h).
+- Selección y vigencias igualadas al local; lista de octubre queda en octubre.
+  No se cambian fórmulas ni se actualizan datos o cierres en las bases.
+- Noviembre coincide exactamente: 40 recursos, capacidad 6,320 h, AER
+  4,435.75 h, variables 1,271.675 h y global 90.31%.
+- Huellas históricas y KPI DM sin cambios. 82/82 pruebas backend y 687/687
+  frontend aprobadas. Expectativa antigua de noviembre ajustada con autorización.
+- Navegador: noviembre 90%, 40 personas y 6,320 h verificados; corregido también
+  el error de etiqueta corta del año que bloqueaba el render de la portada.
+- Make no instalado para el gate general. Sin cambios en rentabilidad, commit,
+  push ni despliegue. Evidencia: outputs/genesis-parity-20261218/noviembre-alineado.md.
+
+### Genesis — desgloses de EVA desde Operativa
+
+- Añadidos desgloses de desviaciones/work items de EVA 1 y renovaciones EVA 3/4
+  con respuestas existentes, enlaces y diálogos accesibles. Sin nuevas consultas.
+- EVA 1 incorpora acceso a KPI DM; retirados subtítulos extra visibles de
+  pivotes EVA 1 y cabeceras EVA 3. No se alteran valores ni cierres.
+- Navegador: desgloses de proyectos/servicios probados en claro/oscuro.
+  Totales base EVA 1/3/4 coinciden, salvo work items (local 197, Genesis 189).
+- Pendiente conciliar capturas Azure para esos ocho work items, redondeo visual
+  de FTE en tabla EVA 3 (31.6 frente a 32) y detalles visuales/controles EVA 4.
+- Evidencia: outputs/genesis-parity-20261218/operativa-eva-desgloses.md.
+- Validación final: 691/691 pruebas en 123 archivos, build 24.33 s y lint/formato
+  propios aprobados. Gate general detenido por formato de 250 archivos ajenos.
+
+### Genesis — ocho work items conciliados y presentación FTE/ROC
+
+- Azure confirma Closed en IDs 135443–135450 de MCC.014_S4 Development.
+  La captura local tiene revisiones anteriores Ready; Genesis coincide con la
+  fuente vigente. Se conserva 189: no es un error de suma y no se alteran capturas.
+- FTE de pivote y columna por proyecto EVA 3 se ve entero como local; valores
+  originales, filtros, orden y exportaciones intactos.
+- EVA 4: orden, notas y ayudas contextuales como local, selector de mes funcional
+  y alertas semánticas. Navegador claro/oscuro y primer clic/Escape verificados.
+- Sin cambios de cálculos, backend, datos, cierres o rentabilidad.
+- Evidencia: outputs/genesis-parity-20261218/eva-azure-fte-roc.md y CSV de ocho IDs.
+- Validación final: 693/693 pruebas en 124 archivos, build 20.30 s, lint/formato
+  propios aprobados. Gate global detenido por formato en 250 archivos ajenos.
+
+### Genesis — tarjetas de responsables y horas de EVA 4
+
+- Portada Operativa: tarjetas DM con los campos y nombres cortos del local,
+  horas enteras e inversiones ocultas para AER/T&M. Detalle y fuentes intactos.
+- EVA 4: tres columnas de horas visibles sin decimales; CSV, filtros y valores
+  conservan precisión. Expectativa de interfaz actualizada con autorización.
+- Renovaciones: diferencia de dos días por referencia local 18/12 frente a
+  Genesis 20/12; misma fórmula, no se fuerzan datos ni se alteran reportes.
+- Navegador claro/oscuro sin desborde ni errores. Suite frontend completa
+  1,566/1,566 en 213 archivos; build 25.10 s y lint propio aprobados.
+- Gate detenido por formato en 250 archivos ajenos. Sin cambios de cálculos,
+  backend, cierres, rentabilidad, commit o push.
+- Evidencia: outputs/genesis-parity-20261218/operativa-eva-restantes.md.
+
+### Local — historia financiera mensual por cuenta 2026
+
+- Genesis queda pausado por instrucción del usuario. Se incorpora al detalle
+  local de cuenta una gráfica Revenue/costo/margen, tabla enero–diciembre y
+  desglose por proyecto, como referencia del formato de Flor.
+- Fuente: DataRevenue y evidencia de costos ya preparada. Sin costo de gestión
+  de IDs .DM; conserva ingresos y fórmulas previas, autorización y Horas por mes.
+- Pendientes visibles: tarifas, vínculos, meses sin ingresos, inversiones sin
+  clasificación y datos repetidos con diferencias. No se completan con ceros.
+- 33 pruebas backend enfocadas, 534 frontend Node y seis E2E en tres tamaños
+  aprobadas. Consulta real del servicio GNP en 2.03 s; no equivale a carga total.
+- Navegador integrado sin conexión al servidor local durante esta revisión;
+  no se declara inspección visual manual con datos reales.
+- Sin migraciones, sincronizaciones, cambios de cierres, commit ni push.
+- Detalle: docs/cuenta-historia-financiera-2026.md.
+
+- Corrección posterior: historia financiera devuelve el contrato `{data, meta}`
+  esperado por `apiGet`. Se corrige el error `data is undefined` detectado por el
+  usuario; se agregan pruebas del contrato y navegador con endpoint real.
+  15/15 pruebas enfocadas y lint propio aprobados. Sin cambios de cálculos.
+
+### Genesis — detalle de proyectos AER/T&M en React
+
+- Cabecera, ocho pestañas, panorama ejecutivo, roadmap y filtros de Planeación,
+  matriz de Riesgos y detalle/exportación de Clockify trasladados desde el local.
+- Recursos e IA incorporan tarjetas de resumen. Se conservan editores, acciones,
+  contactos, documentos, periodos MPB y referencias de Planilla Máster.
+- Lecturas iniciales de IA secuenciadas para evitar competencia de publicaciones
+  en SQLite; verificado en navegador que desaparece el 500 observado al abrir IA.
+- Modelos de presentación comparados con el local, sin cambiar fórmulas ni cierres.
+- Pendientes de datos: copia válida AER_Evaluaciones, diferencias de horas entre
+  las dos bases y clasificación fuera de horario por entrada en la API Genesis.
+- Navegador: AER.ANP.001 y TYM.RIM.001, claro/oscuro, editor y CSV real. Suite completa
+  frontend 1,575/1,575; build final 32.31 s, lint/formato propios aprobados.
+- Gate global detenido por formato en 250 archivos ajenos. Sin cambios de backend,
+  sincronización, pruebas existentes, rentabilidad, commit ni push.
+- Evidencia: outputs/genesis-parity-20261218/aer-tym-paridad.md.
+
+### Genesis — AER_Evaluaciones cargada y diciembre conciliado
+
+- AER_Evaluaciones añadida a las hojas opcionales del importador y cargada desde
+  el paquete canónico: cinco evaluaciones de cuatro personas en AER.CCO.008.
+- Horas: diferencia por actualización local del 21/12 frente a Genesis del 18/12.
+  Diciembre alineado en transacción: 901 nuevos, 65 modificados y cinco retirados.
+  Resultado: 8,205 registros idénticos campo por campo con su fecha de origen.
+- AER.ANP.001 coincide en 3,216 h; TYM.RIM.001 en 174 h. Los 29 meses coinciden
+  en conteo y segundos. Once conjuntos protegidos conservan su SHA-256, incluidos
+  550,396 registros de otros meses y los cierres/KPI históricos.
+- 67 pruebas enfocadas aprobadas, lint/formato propios aprobados. Gate completo
+  no iniciado por ausencia de make. Navegador verificó evaluaciones y ambas horas.
+- Sin fórmulas, migraciones, otras hojas, frontend, rentabilidad, commit o push.
+- Evidencia: outputs/genesis-parity-20261218/aer-fuentes-alineadas.md.
+
+### Genesis — clasificación horaria en registros AER/T&M
+
+- La API reutiliza is_after_hours del motor ejecutivo para fueraHorario por
+  registro AER/T&M. Conserva el contrato IXS, filtros, orden y duraciones.
+- Regla del local: inicio antes de 08:00 o desde 18:00 en hora ya convertida a
+  México. No modifica KPI, horas almacenadas ni cierres históricos.
+- Pantalla y CSV existentes muestran la etiqueta automáticamente. Navegador y
+  CSV real de TYM.RIM.001 verificados: dos entradas de 0.5 h marcadas en diciembre.
+- 53 pruebas backend y 11 frontend enfocadas aprobadas; lint/formato propios
+  aprobados. Once conjuntos históricos protegidos conservan sus huellas.
+- Gates completos no iniciados por falta de make. Sin pruebas existentes
+  modificadas, migraciones, sincronización, rentabilidad, commit ni push.
+- Evidencia: outputs/genesis-parity-20261218/aer-horario-registros.md.
+
+### Local — vista financiera por cuenta e inversiones
+
+- Revisada Profitability directamente: Revenue, Payroll Operaciones, inversiones
+  comercial/producto/operativa, utilidad y margen mensual; DM permanece excluido.
+- Añadido detalle filtrable de inversiones con horas, banda, tarifa, costo
+  preparado e IDs originales. Faltantes y clasificación ambigua siguen visibles.
+- Alias existentes del catálogo se alinean solo con evidencia única por ID exacto;
+  no se escriben vínculos ni cierres. Alcance y pendientes en
+  docs/cuenta-historia-financiera-2026.md.
+- Validación enfocada: 13 backend, 3 Node, 5 navegador. Sin commit ni push.
+
+### Local — conciliación Femsa / formato Flor 2026
+
+- Revenue, costo y margen de las tarjetas anuales toman la misma respuesta de
+  meses que la gráfica (sin DM). El margen anual usa las sumas; no promedia
+  márgenes mensuales. Cobranza y lectores de otros periodos se conservan.
+- Comparación mes a mes documentada en
+  outputs/femsa-reconciliation/conciliacion-femsa-2026.md y CSV adjunto.
+  Referencia: captura de Flor redondeada; archivo original responde 403 a la
+  cuenta técnica. No se declara conciliación exacta de fórmulas del Excel.
+- Local Femsa: revenue disponible 2,942 USD, costo disponible 19,526.19 USD,
+  margen parcial -563.70%. Es compatible con el redondeo previo de tarjetas.
+- Pendiente: FCM.000 bajo otro nombre y sin costo preparado, ROC.FECM.001 sin
+  vínculo/costo y diferencias DataRevenue octubre–diciembre y costo diciembre.
+  No se forzaron vínculos, importes, tarifas ni periodos.
+- Validación enfocada: 13 backend, 5 Node y 6 navegador aprobadas. Nueve conjuntos
+  de horas, preparación financiera y cierres conservan sus huellas. No se afirma
+  suite completa. Sin sincronización, commit ni push.
+
+### Local — filtro financiero de cuenta desde 2026
+
+- Límite mínimo validado en HTML, página y APIs de cuenta. Las fechas anteriores
+  a 01/01/2026 se rechazan; el parser de periodos compartido no cambia.
+- Tarjetas/gráfica/desglose/proyectos/inversiones usan el mismo rango. Los meses
+  parciales filtran fechas de origen sin prorratear. Lectura de preparaciones por
+  año para rangos desde 2026, incluido cruce de años; faltantes siguen pendientes.
+- Sin cambios en Horas por mes, filtros externos, fórmulas de costing, tarifas,
+  fuentes, sincronización ni cierres históricos. Cobranza conserva fórmula y rango.
+- Validación: 63 backend, 13 Node y 24 navegador enfocados aprobados, en corridas
+  finales por alcance; lint propio aprobado. Mypy de pages no pasa por 468 errores
+  en 60 dependencias ajenas, sin errores en archivos propios modificados aquí.
+- Detalle: docs/cuenta-historia-financiera-2026.md. Sin commit ni push.
+
+### Local — control .000 sincronizado en las finanzas de cuenta
+
+- Incluir inversión .000 vuelve como comparación coordinada: tarjetas, gráfica,
+  desglose y proyectos comparten alcance y periodo. No afecta Revenue/Cobranza.
+- Payroll e inversión por ID .000 se separan con evidencia preparada; no se
+  excluyen horas de proyectos normales por sus etiquetas. Disponible y aplicada
+  se muestran aparte, con faltantes pendientes y ajustes negativos conservados.
+- Alternar es una proyección en memoria de la misma respuesta; sin reconsultas,
+  tarifas nuevas ni escrituras. Conserva desplegables principales abiertos.
+- 54 backend, 15 Node y 27 navegador enfocados aprobados; lint propio aprobado.
+  Nueve conjuntos de datos/históricos mantienen huellas. Sin commit ni push.
+- Detalle: docs/cuenta-historia-financiera-2026.md.
+
+### Local — retirada de CatalagoProyectos y FCM.000
+
+- Eliminada de sincronización activa y de fuentes de clientes/proyectos. Se
+  conserva referencia local inmutable de clasificaciones existentes para GSE/ROC.
+  Los lectores de hojas, capturas y finanzas no vuelven a pedir la pestaña retirada.
+- FCM.000 vinculado a Femsa Salud Ecuador con Proyectos + DataRevenue (RaaS) +
+  Clockify exacto. Coincidencias ambiguas se rechazan; sin fusiones de clientes.
+- Ejecutado retire_project_catalog --prepare-current: añadido únicamente el costo
+  ausente de FCM.000 en el corte vigente (aprox. USD 2.06 mil). Repetición conserva
+  archivo y costos existentes. No republica preparaciones anteriores.
+- Nueve conjuntos protegidos conservan todos sus registros previos; única adición:
+  un FinancialProjectCost. Firmas históricas ROC conservadas.
+- Lectura real de clasificación: 498 IDs resueltos localmente, sin cliente externo.
+  Documentación: docs/cuenta-historia-financiera-2026.md. Sin commit ni push.
+- Validación final de esta retirada: 249 pruebas backend en una corrida, 17 Node
+  y 15 navegador enfocadas; lint propio y diff --check aprobados. No se declara
+  suite global. Las comparaciones anteriores de Femsa quedan como evidencia del
+  estado previo; el vínculo FCM.000 y su costo ya están corregidos en el corte actual.
+
+### Local — detalle flotante de rentabilidad mensual
+
+- Se reemplaza la dependencia del título nativo al pasar el ratón por una zona
+  interactiva de cada mes. Panel legible con USD y dos decimales, Payroll,
+  inversión disponible/aplicada, costo, utilidad, margen y estado parcial.
+- Funciona con barras pequeñas, foco de teclado, Enter/espacio y cierre Escape;
+  no altera importes ni históricos. Se mantiene dentro del ancho de pantalla.
+- 11 pruebas de navegador enfocadas aprobadas (incluyen anchos 1450/390,
+  datos pendientes, control .000 y desglose). Lint propio y sintaxis JS aprobados.
+  Sin commit ni push.
+
+### Local — tarjeta de utilidad bruta por cuenta
+
+- Añadida Utilidad bruta (Gross Profit) junto al Margen bruto (Gross Margin)
+  existente. Ambas usan el periodo y la inversión .000 aplicada de la misma
+  respuesta mensual; costo DM excluido. No se duplicó la tarjeta de margen.
+- Conserva pérdidas, asterisco de parcialidad y Pendiente cuando falta costo
+  o revenue. Con revenue cero sí puede haber pérdida, pero el margen es pendiente.
+- Ajustado el bloque financiero a tres columnas en escritorio, conservando la
+  adaptación móvil, para las cinco tarjetas. Sin cambios de fórmulas ni históricos.
+- 17 pruebas de navegador y 7 Node enfocadas aprobadas; lint propio y sintaxis JS
+  aprobados. Sin sincronización, commit ni push.
+
+### Local — nombres equivalentes al formato de Flor
+
+- Operations identifica ejecución sin DM; Customer Service Cost identifica .000,
+  con Sales, Product y Operations como subcategorías. Se conserva la fila aplicada
+  para la comparación. Gross Profit y Gross Margin (%) usan los mismos nombres
+  en tarjetas, tooltip y desglose. Costo operaciones sigue como total derivado.
+- Enero Femsa: Revenue no publicado, Operations 0 y .000 0; resultado pendiente.
+  El -236 del Excel coincide con el DM excluido de esta versión. Falta validar
+  Revenue cero por mes antes de registrarlo como tal; un ausente no se convierte
+  en cero y el margen requiere revenue positivo. Sin cambios de importes.
+- 14 pruebas de navegador y 7 Node enfocadas aprobadas, lint/sintaxis propios
+  aprobados. Sin escrituras de fuentes, cierres, commit ni push.
+
+### Local — LTM, NTM y Forward bajo la gráfica por cuenta
+
+- Fórmulas confirmadas por el usuario: LTM suma desde G3 hasta G2 inclusive;
+  NTM desde G2 hasta G4 inclusive; Forward desde G3 sin límite superior.
+  Se usa el mes del corte de la base como G2, once meses antes como G3 y
+  once meses después como G4 (los rangos de 12 meses mostrados por Flor).
+- Tres bloques con Revenue, Operations, Customer Service Cost aplicado,
+  Costo operaciones, Gross Profit y Gross Margin (%). Sin costo de DM.
+  Mismo alcance .000 que la gráfica, sin reconsultas ni escrituras.
+- Se acumula únicamente la evidencia del filtro financiero. Meses fuera del
+  filtro, días incompletos y futuros sin evidencia no se convierten en cero;
+  importes conocidos se indican parciales. Forward se declara parcial porque
+  la consulta acotada no demuestra cobertura de todo el futuro sin límite.
+  LTM y NTM comparten el mes de corte: Forward no se calcula sumándolos.
+- Sustituido el aviso amarillo por estos bloques; desglose mensual, inversiones,
+  proyectos y pendientes conservan su acceso. Fechas y alcance en ayuda.
+- 9 pruebas Node y 7 de navegador enfocadas aprobadas (1450/390, .000,
+  pérdida/margen y tooltip). Sin cambios en cálculos existentes ni históricos.
+
+### Local — tres gráficas mensuales por cuenta
+
+- Revenue frente a costos: dos columnas por mes, con Operations y Customer
+  Service Cost aplicado apilados dentro de costos, sin duplicar la inversión.
+  Ajustes negativos se dibujan por debajo de cero; un desglose ausente no se
+  inventa a partir del total disponible.
+- Gross Profit en barras con ganancias y pérdidas diferenciadas; Gross Margin
+  (%) en una línea independiente con escala porcentual y huecos pendientes.
+  Los tres paneles conservan los mismos meses, tooltip exacto y navegación por
+  teclado. Desplazamiento horizontal coordinado en pantallas pequeñas.
+- LTM, NTM y Forward permanecen debajo. Control .000, tarjetas y desglose
+  siguen usando la misma respuesta. Sin modificaciones de cálculos, consultas,
+  tarifas, DM ni cierres históricos.
+- Actualizadas únicamente las dos expectativas de interfaz que exigían una
+  imagen: ahora verifican tres gráficas visibles. 18 pruebas de navegador y
+  9 Node enfocadas aprobadas; lint propio, sintaxis JS y diff --check aprobados.
+  Sin sincronización, commit ni push.
+
+### Genesis — diseño ejecutivo financiero por cuenta
+
+- FichaCuenta usa cuatro KPI y dos gráficas React/Recharts: Revenue/costo agrupado
+  y margen mensual. Fuentes y motor de costos de Genesis conservados; nuevo lector
+  por cuenta excluye .DM, sin sincronizaciones ni modificaciones de históricos.
+- Periodo financiero independiente desde 2026. .000 coordina tarjetas, gráficas y
+  tabla; pendientes conservados. Margen agregado sin revenue completo no se muestra.
+- Margen vendido comparable, meta mensual y forecast no se inventan. Femsa en
+  Genesis aún tiene .000 sin vínculo; queda visible como pendiente, no como cero.
+- Navegador integrado: Femsa revisada en claro/oscuro, tema claro restaurado.
+  Suite frontend 1,586 aprobadas; siete backend enfocados y build aprobados.
+  make gate/verify no iniciaron por falta de make. Detalle y archivos en
+  C:/Genesis/genesis/odd/tasks/dashboard-management.md. Sin commit ni push.
+
+### Portafolio de cuentas sustituido por Todas las cuentas — 23/12/2026
+
+- Pedido de Héctor, aplicado aquí y en Genesis: se borra Portafolio de cuentas con Estado de la
+  cuenta, Estado del proyecto, presupuesto/consumo, personal y Fuentes y pendientes.
+- Operativa enlaza a Todas las cuentas y regresa a Operativa. Las rutas operativa/cuentas/* y
+  rentabilidad/* redirigen a ejecutiva/cuentas/, que exige view_executive (antes view_costs).
+- Se quitan la API profitability/*, controls.py, project_catalog.py, prepare_profitability_control
+  y su paso nocturno. Se conservan tablas, importaciones de fuentes, Planilla, tarifas y
+  workforce_costs.py (sus pruebas cubren las tarifas compartidas). Sin migraciones, commit ni push.

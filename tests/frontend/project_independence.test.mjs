@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
 const base = "frontend/static/scripts/pages/project_detail";
@@ -13,7 +14,7 @@ function localGraph(file, visited = new Map()) {
     /(?:from\s+|import\s*)["'](\.[^"']+)["']/g,
   ))
     localGraph(
-      path.normalize(path.join(path.dirname(file), match[1])),
+      fileURLToPath(new URL(match[1], pathToFileURL(path.resolve(file)))),
       visited,
     );
   return visited;

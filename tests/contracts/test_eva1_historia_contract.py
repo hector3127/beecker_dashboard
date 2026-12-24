@@ -25,6 +25,7 @@ from tests.contracts.test_eva1_contract import (  # noqa: F401
     FUENTE,
     HOY,
     MOMENTO,
+    assert_eva_contract,
     escenario,
     guardar_o_leer,
     normalizar,
@@ -239,7 +240,9 @@ def test_eva1_con_historia_coincide_con_el_contrato(historia, nombre):
 
     actual = normalizar(plain(build_eva1_screen(corte, dm, servicio)))
 
-    assert actual == guardar_o_leer(CARPETA / f"{nombre}.json", actual)
+    assert_eva_contract(
+        actual, guardar_o_leer(CARPETA / f"{nombre}.json", actual)
+    )
 
 
 def test_la_historia_cambia_los_conteos_segun_el_dia(historia):

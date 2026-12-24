@@ -51,7 +51,7 @@ def test_hours_first_and_unclassified_excess_warning(
 
 
 @pytest.mark.parametrize("can_review", [True, False])
-def test_finance_review_form_and_direction_view(portal, can_review):
+def test_manual_finance_review_is_removed(portal, can_review):
     from apps.portal.api.serializers import margins_screen
     from apps.portal.services.opportunity_profitability import (
         build_opportunities,
@@ -73,37 +73,18 @@ def test_finance_review_form_and_direction_view(portal, can_review):
     portal.route(
         "**/screens/margenes/**", lambda route: route.fulfill(json=response)
     )
-    saved = []
-
-    def review(route):
-        if route.request.method == "POST":
-            saved.append(route.request.post_data_json)
-            route.fulfill(
-                status=201, json={"data": {"status": "validated"}, "meta": {}}
-            )
-        else:
-            route.fulfill(
-                json={"data": {"history": [], "current": None}, "meta": {}}
-            )
-
-    portal.route("**/finance/reviews/**", review)
+    requests = []
+    portal.on("request", lambda request: requests.append(request.url))
     portal.goto(portal.base + "/ejecutiva/oportunidades/?nombre=Acme")
     portal.get_by_role("button", name="Ver oportunidades", exact=True).click()
     portal.get_by_role("button", name="Ver IDs ligados (1)", exact=True).click()
-    control = portal.locator(".finance-review")
-    if not can_review:
-        expect(control).to_have_count(0)
-        return
-    control.locator("summary").first.click()
-    control.get_by_label("Estado de revisión").select_option("validated")
-    note = "<script>window.financeInjected=true</script>"
-    control.get_by_label("Nota de revisión").fill(note)
-    control.get_by_role("button", name="Guardar revisión").click()
-    expect(control.get_by_role("status")).to_contain_text(
-        "Validado por Finanzas"
+    expect(portal.locator(".opportunity-panel")).to_be_visible()
+    expect(portal.locator(".finance-review")).to_have_count(0)
+    expect(portal.get_by_role("button", name="Guardar revisión")).to_have_count(
+        0
     )
-    assert saved == [{"status": "validated", "note": note}]
-    assert portal.evaluate("window.financeInjected") is None
+    expect(portal.get_by_text("Estado / error", exact=True)).to_be_visible()
+    assert not any("/finance/reviews/" in url for url in requests)
 
 
 @pytest.mark.parametrize("width", [1450, 1000, 390])

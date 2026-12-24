@@ -44,7 +44,7 @@ function kpis(data) {
     info.addEventListener('pointerenter',show);
     info.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
     const card = el('article',{class:`eva4-kpi kpi-${name} ${tone}`},icon(name),
-      el('div',{},el('b',{text:n==null?'Pendiente':Number(n).toLocaleString('es-MX',{maximumFractionDigits:0})}),el('span',{text:` ${label}`}),el('small',{},note)),info,tip);
+      el('div',{},el('b',{text:n==null?'Pendiente':Number(n).toLocaleString('es-MX',{maximumFractionDigits:0})}),el('span',{text:` ${label}`})),info,tip);
     card.addEventListener('pointerleave',()=>{if(document.activeElement!==info)hide();});
     card.addEventListener('focusout',hide);
     return card;

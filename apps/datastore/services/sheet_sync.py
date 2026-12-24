@@ -30,7 +30,13 @@ logger = logging.getLogger(__name__)
 
 def default_sheet_names():
     """Retain existing historical personnel copies once HR is configured."""
-    names = (*STORED_SHEETS, *PROFITABILITY_SHEETS)
+    from core.sheets.project_classification_archive import retired_catalog
+
+    names = tuple(
+        n
+        for n in (*STORED_SHEETS, *PROFITABILITY_SHEETS)
+        if not retired_catalog(n)
+    )
     if not settings.PLANILLA_MASTER_SPREADSHEET_ID:
         return names
     from apps.datastore.models import SheetSnapshot
@@ -83,6 +89,16 @@ def sync_sheets(
     wanted = list(
         dict.fromkeys(default_sheet_names() if names is None else names)
     )
+    from core.sheets.project_classification_archive import (
+        ARCHIVE_NAME,
+        retired_catalog,
+    )
+
+    wanted = [
+        name
+        for name in wanted
+        if not retired_catalog(name) and name != ARCHIVE_NAME
+    ]
     owned = _profitability_sources(
         repository, [name for name in wanted if profitability_source(name)]
     )

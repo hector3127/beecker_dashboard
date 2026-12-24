@@ -15,10 +15,13 @@ PAGE = "/cuenta/clinica-sur/?nombre=Clinica+Sur"
 SUMMARY = "**/api/v1/screens/cuenta/?*"
 HOURS = "**/api/v1/screens/cuenta/consumos/**"
 FINANCE = "**/api/v1/screens/cuenta/finanzas/**"
+HISTORY = "**/api/v1/screens/cuenta/historia-financiera/**"
 
 
-def test_account_margin_can_compare_with_and_without_investment(portal, served):
-    """El control cambia solo la comparación, sin modificar el corte."""
+def test_account_margin_keeps_investments_in_the_same_scope_as_history(
+    portal, served
+):
+    """The account uses one period/cost scope instead of a card-only toggle."""
     portal.route(
         FINANCE,
         lambda route: reply(
@@ -39,14 +42,17 @@ def test_account_margin_can_compare_with_and_without_investment(portal, served):
             },
         ),
     )
+    portal.route(
+        HISTORY,
+        lambda route: reply(route, history_report(1000, 600, partial=False)),
+    )
     portal.goto(portal.base + PAGE)
-    control = portal.get_by_role("checkbox", name="Incluir inversión IDs .000")
+    control = portal.get_by_role(
+        "checkbox", name="Incluir inversión .000", exact=True
+    )
     expect(control).to_be_checked()
     expect(portal.locator("#account-finance-margin")).to_have_text("40%")
-    control.uncheck()
-    expect(portal.locator("#account-finance-margin")).to_have_text("50%")
-    control.check()
-    expect(portal.locator("#account-finance-margin")).to_have_text("40%")
+    expect(portal.locator("#account-finance-cost")).to_have_text("$600")
 
 
 def project(pid, name, **extra):
@@ -73,6 +79,34 @@ def reply(route, data, meta=None, status=200):
         content_type="application/json",
         body=json.dumps({"data": data, "meta": meta or {}}),
     )
+
+
+def history_report(revenue=1500000, cost=862500, *, partial=True):
+    """Monthly fixture for the account's authoritative financial endpoint."""
+    return {
+        "period": {"start": "2026-01-01", "end": "2026-12-31"},
+        "months": [
+            {
+                "month": f"2026-{month:02}",
+                "revenue": revenue if month == 1 or revenue is None else 0,
+                "cost": cost if month == 1 or cost is None else 0,
+                "margin": (
+                    (revenue - cost) / revenue * 100
+                    if revenue and cost is not None
+                    else None
+                )
+                if month == 1
+                else None,
+                "partial": partial if month == 1 else False,
+                "pending": [],
+            }
+            for month in range(1, 13)
+        ],
+        "projects": [],
+        "pending": [],
+        "sources": ["DataRevenue", "Clockify"],
+        "cutoff": "2026-12-21",
+    }
 
 
 def summary(projects, **extra):
@@ -125,6 +159,7 @@ def served(portal, datos):
     portal.route(
         SUMMARY, lambda r: reply(r, summary(projects), {"cutoff": "2026-10-20"})
     )
+    portal.route(HISTORY, lambda route: reply(route, history_report()))
     portal.route(
         FINANCE,
         lambda r: reply(
@@ -163,7 +198,7 @@ def test_summary_kpis_charts_and_table(portal, served):
     expect(portal.locator(".model-row")).to_have_count(2)
     expect(portal.locator(".state-chart p")).to_have_count(3)
     expect(portal.locator(".account-alert")).to_have_count(2)
-    expect(portal.locator("#account-finance-revenue")).to_have_text("$1,500 k")
+    expect(portal.locator("#account-finance-revenue")).to_have_text("$1,500 k*")
     expect(portal.locator("#account-finance-margin")).to_have_text("43%*")
     expect(portal.locator("#account-finance-collections")).to_have_text("80%")
     assert portal.locator("#account-detail-modal").count() == 1
@@ -234,6 +269,9 @@ def test_hours_arrive_in_batches_and_update_the_page(portal, datos):
         SUMMARY, lambda r: reply(r, summary(projects, consumption_pending=2))
     )
     portal.route(FINANCE, lambda r: reply(r, {"account": None}))
+    portal.route(
+        HISTORY, lambda route: reply(route, history_report(None, None))
+    )
     calls = []
 
     def batch(route):
@@ -274,7 +312,7 @@ def test_hours_arrive_in_batches_and_update_the_page(portal, datos):
         1
     )  # P2 excede su presupuesto
     assert len(calls) == 2 and all("pending_id=P1" in c for c in calls)
-    expect(portal.locator("#account-finance-revenue")).to_have_text("Sin datos")
+    expect(portal.locator("#account-finance-revenue")).to_have_text("Pendiente")
 
 
 def test_a_failed_hour_batch_keeps_the_cut(portal, datos):

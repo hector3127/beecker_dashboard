@@ -67,9 +67,6 @@ export function renderProcesses(container, data, toolbar) {
       'section',
       { class: 'eva4-card', 'aria-labelledby': 'eva4-processes-title' },
       el('h2', { id: 'eva4-processes-title', text: 'Procesos y consumo por servicio' }),
-      note(
-        'Consumo mensual de Clockify. Se excluyen los procesos AER. Hours Balance = Average Limit − Invested Hours; los excesos se muestran en negativo. Average Limit por servicio: ROC 30, RaaS 40, SaaS 80, T&M 160.',
-      ),
       notes.missing_columns.length ? note(`Columnas pendientes de fuente: ${notes.missing_columns.join(', ')}.`) : '',
       notes.unmatched_tasks
         ? note(`${notes.unmatched_tasks} procesos no tienen coincidencia exacta de tarea en la base. Su consumo se muestra como «Sin dato» para evitar asignar horas de otro proceso.`)
@@ -92,8 +89,7 @@ export function renderProcesses(container, data, toolbar) {
     el('div', { class: 'eva4-process-search-controls' }, input,
       el('button', { type: 'button', text: 'Limpiar búsqueda', onclick: () => {
         input.value = ''; controller.filter(''); input.focus();
-      } })),
-    el('span', { class: 'eva4-note', text: 'Busca palabras en todas las columnas, sin distinguir mayúsculas ni acentos.' }));
+      } })));
   table.closest('.eva4-scroll').before(search);
   return controller;
 }

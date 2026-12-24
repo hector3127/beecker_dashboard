@@ -85,16 +85,15 @@ def test_default_keeps_initial_history_import_and_explicit_sync_compatible(
             2025,
             {
                 "Bandas/rol",
-                "CatalagoProyectos",
                 "GSE_Base_Control",
                 "08.Base Clockify 2025",
             },
         ),
         (
             2026,
-            {"CatalagoProyectos", "GSE_Base_Control", "08.Base Clockify 2026"},
+            {"GSE_Base_Control", "08.Base Clockify 2026"},
         ),
-        (2027, {"CatalagoProyectos"}),
+        (2027, set()),
     ],
 )
 def test_gse_refresh_uses_only_dependencies_of_requested_year(

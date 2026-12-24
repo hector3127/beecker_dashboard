@@ -13,7 +13,6 @@ export function renderMonthlySummary(data, st, paint) {
   const head = labels=>el('thead',{},el('tr',{},...labels.map(text=>el('th',{scope:'col',text}))));
   const hours = value=>el('td',{text:fmt(value)+' h'});
   const section = el('section',{class:'ci-month-summary'},
-    el('p',{class:'ci-muted',text:'Selecciona un recurso para ver sus registros.'}),
     el('div',{class:'ci-matrix',role:'region',tabindex:'0','aria-label':'Resumen mensual por recurso'},
       el('table',{class:'ci-table ci-summary-table'},
         head(['Recurso','Rol · banda','Capacidad','Registradas','Facturables','No facturables','Saldo']),

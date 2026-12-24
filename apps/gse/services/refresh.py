@@ -8,12 +8,11 @@ from apps.gse.constants import CONTROL_SHEET, SHEET_ROSTER
 from apps.gse.services.base_store import base_sheet_title
 
 """BKD.100.016 - Lectura forzada de GSE
-Apoya al boton Actualizar sin cache: descarta las lecturas guardadas de
-el catálogo y, sólo para años con lectura histórica, control y base anual.
+Apoya al boton Actualizar sin cache para control y base anual históricos.
+La clasificación archivada nunca se vuelve a pedir a Google.
 La copia de Bandas/rol se conserva para los periodos migrados.
 """
 
-CATALOG_SHEET = "CatalagoProyectos"
 
 
 def refresh_sheet_reads(reader: Any, year: object) -> None:
@@ -24,7 +23,7 @@ def refresh_sheet_reads(reader: Any, year: object) -> None:
         reader: Repositorio de Sheets de la peticion.
         year: Ano de la base; si no es valido solo se renuevan las demas.
     """
-    wanted = {SHEET_ROSTER, CATALOG_SHEET, CONTROL_SHEET}
+    wanted = {SHEET_ROSTER, CONTROL_SHEET}
 
     from_month = getattr(settings, "PLANILLA_CAPACITY_FROM_MONTH", "2026-12")
     value = str(year).strip()

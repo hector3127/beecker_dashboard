@@ -9,8 +9,9 @@ from django.db import transaction
 from apps.datastore.models import SheetSnapshot
 from apps.datastore.services.evidence_store import canonical_bytes
 from apps.portal.models import RocClockifyImport, RocMonthlyHours
+from core.sheets.project_classification_archive import ARCHIVE_NAME
 
-DEPENDENCIES = ("Servicios", "CatalagoProyectos", "Bandas/rol")
+DEPENDENCIES = ("Servicios", ARCHIVE_NAME, "Bandas/rol")
 CALCULATION_VERSION = 1
 OBSERVATION_FIELDS = (
     "seconds",
@@ -34,6 +35,11 @@ def dependency_signature(month: date | None = None) -> str:
         SheetSnapshot.objects.filter(name__in=dependencies)
         .order_by("name")
         .values_list("name", "rows")
+    )
+    # Preserve signatures of already published observations byte-for-byte.
+    sources = sorted(
+        ("CatalagoProyectos" if name == ARCHIVE_NAME else name, rows)
+        for name, rows in sources
     )
     from django.conf import settings
 

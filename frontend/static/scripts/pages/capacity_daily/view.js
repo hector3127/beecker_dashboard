@@ -139,14 +139,14 @@ export function render(box, st, paint) {
   const ind = indicators(data, st.jornada);
   const detailData = scopedData(data, st);
   const stats = [
-    [data.ui?.peopleLabel || 'Personas vigentes', ind.people, `${ind.withHours} con horas registradas`],
-    [data.workforce?.partial ? 'Capacidad disponible (parcial)' : 'Capacidad base', fmt(ind.base) + ' h', data.ui?.baseNote || 'Suma de capacidad por persona'],
-    ['Horas registradas', fmt(ind.registered) + ' h', `${fmt(ind.billable)} h facturables`],
-    ['Saldo disponible', fmt(ind.balance) + ' h', ind.balance < 0 ? 'Se superó la capacidad' : 'Capacidad base − horas registradas'],
-    ['Utilización', ind.utilization == null ? '—' : fmt(ind.utilization) + '%', `${ind.over} persona(s) sobre jornada`],
+    [data.ui?.peopleLabel || 'Personas vigentes', ind.people],
+    [data.workforce?.partial ? 'Capacidad disponible (parcial)' : 'Capacidad base', fmt(ind.base) + ' h'],
+    ['Horas registradas', fmt(ind.registered) + ' h'],
+    ['Saldo disponible', fmt(ind.balance) + ' h'],
+    ['Utilización', ind.utilization == null ? '—' : fmt(ind.utilization) + '%'],
   ];
   box.replaceChildren(el('div', { class: 'ci-kpis' }, ...stats.map((s) => el('div', { class: 'ci-card ci-stat' },
-    el('span', { class: 'ci-icon' }, icon()), el('div', {}, el('small', { text: s[0] }), el('strong', { text: String(s[1]) }), el('small', { class: 'ci-muted', text: s[2] }))))));
+    el('span', { class: 'ci-icon' }, icon()), el('div', {}, el('small', { text: s[0] }), el('strong', { text: String(s[1]) }))))));
   box.append(el('div', { class: 'ci-card' },
     el('div', { class: 'ci-section-head' }, el('h3', { text: 'Horas del mes · ' + st.mes }),
       el('div', { class: 'ci-pills' }, ...[...(!data.roc ? [['summary','Resumen mensual']] : []), ['matrix', data.roc ? 'Matriz por proyecto' : 'Matriz diaria'], ['people', 'Capacidad por recurso']]
@@ -160,16 +160,5 @@ export function render(box, st, paint) {
       [...box.querySelectorAll('[data-resource-name]')].find((node) => node.getAttribute('data-resource-name') === name)?.focus();
     });
     box.lastElementChild?.replaceWith(section);
-  }
-  box.append(el('details', { class: 'ci-info' }, el('summary', { text: 'Fuentes y cálculo' }),
-    data.ui?.notes || data.workforce?.note || ' personas de Bandas/rol con rol Dev, QA, ROC, Arq, BA o SM y banda vigente en el mes (sin banda, Baja ni NA). Horas: todo Clockify de esas personas, facturable o no, de lunes a viernes sin festivos de México, excepto Comida. Capacidad base = suma de las horas disponibles por persona. Delivery Manager y nombre del proyecto salen del inventario Summary, con respaldo de MPB, Proyectos e Histórico.'));
-  if (data.workforce) {
-    const source = data.workforce;
-    box.append(el('details', { class: 'ci-info' },
-      el('summary', {text: `Planilla Máster · ${source.pending.length} pendientes de revisión`}),
-      el('p', {text: `Referencia al ${source.observed_on} · Revisión ${source.revision}`}),
-      ...(source.error ? [el('p', {text: 'Actualización pendiente: ' + source.error})] : []),
-      ...source.pending.map(item => el('p', {text: `${item.name}: ${item.reason}`})),
-      ...source.excluded.map(item => el('p', {text: `${item.name}: ${item.reason}${item.department ? ' · ' + item.department : ''}`}))));
   }
 }

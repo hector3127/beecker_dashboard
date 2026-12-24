@@ -11,7 +11,12 @@ from apps.portal.services import capture_storage as storage
 from apps.portal.services.capture_schema import COLLECTIONS
 from apps.portal.services.capture_values import native_value
 from core.exceptions import DashboardError
+from core.sheets.project_classification_archive import (
+    ARCHIVE_NAME,
+    retired_catalog,
+)
 from core.sheets.repository import build_row_object
+from core.sheets.store_read_cache import read_snapshot
 
 
 class CaptureRepository:
@@ -22,6 +27,7 @@ class CaptureRepository:
         self._external: Any = None
         with transaction.atomic():
             self.rows = storage.load_all()
+            self.classification = read_snapshot(ARCHIVE_NAME)
             self.versions = dict(
                 CaptureCollection.objects.values_list("name", "revision")
             )
@@ -43,6 +49,8 @@ class CaptureRepository:
 
     def sheet_exists(self, name: str) -> bool:
         """Migrated absence comes only from the collection metadata."""
+        if retired_catalog(name) or name == ARCHIVE_NAME:
+            return isinstance(self.classification, list)
         return (
             name in self.rows
             if name in COLLECTIONS
@@ -51,13 +59,19 @@ class CaptureRepository:
 
     def read_values(self, name: str) -> Any:
         """Return an independent view of records in their native order."""
+        if retired_catalog(name) or name == ARCHIVE_NAME:
+            return deepcopy(self.classification or [])
         if name in COLLECTIONS:
             return deepcopy(self.rows.get(name, []))
         return self.external().read_values(name)
 
     def read_as_objects(self, name: str) -> Any:
         """Retain the header mapping expected by existing builders."""
-        if name not in COLLECTIONS:
+        if (
+            name not in COLLECTIONS
+            and not retired_catalog(name)
+            and name != ARCHIVE_NAME
+        ):
             return self.external().read_as_objects(name)
         rows = self.read_values(name)
         return (
@@ -68,7 +82,13 @@ class CaptureRepository:
 
     def prefetch(self, names: Any) -> None:
         """Only external dependencies may reach the fallback reader."""
-        external = [name for name in names if name not in COLLECTIONS]
+        external = [
+            name
+            for name in names
+            if name not in COLLECTIONS
+            and not retired_catalog(name)
+            and name != ARCHIVE_NAME
+        ]
         if external:
             self.external().prefetch(external)
 
@@ -81,7 +101,19 @@ class CaptureRepository:
         )
         return list(
             dict.fromkeys(
-                [*(n for n in names if n not in COLLECTIONS), *self.rows]
+                [
+                    *(
+                        n
+                        for n in names
+                        if n not in COLLECTIONS and not retired_catalog(n)
+                    ),
+                    *self.rows,
+                    *(
+                        ["CatalogoProyectos"]
+                        if isinstance(self.classification, list)
+                        else []
+                    ),
+                ]
             )
         )
 
@@ -91,8 +123,17 @@ class CaptureRepository:
             self.external().sheet_ids() if self.fallback is not None else {}
         )
         return {
-            **{k: v for k, v in external.items() if k not in COLLECTIONS},
+            **{
+                k: v
+                for k, v in external.items()
+                if k not in COLLECTIONS and not retired_catalog(k)
+            },
             **dict.fromkeys(self.rows, "database"),
+            **(
+                {"CatalogoProyectos": -1}
+                if isinstance(self.classification, list)
+                else {}
+            ),
         }
 
     def read_previews(

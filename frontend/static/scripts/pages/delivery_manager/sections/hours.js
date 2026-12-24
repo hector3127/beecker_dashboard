@@ -141,7 +141,7 @@ export function renderHours(data, name) {
     el(
       'div',
       { class: 'hours-heading' },
-      el('div', {}, el('h2', { text: TITLE }), el('div', { class: 'hs', text: `Horas de los proyectos de ${name}. El mes actual está en curso.` })),
+      el('div', {}, el('h2', { text: TITLE })),
       ...(months.length ? [chartControls,el('button', { type: 'button', class: 'hours-action', id: 'hours-detail', text: 'Ver detalle de horas →', onclick: () => detail.open(months.length - 1) })] : []),
     ),
   );
@@ -162,7 +162,6 @@ export function renderHours(data, name) {
       el('div', {}, el('b', { text: 'Presupuestado' }), legend('#d8d0ff', 'Horas planeadas (prorrateadas)')),
       el('div', {}, el('b', {}, 'Consumido ', el('small', { text: '(desglose)' })), el('div', { class: 'consumed-legend' }, legend('#6347ed', 'Facturables'), legend('#18ad78', 'Inversión operativa'), legend('#f5b326', 'Inversión comercial'))),
     ),
-    el('p', { class: 'hs', text: 'Selecciona un mes para ver sus proyectos. Presupuesto distribuido por días de vigencia; mes actual hasta hoy. Incluye proyectos actuales y cerrados.' }),
     ...(data.has_data ? [] : [el('p', { class: 'hs', text: 'Sin horas registradas en estas categorías durante el período.' })]),
     detail.dialog,
   );

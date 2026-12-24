@@ -2,7 +2,7 @@
 {% if client %}<input type="hidden" name="nombre" value="{{ client }}">{% endif %}
 {% if request.GET.volver %}<input type="hidden" name="volver" value="{{ request.GET.volver }}">{% endif %}
 <input type="hidden" name="periodo" value="rango">
-<label>Desde <input type="date" name="desde" value="{{ financial_start|date:'Y-m-d' }}" required></label>
-<label>Hasta <input type="date" name="hasta" value="{{ financial_end|date:'Y-m-d' }}" required></label>
+<label>Desde <input type="date" name="desde" value="{{ financial_start|date:'Y-m-d' }}"{% if financial_min %} min="{{ financial_min }}"{% endif %} required></label>
+<label>Hasta <input type="date" name="hasta" value="{{ financial_end|date:'Y-m-d' }}"{% if financial_min %} min="{{ financial_min }}"{% endif %} required></label>
 <button type="submit">Aplicar periodo</button>
 </form>

@@ -53,10 +53,6 @@ export function renderClients(container, data) {
       'section',
       { class: 'eva4-card' },
       el('h2', { text: 'Servicios y estado por cliente' }),
-      el('p', {
-        class: 'eva4-note',
-        text: 'Procesos activos y suspendidos, contados como filas de ROC. Los servicios mantienen la clasificación del Sheet.',
-      }),
       el(
         'div',
         { class: 'eva4-scroll' },

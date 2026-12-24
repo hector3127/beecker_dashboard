@@ -475,7 +475,15 @@ def test_known_ids_keep_partial_margin_when_other_ids_are_missing_or_shared():
     cache.clear()
 
 
-def test_old_zero_and_future_links_do_not_block_current_opportunity_costs():
+def test_old_zero_and_future_links_do_not_block_current_opportunity_costs(
+    monkeypatch,
+):
+    from datetime import date
+
+    # December is future in this scenario, regardless of the runner's date.
+    monkeypatch.setattr(
+        "django.utils.timezone.localdate", lambda: date(2026, 10, 14)
+    )
     cache.clear()
     cache.set(
         key("AER.SBM.003"),

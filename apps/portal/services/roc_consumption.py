@@ -7,6 +7,7 @@ from django.db.models import Count, Sum
 
 from apps.datastore.models import SheetSnapshot
 from apps.portal.services.roc_clockify import classify, service_map
+from core.sheets.project_classification_archive import ARCHIVE_NAME
 from core.utils.text import normalize_name
 
 GROUPS = {
@@ -140,7 +141,7 @@ def project_key(value):
 
 def project_categories():
     """Lee actividades del catálogo, sin usar presupuestos ni fechas."""
-    sheet = SheetSnapshot.objects.filter(name="CatalagoProyectos").first()
+    sheet = SheetSnapshot.objects.filter(name=ARCHIVE_NAME).first()
     if not sheet or not isinstance(sheet.rows, list) or not sheet.rows:
         return {}
     columns = {normalized(c): i for i, c in enumerate(sheet.rows[0])}

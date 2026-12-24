@@ -65,7 +65,7 @@
 #account .account-unit { display:inline-flex; align-items:center; padding:4px 8px; border-radius:5px; background:var(--brand-soft); color:var(--brand); font-size:11px; font-weight:600; }
 #account .account-section-heading .financial-more { margin-left:auto; min-height:44px; display:inline-flex; align-items:center; font-size:12px; float:none; }
 #account .financial-preview { margin:0; }
-#account .financial-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+#account .financial-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 #account .account-finance-metric { position:relative; padding:18px; min-height:150px; overflow:visible; }
 #account .financial-icon { position:static; display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:10px; background:var(--brand-soft); color:var(--brand); }
 #account .financial-icon svg { width:20px; height:20px; }
@@ -319,3 +319,30 @@
 @media(max-width:1250px) and (min-width:1101px){#account .account-kpis .account-metric,#account .account-finance-metric {padding-left:75px;}#account .account-metric-icon,#account .financial-icon {left:15px;width:44px;height:48px;border-radius:12px;}#account .account-metric > strong,#account .account-finance-metric > strong {font-size:28px;}}
 @media(max-width:650px){#account .account-kpis .account-metric,#account .account-finance-metric {min-height:174px;padding:16px 13px;}#account .account-metric > header,#account .account-finance-metric > header {padding:0;min-height:50px;align-items:center;}#account .account-metric-icon,#account .financial-icon {left:13px;top:16px;width:38px;height:40px;border-radius:11px;}#account .account-metric-icon svg,#account .financial-icon svg {width:23px;height:23px;}#account .account-metric header > b,#account .account-finance-metric header > b {font-size:11px;padding-left:47px;padding-right:8px;flex-basis:100%;}#account .account-metric > strong,#account .account-finance-metric > strong {margin-top:12px;font-size:28px;}#account .account-metric header > .account-info,#account .account-finance-metric header > .account-info {top:1px;right:0;}#account .account-kpis .account-metric::after,#account .account-finance-metric::after {width:90px;height:28px;}}
 #account .account-kpis .account-metric:nth-child(3) {border-top-color:#e3d8f6;}
+#account .account-health .financial-cards { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#account .account-health .account-finance-metric { min-height:150px; }
+#account .account-health .account-finance-metric > strong { font-size:28px; }
+#account .account-finance-sold { margin-top:6px; color:var(--account-subtle); font-size:12px; }
+#account .account-health progress { width:100%; height:6px; margin-top:12px; }
+#account .account-attention[hidden] { display:none; }
+#account .account-analysis { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:18px; align-items:start; }
+#account .account-group { display:flex; flex-direction:column; gap:14px; min-width:0; }
+#account .account-group-title { margin:0; font-size:15px; font-weight:700; color:var(--ink); }
+#account .account-group-row { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:14px; }
+#account .account-group > .account-card,#account .account-group-row > .account-card { min-height:0; padding:18px; }
+#account .account-roc-count { display:flex; align-items:baseline; gap:8px; margin:18px 0 0; }
+#account .account-roc-count strong { font-size:34px; font-weight:700; color:var(--ink-strong); }
+#account .account-roc-count span { color:var(--account-subtle); font-size:13px; }
+@media(max-width:1280px) { #account .account-health .financial-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:1000px) { #account .account-analysis,#account .account-group-row { grid-template-columns:1fr; } }
+@media(max-width:650px) { #account .account-health .financial-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+#account .account-health .financial-cards { gap:12px; }
+#account .account-health .account-finance-metric { padding:16px; min-height:138px; }
+#account .account-health .account-finance-metric > header { gap:8px; }
+#account .account-health .account-finance-metric header > b { white-space:nowrap; font-size:13px; }
+#account .account-health .financial-icon { position:static; width:30px; height:30px; flex:none; margin-right:8px; border-radius:9px; }
+#account .account-health .financial-icon svg { width:17px; height:17px; }
+#account .account-health .account-finance-metric > strong { margin-top:14px; font-size:26px; white-space:nowrap; }
+#account .account-health .account-finance-metric[data-tone='unknown'] > strong { font-size:20px; color:var(--account-subtle); }
+#account .account-health .account-section-heading .account-history-toggle { margin-left:auto; }
+#account .account-health .account-section-heading .financial-more { margin-left:16px; }

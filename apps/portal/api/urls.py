@@ -7,6 +7,9 @@ from apps.portal.api.account import (
     AccountFinanceView,
     AccountScreenView,
 )
+from apps.portal.api.account_financial_history import (
+    AccountFinancialHistoryView,
+)
 from apps.portal.api.account_hours import AccountHoursView
 from apps.portal.api.account_logos import (
     AccountLogoImageView,
@@ -429,6 +432,11 @@ urlpatterns = [
     path("reference/glossary/", GlossaryView.as_view(), name="glossary"),
     path("ping/", PingView.as_view(), name="ping"),
     path("screens/cuenta/", AccountScreenView.as_view(), name="cuenta"),
+    path(
+        "screens/cuenta/historia-financiera/",
+        AccountFinancialHistoryView.as_view(),
+        name="cuenta_historia_financiera",
+    ),
     path(
         "screens/cuenta/consumos/",
         AccountConsumptionView.as_view(),

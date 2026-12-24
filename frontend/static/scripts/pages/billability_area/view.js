@@ -151,7 +151,7 @@ export function shell(state, actions) {
     el("div", { class: "gse-scroll", id: "gse-matrix" }),
     text(
       "div",
-      "Facturable se obtiene de la columna C (Tipo de Proyecto) de CatalagoProyectos. Solo Optimización, Agentes Autónomos, Continuos Improvement y Laboratorio usan la lista común de CatalagoProyectos, vinculada por ID_Proyecto. Primero busca el ID con el sufijo _S1, _S2 o _CR de Task. Si no existe, utiliza el ID puro. El catálogo no se filtra por mes; las horas de Clockify sí. Sin Asignación conserva la regla de Project/Task/Tags. Administrativas usa Administrative Activities. Administrativo Operaciones suma Inversión Operaciones e Inversión Comercial. Las categorías pueden solaparse. Recursos cuenta personas únicas con horas positivas en el mes. Capacidad mensual = horas diarias × personas × días laborables (lunes a viernes menos festivos). NA indica mes sin consultar o consulta fallida.",
+      "Facturable conserva la clasificación archivada del proyecto. Solo Optimización, Agentes Autónomos, Continuos Improvement y Laboratorio usan la referencia archivada, vinculada por ID_Proyecto. Primero busca el ID con el sufijo _S1, _S2 o _CR de Task. Si no existe, utiliza el ID puro. El catálogo no se filtra por mes; las horas de Clockify sí. Sin Asignación conserva la regla de Project/Task/Tags. Administrativas usa Administrative Activities. Administrativo Operaciones suma Inversión Operaciones e Inversión Comercial. Las categorías pueden solaparse. Recursos cuenta personas únicas con horas positivas en el mes. Capacidad mensual = horas diarias × personas × días laborables (lunes a viernes menos festivos). NA indica mes sin consultar o consulta fallida.",
       "gse-note",
     ),
     el("div", { id: "gse-section-content" }),

@@ -20,6 +20,7 @@ from apps.gse.constants import (
 from apps.gse.exceptions import GseError
 from apps.gse.services.cells import cell_at, norm, trimmed
 from core.exceptions import DashboardError, describe_error
+from core.sheets.project_classification_archive import ARCHIVE_NAME
 from core.sheets.protocols import SheetReader
 from core.time_entries.investment import investment_categories
 from core.utils.cell_types import CellValue
@@ -113,6 +114,8 @@ def read_catalog_entries(reader: SheetReader) -> dict[str, CatalogEntry]:
 
 def find_catalog_sheet(reader: SheetReader) -> str | None:
     """Nombre de la hoja del catalogo (con o sin la errata original)."""
+    if reader.sheet_exists(ARCHIVE_NAME):
+        return ARCHIVE_NAME
     for name in reader.list_sheet_names():
         if norm(name).replace(" ", "") in CATALOG_SHEET_KEYS:
             return name

@@ -7,6 +7,7 @@ from typing import Any
 from django.conf import settings
 
 from apps.datastore.models import ClockifyProjectRecord
+from core.exceptions import DashboardError
 from core.utils.text import normalize_name
 
 ZERO_ID = re.compile(
@@ -25,16 +26,33 @@ def investment_projects(
 ) -> dict[str, Any]:
     """Resolve zero IDs only for a unique account prefix."""
     owners: defaultdict[str, dict[str, str]] = defaultdict(dict)
+
+    def add_owner(pid: Any, owner: Any) -> None:
+        if not owner:
+            return
+        match = re.match(
+            r"^(?:(?:AER|TYM|ROC|RAAS)\.)?([A-Z0-9]+)\.", str(pid).strip(), re.I
+        )
+        if match:
+            owners[match[1].upper()][normalize_name(str(owner))] = str(
+                owner
+            ).strip()
+
     for row in reader.read_values("DataRevenue")[1:]:
         if len(row) < 5 or not row[1]:
             continue
-        match = re.match(
-            r"^(?:(?:AER|TYM|ROC)\.)?([A-Z0-9]+)\.", str(row[4]).strip(), re.I
-        )
-        if match:
-            owners[match[1].upper()][normalize_name(str(row[1]))] = str(
-                row[1]
-            ).strip()
+        add_owner(row[4], row[1])
+    try:
+        rows = reader.read_values("Proyectos")
+    except (DashboardError, KeyError):
+        rows = []
+    if rows:
+        headers = {normalize_name(str(v)): i for i, v in enumerate(rows[0])}
+        pid_col, owner_col = headers.get("id_proyecto"), headers.get("cliente")
+        if pid_col is not None and owner_col is not None:
+            for row in rows[1:]:
+                if len(row) > max(pid_col, owner_col):
+                    add_owner(row[pid_col], row[owner_col])
     result: dict[str, Any] = {}
     if not owners:
         return result

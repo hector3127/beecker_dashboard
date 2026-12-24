@@ -371,13 +371,63 @@ def guardar_o_leer(ruta: Path, actual: object) -> object:
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
+def assert_eva_contract(actual, expected):
+    """Keep frozen values exact and check additive insights separately."""
+    insights = actual.pop("eva_insights")
+    assert actual == expected
+    projects = expected["eva"]["projects"]
+    delays = [
+        {
+            "id": p["project_id"],
+            "service": p["service"],
+            "days": p["deviation_days"],
+        }
+        for p in projects
+        if p["deviation_days"] is not None
+    ]
+    quality = [
+        {
+            "id": p["project_id"],
+            "service": p["service"],
+            "open_items": sum(s["pending"] for s in p["stages"] if s["alert"]),
+        }
+        for p in projects
+        if not p["azure_pending"]
+        and any(s["alert"] and s["pending"] for s in p["stages"])
+    ]
+    partial = any(p["azure_pending"] for p in projects)
+    assert insights == {
+        "delay_projects": delays,
+        "delay_services": [
+            {
+                "service": service,
+                "days": round(
+                    sum(r["days"] for r in delays if r["service"] == service)
+                    / sum(r["service"] == service for r in delays),
+                    1,
+                ),
+            }
+            for service in sorted({r["service"] for r in delays})
+        ],
+        "quality_projects": quality,
+        "quality_partial": partial,
+        "open_items": (
+            None
+            if not quality and partial
+            else sum(r["open_items"] for r in quality)
+        ),
+    }
+
+
 @pytest.mark.parametrize("nombre", list(CASOS))
 def test_eva1_leido_de_las_tablas_coincide_con_el_contrato(escenario, nombre):
     corte, dm, servicio = CASOS[nombre]
 
     actual = normalizar(plain(build_eva1_screen(corte, dm, servicio)))
 
-    assert actual == guardar_o_leer(CARPETA / f"{nombre}.json", actual)
+    assert_eva_contract(
+        actual, guardar_o_leer(CARPETA / f"{nombre}.json", actual)
+    )
 
 
 def test_el_corte_por_omision_cuenta_solo_los_proyectos_abiertos(escenario):

@@ -22,6 +22,16 @@ class LocalSheets:
 
     def __init__(self) -> None:
         self.rows = dict(SheetSnapshot.objects.values_list("name", "rows"))
+        from core.sheets.project_classification_archive import (
+            ARCHIVE_NAME,
+            RETIRED_NAMES,
+        )
+
+        archive = self.rows.get(ARCHIVE_NAME)
+        for retired in RETIRED_NAMES:
+            self.rows.pop(retired, None)
+        if isinstance(archive, list):
+            self.rows["CatalogoProyectos"] = archive
         from apps.datastore.models import ClientAlias
         from core.utils.text import normalize_name
 

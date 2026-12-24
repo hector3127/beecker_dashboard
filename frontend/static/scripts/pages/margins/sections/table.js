@@ -4,7 +4,6 @@ import { el } from '#app/lib/dom.js';
 import { formatMoney, plain } from '#app/lib/format.js';
 import { marginIcon } from './summary.js';
 import {columnPicker} from './columns.js';
-import {reviewControl} from './reviews.js';
 
 const PENDING = 'Pendiente';
 /** @param {number | null | undefined} value @param {string} [unit] */
@@ -40,7 +39,7 @@ function linkedProject(p, account, opportunity, canReview) {
       el('td', { text: formatMoney(p.period_revenue) }),
       el('td', { class: tone(p.gross_profit),
         text: `${margin}${p.partial && p.gross_profit !== null ? '*' : ''}` }),
-      el('td', {}, ...issues, ...(canReview ? [reviewControl(account,opportunity,p.id)] : [])),
+      el('td', {}, ...issues),
     ),
     el(
       'tr',

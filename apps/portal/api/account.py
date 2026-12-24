@@ -16,7 +16,8 @@ from apps.portal.api.serializers import (
     account_screen,
 )
 from apps.portal.services import account_screen as account_data
-from apps.portal.services.executive_period import applied, parse
+from apps.portal.services.account_financial_period import account_period
+from apps.portal.services.executive_period import applied
 
 """BKD.120.023 - API de la cuenta
 Leer una cuenta pide view_operations o view_agreements; sus finanzas piden
@@ -84,7 +85,7 @@ class AccountFinanceView(APIView):
         client = _client(request)
         query = request.query_params
         try:
-            period = parse(query) if "periodo" in query else None
+            period = account_period(query)
         except (ValueError, TypeError, OverflowError) as error:
             raise ParseError(str(error)) from error
         with applied(period):

@@ -35,8 +35,9 @@ test("EVA1 filters and CSV match the captured previous inline script", async () 
     assert.equal(date(value), expected);
 });
 
-test("EVA3 average keeps pending rows and zero budgets out like the previous screen", () => {
+test("EVA3 keeps pending rows and zero budgets out and displays whole percentages", () => {
   assert.equal(reference.costs.length, 3);
   for (const { rows, expected } of reference.costs)
-    assert.equal(averageCost(rows), expected);
+    assert.equal(averageCost(rows), expected === "—" ? expected :
+      Math.round(Number(expected.replace("%", ""))) + "%");
 });

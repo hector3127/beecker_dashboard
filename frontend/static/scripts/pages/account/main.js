@@ -8,8 +8,9 @@ import { clearState, showError, showLoading } from '#app/ui/states.js';
 import { openBudget } from './sections/budget.js';
 import { renderGrid, renderAlerts, updateAlerts } from './sections/charts.js';
 import { openBacklog, openNps, openRoc, renderOpportunities } from './sections/details.js';
-import { loadFinance, renderFinance } from './sections/finance.js';
-import { renderKpis, updateConsumption } from './sections/kpis.js';
+import { loadFinance, renderFinance, applyHistoryFinance, unavailableHistoryFinance } from './sections/finance.js';
+import { renderFinancialHistory } from './sections/history.js';
+import { updateConsumption } from './sections/kpis.js';
 import { createModal } from './sections/modal.js';
 import { renderProjects } from './sections/projects.js';
 
@@ -68,23 +69,24 @@ async function loadHours(projects, table) {
 
 /** @param {any} data */
 function render(data) {
+  const params=period();
   const projects = data.projects;
   const detail = createModal();
   const table = renderProjects(projects, projectUrl);
   const opportunities = renderOpportunities(data.opportunities, () => openBacklog(detail, data.opportunities));
-  const summary = { total: projects.length };
+  const financialHistory=renderFinancialHistory(client,{params,onLoad:applyHistoryFinance,onError:unavailableHistoryFinance});
   clearState(content);
   content.append(
-    renderKpis(data, summary, projects, { roc: () => openRoc(detail, data.roc) }),
+    renderFinance(costsUrl, data, checked => financialHistory.dispatchEvent(new CustomEvent('investment-scope', { detail: checked }))),
     renderAlerts(),
-    renderFinance(costsUrl),
-    renderGrid(projects, { budget: () => openBudget(detail, projects), nps: () => openNps(detail, projects) }, opportunities),
+    financialHistory,
+    renderGrid(projects, { budget: () => openBudget(detail, projects), nps: () => openNps(detail, projects), roc: () => openRoc(detail, data.roc) }, opportunities, data.roc_active),
     table.section,
     detail.modal,
   );
   updateConsumption(projects);
   updateAlerts(projects);
-  loadFinance(period());
+  loadFinance(params,{history:true});
   if (data.consumption_pending) loadHours(projects, table);
 }
 

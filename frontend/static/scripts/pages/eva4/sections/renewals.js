@@ -29,10 +29,6 @@ export function renderRenewals(container, data) {
       'section',
       { class: 'eva4-card' },
       el('h2', { text: 'Por renovar' }),
-      el('p', {
-        class: 'eva4-note',
-        text: 'Vencidos y contratos que terminan en los próximos 90 días. Cada combinación de contrato, país, responsables y fecha aparece una sola vez.',
-      }),
       el(
         'div',
         { class: 'eva4-scroll' },

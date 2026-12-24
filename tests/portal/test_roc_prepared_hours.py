@@ -145,7 +145,9 @@ def test_failed_sync_preparation_keeps_the_previous_published_cut(monkeypatch):
     assert RocMonthlyHours.objects.get().import_run_id == run.pk
 
 
-@pytest.mark.parametrize("name", ["Bandas/rol", "CatalagoProyectos"])
+@pytest.mark.parametrize(
+    "name", ["Bandas/rol", "__project_classification_archive__"]
+)
 def test_other_classification_dependencies_invalidate(monkeypatch, name):
     run, _ = load(monkeypatch)
     from django.utils import timezone

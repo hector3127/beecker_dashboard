@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET
 
 from apps.access.checks import require_capability, scope_for
 from apps.portal import views
+from apps.portal.services.account_financial_period import account_period_view
 from apps.portal.services.eva4 import month_picker
 from apps.portal.services.executive_period import (
     period_view,
@@ -228,7 +229,7 @@ def delivery_manager(request: HttpRequest, slug: str) -> HttpResponse:
 
 @require_GET
 @ensure_csrf_cookie  # el JS firma los cambios de acuerdos
-@period_view
+@account_period_view
 def account(request: HttpRequest, slug: str) -> HttpResponse:
     """Cuenta: el JS pide el resumen, las horas y las finanzas a la API."""
     from django.urls import reverse

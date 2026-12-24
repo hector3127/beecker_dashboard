@@ -5,7 +5,9 @@ export function info(title, text) {
   const id=`account-info-${++sequence}`;
   const trigger=el('summary',{'aria-label':`Información de ${title}`,'aria-describedby':id},'i');
   const detail=el('details',{class:'account-info'},trigger,
-    el('div',{class:'account-info-tip',id,role:'tooltip'},el('b',{},title),el('p',{},text)));
+    el('div',{class:'account-info-tip',id,role:'tooltip'},el('b',{},title),Array.isArray(text)
+      ?el('dl',{class:'account-info-list'},...text.flatMap(([term,definition])=>[el('dt',{},term),el('dd',{},definition)]))
+      :el('p',{},text)));
   detail.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')detail.open=true;});
   detail.addEventListener('pointerleave',()=>{if(!detail.contains(document.activeElement))detail.open=false;});
   trigger.addEventListener('focus',()=>{if(trigger.matches(':focus-visible'))detail.open=true;});

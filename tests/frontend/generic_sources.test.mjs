@@ -15,13 +15,13 @@ const frozen = JSON.parse(
     "utf8",
   ),
 );
-test("task hours preserve original rounding, locale and missing values", () => {
+test("task hours use whole numbers and preserve locale and missing values", () => {
   assert.equal(frozen.hours.length, 9);
-  for (const { input, expected } of frozen.hours)
-    assert.equal(
-      hoursText(input.kind === "undefined" ? undefined : input.value),
-      expected,
-    );
+  const displayed = ["0 h", "0 h", "0 h", "0 h", "-2 h", "1 h", "123,457 h", "2 h", "NaN h"];
+  frozen.hours.forEach(({ input }, index) => assert.equal(
+    hoursText(input.kind === "undefined" ? undefined : input.value),
+    displayed[index],
+  ));
 });
 
 test("risk badges preserve original mappings without normalization or deduplication", () => {
@@ -78,7 +78,7 @@ test("task presentation keeps order, negative/zero disclosure and range truncati
     model = tasksModel(input);
   assert.deepEqual(model.withHours, [
     { name: "B", hours: "2 h" },
-    { name: "Sin task", hours: "1.23 h" },
+    { name: "Sin task", hours: "1 h" },
   ]);
   assert.deepEqual(model.withoutHours, ["Negative", "Missing"]);
   assert.equal(model.total, "100 h"); // Preserve server total; never sum rows.

@@ -529,10 +529,124 @@ def guardar_o_leer(ruta: Path, actual: object) -> object:
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
-def test_costos_leidos_de_las_tablas_coinciden_con_el_contrato(escenario):
-    actual = normalizar(cuerpo())
+def test_costos_con_banda_del_mes_y_revenue_confirmado(escenario):
+    """Current rules; the old export stays intact as migration evidence.
 
-    assert actual == guardar_o_leer(CARPETA / "costos.json", actual)
+    The frozen v1 body used October bands for the entire year and excluded
+    Confirmed revenue. Both rules changed with the documented November 26 /
+    December 1 decisions. Do not regenerate that historical JSON or restore
+    those rules in production just to match it.
+    """
+    actual = normalizar(cuerpo())
+    legacy = guardar_o_leer(CARPETA / "costos.json", actual)
+    for key in ("ids", "ids_de_acme", "bandas", "tarifas", "futuro"):
+        assert actual[key] == legacy[key]
+
+    # Only Ana's 1.5 October hours have a valid band at the date worked.
+    # September/October bands cannot price February-August hours.
+    cost = 1.5 * 20.5
+    project_hours = {
+        "AER.ACM.001": (8.5, 7),
+        "AER.ACM.001_S1": (5.5, 5.5),
+        "AER.ACM.002": (5, 5),
+        "AER.ACM.002.03": (8, 8),
+        "IXB.FOX.001": (5.5, 5.5),
+        "TYM.BET.001": (11, 11),
+    }
+    for pid, (hours, missing) in project_hours.items():
+        project = actual["proyectos"][pid]
+        assert project["hours"] == hours
+        assert project["missing_hours"] == missing
+        assert project["cost"] == (cost if pid == "AER.ACM.001" else 0)
+        assert project["complete"] is False
+        assert sum(p["hours"] for p in project["people"]) == hours
+        assert sum(p["cost"] for p in project["people"]) == project["cost"]
+        assert sum(p["hours"] for p in project["sprints"]) == hours
+        assert sum(p["cost"] for p in project["sprints"]) == project["cost"]
+    assert "error" in actual["proyectos"]["AER.BET.003.12"]
+    summary = dict(actual["resumen"])
+    rows = summary.pop("projects")
+    assert summary == {
+        "band_month": "2026-10",
+        "complete": False,
+        "consulted": 6,
+        "cost": cost,
+        "deduplicated_entries": 1,
+        "future": 1,
+        "pending": 0,
+    }
+    assert {p["id"] for p in rows} == set(actual["proyectos"])
+    for row in rows:
+        source = actual["proyectos"][row["id"]]
+        if "error" not in source:
+            for key in ("cost", "hours", "missing_hours", "complete"):
+                assert row[key] == source[key]
+    screen = actual["pantalla"]["todas"]
+    assert {k: v for k, v in screen.items() if k != "projects"} == summary
+    for row, expected in zip(screen["projects"], rows, strict=True):
+        assert {k: row[k] for k in expected} == expected
+    assert actual["pantalla"]["acme"]["cost"] == cost
+    for pid, detail in actual["pantalla"]["detalle"].items():
+        assert detail["cost"] == actual["proyectos"][pid]["cost"]
+
+    # Confirmed + Invoiced + Collected, with factoring once (not cash twice).
+    revenue = actual["financiera"]["revenue"]
+    assert (
+        float(revenue["revenue"])
+        == 5000 + 1250.5 + 800 + 200 + 300 + 900 + 700 + 100
+    )
+    assert float(revenue["invoiced"]) == 1250.5 + 800 + 200
+    assert float(revenue["collected"]) == 800
+    monthly = actual["financiera"]["profitability"]["months"]
+    assert [m["revenue"] for m in monthly] == [
+        0,
+        5800,
+        1450.5,
+        300,
+        0,
+        100,
+        0,
+        0,
+        700,
+        0,
+        None,
+        900,
+    ]
+    assert [m["cost"] for m in monthly] == [None] * 9 + [cost, None, None]
+    assert monthly[9]["gross_profit"] == -cost
+    assert all(m["margin"] is None for m in monthly)
+    expected_accounts = {
+        "Acme": (7250.5, cost),
+        "Beta": (1200, 0),
+        "Fox": (700, 0),
+    }
+    accounts = actual["financiera"]["accounts"]["accounts"]
+    assert {a["name"] for a in accounts} == set(expected_accounts)
+    for account in accounts:
+        income, expense = expected_accounts[account["name"]]
+        assert account["revenue"] == income
+        assert account["cost"] == expense
+        assert account["gross_profit"] == income - expense
+        assert account["partial"] is True
+    assert actual["ejecutiva"]["finance"]["revenue"] == revenue
+    assert actual["ejecutiva"]["finance"]["costs"] == actual["resumen"]
+    assert (
+        actual["ejecutiva"]["commercial"] == legacy["ejecutiva"]["commercial"]
+    )
+
+    for group in actual["margenes"].values():
+        for opportunity in group["opportunities"]:
+            priced = opportunity["name"] == "Portal"
+            assert opportunity["cost"] == (cost if priced else None)
+            assert opportunity["actual_margin"] == (
+                round((6250.5 - cost) / 6250.5 * 100, 2) if priced else None
+            )
+            assert opportunity["partial"] is True
+        for account in group["accounts"]:
+            income, expense = expected_accounts[account["account"]]
+            assert account["period_revenue"] == income
+            assert account["cost"] == (expense if expense else None)
+            assert account["cost_partial"] is True
 
 
 def test_el_escenario_cubre_las_ramas_del_motor(escenario):

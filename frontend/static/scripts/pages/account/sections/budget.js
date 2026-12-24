@@ -91,7 +91,7 @@ function drawCharts(selected, grouping, output, totals) {
     offset += percent;
     element('p', `${name}: ${hours(g.burn)} · ${Math.round(percent)}%`, distribution);
   });
-  const centre = burn >= 1000 ? `${(burn / 1000).toLocaleString('es-MX', { maximumFractionDigits: 1 })} mil` : Number(burn).toLocaleString('es-MX');
+  const centre = burn >= 1000 ? `${(burn / 1000).toLocaleString('es-MX', { maximumFractionDigits: 0 })} mil` : Number(burn).toLocaleString('es-MX');
   shape(svg, 'text', { x: 60, y: 60, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#211447' }, centre);
   shape(svg, 'text', { x: 60, y: 76, 'text-anchor': 'middle', 'font-size': 8, fill: '#9384ab' }, 'horas');
   const left = element('div', null, null, 'distribution-left');

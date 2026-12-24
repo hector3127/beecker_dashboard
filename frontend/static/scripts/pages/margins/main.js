@@ -5,8 +5,7 @@ import { readParams } from '#app/data/url-state.js';
 import { clearState, showError, showLoading } from '#app/ui/states.js';
 import { bindPeople } from './sections/people.js?v=20261103-exclusive';
 import { renderSummary } from './sections/summary.js?v=20261127-finance-source';
-import { renderResults } from './sections/table.js?v=20261127-revenue-review';
-import {bindReviews} from './sections/reviews.js';
+import { renderResults } from './sections/table.js?v=20261217-remove-review';
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -71,7 +70,6 @@ function render(body) {
   const results = renderResults(data.opportunities, data.accounts || [],meta.can_review!==false);
   content.append(results);
   bindPeople(results, filters);
-  if(meta.can_review!==false) bindReviews(results,filters);
   if (meta.preparing) {
     status.textContent = 'Preparando costos del periodo… Se conserva el corte disponible.';
     watch();

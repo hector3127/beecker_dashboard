@@ -49,7 +49,6 @@ CLIENT_COLUMNS: tuple[tuple[str, int, str], ...] = (
     ("ROC", 0, "Client"),
     ("DataRevenue", 1, "Cliente"),
     ("Backlog_Proyectos", 0, "Account Name"),
-    ("CatalagoProyectos", 7, "Cliente"),
 )
 PERSON_COLUMNS: tuple[tuple[str, int, str, str], ...] = (
     ("Proyectos", 4, "Scrum_Master", "scrum_master"),
@@ -129,12 +128,6 @@ PROJECT_COLUMNS: tuple[ProjectColumns, ...] = (
         (4, "Project ID"),
         service=(3, "Service Type"),
         client=(1, "Cliente"),
-    ),
-    ProjectColumns(
-        "CatalagoProyectos",
-        (3, "ID_Proyecto"),
-        service=(8, "Sevicio"),
-        client=(7, "Cliente"),
     ),
 )
 PROJECT_FIELDS: tuple[str, ...] = ("name", "service", "client", "manager")
@@ -478,6 +471,22 @@ def build_projects(
                 if value and not entry[field_name]:
                     entry[field_name] = value
     result.skipped_ids = len(skipped)
+    from apps.portal.services.investment_accounts import investment_projects
+
+    class SheetInputs:
+        def read_values(self, name):
+            return sheets.get(name, [])
+
+    for item in investment_projects(SheetInputs()).values():
+        found.setdefault(
+            item["id"],
+            {
+                "sources": {"Clockify", "Proyectos", "DataRevenue"},
+                "spellings": {item["id"]},
+                **dict.fromkeys(PROJECT_FIELDS, ""),
+                "client": next(iter(item["accounts"])),
+            },
+        )
     for internal_id, entry in found.items():
         Project.objects.update_or_create(
             internal_id=internal_id,
@@ -491,7 +500,10 @@ def build_projects(
                 "spellings": sorted(entry["spellings"]),
             },
         )
-    Project.objects.exclude(internal_id__in=found).delete()
+    # Retired-only rows remain as historical evidence, never as a live source.
+    Project.objects.exclude(internal_id__in=found).exclude(
+        sources__in=[["CatalagoProyectos"], ["CatalogoProyectos"]]
+    ).delete()
     return len(found)
 
 

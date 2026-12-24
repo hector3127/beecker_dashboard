@@ -42,12 +42,24 @@ function atFixedDate(callback) {
   }
 }
 
-test("IXS executive preserves original thresholds, missing sources and presentation values", () => {
+test("IXS executive preserves original calculations and thresholds with whole percentages", () => {
   atFixedDate((group) => {
     assert.equal(group.executive.length, 32);
     for (const { data, expected } of group.executive) {
       const before = plain(data);
-      assert.deepEqual(plain(executiveModel(data)), expected);
+      // Only the displayed percentages changed; frozen calculation values stay exact.
+      const presentation = plain(expected);
+      const wholePercentages = (text) => text.replace(
+        /(-?\d+(?:\.\d+)?)%/g,
+        (_, number) => Number(number).toLocaleString("es-MX", {
+          maximumFractionDigits: 0,
+        }) + "%",
+      );
+      presentation.summaries = presentation.summaries.map(([tone, text]) =>
+        [tone, wholePercentages(text)]);
+      presentation.attention = presentation.attention.map((item) =>
+        ({ ...item, desc: wholePercentages(item.desc) }));
+      assert.deepEqual(plain(executiveModel(data)), presentation);
       assert.deepEqual(data, before);
     }
   });
@@ -75,7 +87,7 @@ test("Executive hours budget uses Azure hours and Clockify without estimated mon
  const before=plain(data);
  const model=executiveModel(data,{hoursBudget:true});
  assert.equal(Number(model.financial.toFixed(1)),52.7);
- assert.ok(model.summaries[0][1].includes("52.7%"));
+ assert.ok(model.summaries[0][1].includes("53%"));
  assert.deepEqual(data,before);
  data.presupuesto.burn=0;
  assert.equal(executiveModel(data,{hoursBudget:true}).financial,0);

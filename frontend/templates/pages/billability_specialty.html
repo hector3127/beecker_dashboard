@@ -11,22 +11,22 @@
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span>{% if error %}Fuente no disponible{% elif loaded_at %}Datos al {{ loaded_at|date:"d/m/Y, H:i" }}{% else %}Sin fecha de actualización{% endif %}</span>{% endblock %}
 {% block content %}
 {% if error %}<div class="err">No se pudo leer todo: {{ error }}</div>{% endif %}
-<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a><span class="portal-page-context">Operations</span></div>
-{% include 'partials/hero.html' with title="Facturabilidad por área" tone="operations" icon="chart" eyebrow="Operations" %}
+<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a></div>
+{% include 'partials/hero.html' with title="Facturabilidad por área" tone="operations" icon="chart" eyebrow="" %}
 
 <div class="tabs"><a href="{% url 'portal:facturabilidad' %}{{ picker.query }}">Facturabilidad</a><a class="on" href="{% url 'portal:facturabilidad_especialidad' %}{{ picker.query }}">Facturabilidad por área</a><a href="{% url 'portal:facturabilidad_recurso' %}{{ picker.query }}">Facturabilidad por recurso</a></div>
 
-<form method="get" class="mf bii-e3dd54 billability-filterbar">{% include 'partials/period_picker.html' with show_month_range=True %}<span class="bii-d77876">Cierres mensuales publicados de GSE y Clockify.</span>{% include 'partials/billability_role_picker.html' with role_submit_flag=True %}</form>
+<form method="get" class="mf bii-e3dd54 billability-filterbar">{% include 'partials/period_picker.html' with show_month_range=True %}{% include 'partials/billability_role_picker.html' with role_submit_flag=True %}</form>
 {% if comparison_invalid %}<p class="err" role="alert">Selecciona un rango válido. Desde debe ser anterior o igual a Hasta.</p>{% endif %}
 <section class="kp">
-<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="team" %}<div class="specialty-kpi-copy"><div class="kl">HC total</div><div class="kv">{{ headcount|floatformat:"0" }}</div><div class="ke">Plantilla del periodo</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="team" %}</span></div>
-<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="bars" %}<div class="specialty-kpi-copy"><div class="kl">HC variable</div><div class="kv">{{ selected.variable_hc|floatformat:"0" }}</div><div class="ke">Personas equivalentes en TYM, IXB, SaaS y RaaS</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="bars" %}</span></div>
-<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="person" %}<div class="specialty-kpi-copy"><div class="kl">Libre total</div><div class="kv{% if selected.free_fte < 0 %} neg{% endif %}">{{ selected.free_fte|floatformat:"0" }}</div><div class="ke">{% if selected.free_fte < 0 %}Déficit de personas{% else %}Personas equivalentes libres{% endif %}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="team" %}</span></div>
-<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="laptop" %}<div class="specialty-kpi-copy"><div class="kl">Libre en Dev</div><div class="kv{% if dev_free is not None and dev_free < 0 %} neg{% endif %}">{% if dev_free is not None %}{{ dev_free|floatformat:"0" }}{% else %}—{% endif %}</div><div class="ke">{% if dev_free is not None and dev_free < 0 %}Déficit en Desarrollo{% else %}Personas equivalentes libres{% endif %}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="laptop" %}</span></div>
+<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="team" %}<div class="specialty-kpi-copy"><div class="kl">HC total</div><div class="kv">{{ headcount|floatformat:"0" }}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="team" %}</span></div>
+<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="bars" %}<div class="specialty-kpi-copy"><div class="kl">HC variable</div><div class="kv">{{ selected.variable_hc|floatformat:"0" }}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="bars" %}</span></div>
+<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="person" %}<div class="specialty-kpi-copy"><div class="kl">Libre total</div><div class="kv{% if selected.free_fte < 0 %} neg{% endif %}">{{ selected.free_fte|floatformat:"0" }}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="team" %}</span></div>
+<div class="kc">{% include "partials/billability_specialty_icon.html" with kind="laptop" %}<div class="specialty-kpi-copy"><div class="kl">Libre en Dev</div><div class="kv{% if dev_free is not None and dev_free < 0 %} neg{% endif %}">{% if dev_free is not None %}{{ dev_free|floatformat:"0" }}{% else %}—{% endif %}</div></div><span class="specialty-card-decoration" aria-hidden="true">{% include "partials/billability_specialty_icon.html" with kind="laptop" %}</span></div>
 </section>
 <section class="card">
 <div class="specialty-heading">{% include "partials/billability_specialty_icon.html" with kind="table" %}<div><h2>Por rol · {{ selected.label }}</h2>
-<div class="hs">{% if roc_source %}HC T: recursos del calendario ROC confirmado. Capacidad: días laborables × recursos × 8 h.{% else %}HC T: personas de la plantilla vigente del periodo, incluidas las que no registraron horas. Capacidad: días vigentes × 8 h.{% endif %} Fijo: facturables AER ÷ capacidad. Variable: demás facturables ÷ capacidad que queda. Libre: personas equivalentes sin asignar (negativo = déficit).</div></div></div>
+</div></div>
 {% if specialty_quarters %}
 {% include 'partials/billability_specialty_quarters.html' %}
 {% else %}
@@ -45,7 +45,7 @@
   <section class="card"><h2>Evolución de capacidad por tipo de asignación</h2><div id="specialty-assignment-chart"></div></section>
   <section class="card"><h2>Disponibilidad y déficit de capacidad por rol</h2><div id="specialty-availability-chart"></div></section>
 </div>
-<p class="note">TT &amp; CR se presenta como QA. Desde agosto de 2026, Lab IA aporta cero a los indicadores de Operaciones.</p>
+
 
 {% endblock %}
 {% block scripts %}{{ specialty_chart_months|json_script:"specialty-chart-data" }}<script type="module" src="{% static 'app/scripts/pages/billability_specialty/main.js' %}?v=20261123-review"></script>{% endblock %}

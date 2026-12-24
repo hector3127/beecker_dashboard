@@ -1,4 +1,4 @@
-import {serviceModels,stateSlices} from '#app/lib/account-summary.js';
+import {stateSlices} from '#app/lib/account-summary.js';
 import {el,svg} from '#app/lib/dom.js';
 import {formatNumber} from '#app/lib/format.js';
 import {info} from './info.js';
@@ -6,17 +6,6 @@ import {info} from './info.js';
 const card=(title,body,heading=[])=>el('section',{class:'account-card account-chart-card'},
   el('header',{},el('h2',{},title),...heading),...body);
 const more=(id,onclick)=>el('button',{type:'button',class:'account-more',id,onclick},'Ver detalle');
-function models(projects) {
-  const groups=serviceModels(projects);
-  const total=projects.length;
-  return card('Proyectos por servicio',groups.length?[
-    el('div',{class:'service-distribution'},...groups.map(group=>el('div',{class:'model-row service-tile'},
-      el('span',{class:'service-tile-name'},group.name),
-      el('b',{},String(group.count)),
-      el('progress',{max:total,value:group.count,'aria-label':`${group.name}: ${group.count} de ${total} proyectos`}),
-      el('span',{class:'service-share'},`${Math.round(group.count/total*100)}%`))))
-  ]:[el('p',{class:'account-empty-inline'},'Sin proyectos registrados.')]);
-}
 function consumption(onMore) {
   return card('Horas por servicio',[el('div',{class:'account-service-chart'})],[
     info('Horas por servicio','Horas consumidas y presupuestadas acumuladas por servicio. Un porcentaje mayor a 100% indica exceso de horas. Sin presupuesto no se calcula porcentaje.'),
@@ -35,7 +24,7 @@ function states(projects) {
 }
 function satisfaction(projects,onMore) {
   const known=projects.filter(p=>p.nps!=null);
-  if(!known.length)return el('div',{class:'account-empty-inline'},'Satisfacción: sin NPS registrado.',info('NPS','No hay mediciones registradas. No se calcula una tendencia a partir de proyectos sin fechas de evaluación.'));
+  if(!known.length)return null;
   return card('Satisfacción por proyecto',known.slice(0,4).map(p=>el('div',{class:'account-nps-item'},el('span',{},p.name || p.id),el('strong',{},`${formatNumber(Number(p.nps),0)} NPS`))),[more('nps-more',onMore)]);
 }
 export function renderAlerts() {
@@ -50,6 +39,7 @@ export function updateAlerts(projects) {
   const pending=projects.some(p=>p.clockify_pending || p.clockify_error);
   document.getElementById('account-alert-count').textContent=String(alerts.length);
   root.closest('section').dataset.tone=alerts.length?'warning':pending?'unknown':'good';
+  root.closest('section').hidden=!alerts.length&&!pending;
   if(!alerts.length){root.replaceChildren(el('p',{class:'account-empty-inline'},pending?'Consumos pendientes de revisar.':'Sin alertas en los datos disponibles.'));return;}
   const projectUrl=document.getElementById('account').dataset.projectUrl;
   root.replaceChildren(...alerts.map(p=>{
@@ -62,8 +52,13 @@ export function updateAlerts(projects) {
       el('strong',{},reason));
   }));
 }
-export function renderGrid(projects,actions,opportunities) {
+function roc(count,onMore) {
+  return card('Procesos en ROC',[el('p',{class:'account-roc-count'},el('strong',{},String(count)),el('span',{},count===1?'proceso activo':'procesos activos'))],[
+    el('button',{type:'button',class:'account-more',id:'roc-more',onclick:onMore},'Ver procesos')]);
+}
+export function renderGrid(projects,actions,opportunities,rocActive) {
+  const group=(title,...cards)=>el('section',{class:'account-group','aria-label':title},el('h2',{class:'account-group-title'},title),...cards.filter(Boolean));
   return el('div',{class:'account-analysis'},
-    el('div',{class:'account-grid'},consumption(actions.budget),models(projects),states(projects)),
-    el('div',{class:'account-secondary'},satisfaction(projects,actions.nps),opportunities));
+    group('Operación',consumption(actions.budget),el('div',{class:'account-group-row'},states(projects),roc(rocActive,actions.roc))),
+    group('Comercial',opportunities,satisfaction(projects,actions.nps)));
 }

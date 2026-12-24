@@ -476,7 +476,6 @@ def test_refresh_sheet_reads_only_forgets_gse_sheets():
     assert sorted(reader.forgotten) == [
         "08.Base Clockify 2026",
         "Bandas/rol",
-        "CatalagoProyectos ",
         "GSE_Base_Control",
     ]
 

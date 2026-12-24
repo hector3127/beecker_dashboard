@@ -12,12 +12,12 @@
 {% block freshness %}<span class="dot" aria-hidden="true"></span><span>{% if error %}Fuente no disponible{% elif loaded_at %}Datos al {{ loaded_at|date:"d/m/Y, H:i" }}{% else %}Sin fecha de actualización{% endif %}</span>{% endblock %}
 {% block content %}
 {% if error %}<div class="err">No se pudo leer todo: {{ error }}</div>{% endif %}
-<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a><span class="portal-page-context">Operations</span></div>
-{% include 'partials/hero.html' with title="Facturabilidad por recurso" tone="operations" icon="users" eyebrow="Operations" %}
+<div class="portal-page-toolbar crumb"><a href="{% url 'portal:operativa' %}" data-portal-back>← Regresar a Operativa</a></div>
+{% include 'partials/hero.html' with title="Facturabilidad por recurso" tone="operations" icon="users" eyebrow="" %}
 
 <div class="tabs"><a href="{% url 'portal:facturabilidad' %}{{ picker.query }}">Facturabilidad</a><a href="{% url 'portal:facturabilidad_especialidad' %}{{ picker.query }}">Facturabilidad por área</a><a class="on" href="{% url 'portal:facturabilidad_recurso' %}{{ picker.query }}">Facturabilidad por recurso</a></div>
 
-<form method="get" class="mf bii-e3dd54 billability-filterbar">{% if hours_view %}<input type="hidden" name="vista" value="horas">{% endif %}<input type="hidden" name="personal" value="{{ personnel|default:'todos' }}">{% include 'partials/period_picker.html' %}{% if hours_view %}<span class="bii-d77876">Horas facturables registradas en Clockify · Selecciona una persona o un mes para ver el detalle.</span>{% endif %}{% include 'partials/billability_role_picker.html' %}</form>
+<form method="get" class="mf bii-e3dd54 billability-filterbar">{% if hours_view %}<input type="hidden" name="vista" value="horas">{% endif %}<input type="hidden" name="personal" value="{{ personnel|default:'todos' }}">{% include 'partials/period_picker.html' %}{% include 'partials/billability_role_picker.html' %}</form>
 <section class="card">
 <div class="resource-section-heading"><h2>{% if hours_view %}Horas facturables por recurso{% else %}Facturabilidad mensual por recurso{% endif %}, {{ month|slice:":4" }}</h2><label class="resource-view-toggle"><input type="checkbox" role="switch" id="resource-view-switch" aria-label="Mostrar horas facturables" data-hours-url="{{ hours_query }}" data-percent-url="{{ percent_query }}"{% if hours_view %} checked{% endif %}><span class="resource-switch-track" aria-hidden="true"></span><span>{% if hours_view %}Horas{% else %}Porcentajes{% endif %}</span></label>
 </div>
@@ -33,7 +33,7 @@
   <noscript><button type="submit">Aplicar plantilla</button></noscript>
   <div class="resource-population-counts"><span><b>{{ population.activos }}</b> activos</span><span><b>{{ population.bajas }}</b> bajas</span><span><b>{{ population.sin_confirmar }}</b> sin confirmar</span></div>
 </form>
-<div class="hs"></div>
+
 {% if hours_view %}{% include 'partials/resource_hours_table.html' %}{% else %}<div class="lg"><span><i class="bii-b8b474"></i>80% o más</span><span><i class="bii-6a9287"></i>50% a 79%</span><span><i class="bii-137c63"></i>Menos de 50%</span></div>
 <div class="sc"><table id="resource-history" class="h hm"><thead><tr class="dl"><td class="bii-fb278f" colspan="2">Días laborables</td>{% for d in workdays %}<td>{{ d }}</td>{% endfor %}<td></td></tr><tr><th class="bii-200a92">Recurso</th><th>Rol</th>{% for l in labels %}<th>{{ l }}</th>{% endfor %}<th>Promedio</th></tr></thead><tbody>
 {% for r in rows %}<tr data-resource-row><td class="bii-200a92"><b aria-hidden="true">{{ forloop.counter }}</b> &nbsp;{% if r.inactive %}<s class="resource-inactive" title="Dado de baja en el mes seleccionado">{% endif %}<button type="button" class="resource-records-link" data-person="{{ r.name }}" data-month="{{ period.end_month }}">{{ r.name }}</button>{% if r.inactive %}</s>{% endif %}</td><td class="rol">{{ r.role|role_label }}</td>{% for p in r.percents %}<td>{% if p is not None %}<div class="c {% if p >= 80 %}cg{% elif p >= 50 %}cy{% else %}cr{% endif %}">{{ p|floatformat:"0" }}%</div>{% endif %}</td>{% endfor %}<td>{% if not r.inactive and r.average is not None %}<div class="c avg {% if r.average >= 80 %}cg{% elif r.average >= 50 %}cy{% else %}cr{% endif %}">{{ r.average|floatformat:"0" }}%</div>{% endif %}</td></tr>

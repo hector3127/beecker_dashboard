@@ -97,7 +97,7 @@ function heading(name) {
     'div',
     { class: 'section-head' },
     icon('folder'),
-    el('div', {}, el('h2', { text: `Proyectos de ${name}` }), el('div', { class: 'hs', text: 'Los que necesitan atención aparecen primero' })),
+    el('div', {}, el('h2', { text: `Proyectos de ${name}` })),
   );
 }
 
